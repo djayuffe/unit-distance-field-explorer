@@ -1,0 +1,169 @@
+{
+ "elements": [
+  {
+   "group": "nodes",
+   "data": {
+    "id": "n0",
+    "label": "v0"
+   },
+   "position": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "group": "nodes",
+   "data": {
+    "id": "n1",
+    "label": "v1"
+   },
+   "position": {
+    "x": 1,
+    "y": 0
+   }
+  },
+  {
+   "group": "nodes",
+   "data": {
+    "id": "n2",
+    "label": "v2"
+   },
+   "position": {
+    "x": 0.5,
+    "y": 0.8660254037844386
+   }
+  },
+  {
+   "group": "nodes",
+   "data": {
+    "id": "n3",
+    "label": "v3"
+   },
+   "position": {
+    "x": 1.5,
+    "y": 0.8660254037844386
+   }
+  },
+  {
+   "group": "nodes",
+   "data": {
+    "id": "n4",
+    "label": "v4"
+   },
+   "position": {
+    "x": 0.8333333333333334,
+    "y": 0.5527707983925666
+   }
+  },
+  {
+   "group": "nodes",
+   "data": {
+    "id": "n5",
+    "label": "v5"
+   },
+   "position": {
+    "x": -0.062046887211502366,
+    "y": 0.9980732356833155
+   }
+  },
+  {
+   "group": "nodes",
+   "data": {
+    "id": "n6",
+    "label": "v6"
+   },
+   "position": {
+    "x": 0.771286446121831,
+    "y": 1.5508440340758822
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e0",
+    "source": "n0",
+    "target": "n1"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e1",
+    "source": "n0",
+    "target": "n2"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e2",
+    "source": "n1",
+    "target": "n2"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e3",
+    "source": "n2",
+    "target": "n3"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e4",
+    "source": "n1",
+    "target": "n3"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e5",
+    "source": "n0",
+    "target": "n4"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e6",
+    "source": "n0",
+    "target": "n5"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e7",
+    "source": "n4",
+    "target": "n5"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e8",
+    "source": "n5",
+    "target": "n6"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e9",
+    "source": "n4",
+    "target": "n6"
+   }
+  },
+  {
+   "group": "edges",
+   "data": {
+    "id": "e10",
+    "source": "n3",
+    "target": "n6"
+   }
+  }
+ ]
+}

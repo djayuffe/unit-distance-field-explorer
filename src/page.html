@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unit Distance Field Explorer</title>
+<meta name="claude:search" content="Engine for unit-distance graphs over radical number fields (Hadwiger-Nelson, chromatic number of the plane): exact construction language, de Grey graphs and benchmark datasets, SAT colouring with proofs, Lovasz theta and fractional bounds, layouts and code map. Generic import of CSV, JSON, GraphML, GML and more with field detection and role mapping, scaled to tens of thousands of vertices.">
+<style>
+:root{color-scheme:dark;--bg:#070e18;--panel:#0c1724;--line:#213443;--ink:#dce9f2;--mut:#7893a6;--acc:#65e1df}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:12px ui-monospace,Menlo,monospace;color:var(--ink);background:#101f2d;border:1px solid #29404f;border-radius:5px;padding:5px 8px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.on,button.pri{background:var(--acc);border-color:var(--acc);color:#06222a}button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mono,td,th,pre{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;gap:16px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0}#fieldname{color:var(--acc);font-family:ui-monospace,monospace}
+#tiles{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}#tiles div{font:18px ui-monospace,monospace}#tiles small{display:block;font:10px system-ui;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+#shell{flex:1;display:flex;min-height:0}
+aside{width:260px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:9px}
+aside label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}aside textarea{height:150px;resize:vertical;white-space:pre}details>label,details>.row,details>button,details>div{margin-top:8px}details>button{width:100%}summary{cursor:pointer;color:var(--acc);font-size:12px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.filebtn{position:relative;display:inline-flex;align-items:center;font:12px ui-monospace,Menlo,monospace;border:1px solid #29404f;border-radius:5px;padding:5px 8px;cursor:pointer;background:#101f2d}.filebtn.pri{background:var(--acc);border-color:var(--acc);color:#06222a}.filebtn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.sect{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-top:6px}.hint{font-size:11px;color:var(--mut)}
+.form{display:flex;flex-direction:column;gap:8px}.form label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.form label.chk{flex-direction:row;align-items:center;gap:6px;align-self:end}
+#imcheck{margin:0;font-size:12px}#imcheck.ok{color:#9fe7b8}#imcheck.bad{color:#ffb38a}#imlog{margin:0;padding-left:18px;line-height:1.7}#imlog .warn{color:#ffd183}#imlog .bad{color:#ff8a8a}
+#imfields tr.mapped td{background:#0f2a2e}#imfields select{width:100%}.badge{font-size:10px;background:var(--acc);color:#06222a;border-radius:3px;padding:0 4px}
+#impreview td,#impreview th{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#drop{position:fixed;inset:12px;border:2px dashed var(--acc);border-radius:14px;background:#070e18e8;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:9;pointer-events:none;text-align:center;padding:20px}#drop[hidden]{display:none}
+#legend{position:absolute;left:10px;bottom:10px;background:#04090fcc;border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:70%;font-size:11px}#legend[hidden]{display:none}#legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+#graphtitle{position:absolute;right:12px;bottom:10px;color:var(--mut);font-size:11px;pointer-events:none}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#status{font-size:11px;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+#tabs{display:flex;gap:4px;padding:7px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.view{flex:1;min-height:0;display:none;flex-direction:column;position:relative}.view.on{display:flex}
+.bar{display:flex;gap:7px;padding:8px 10px;flex-wrap:wrap;align-items:center}.bar span{color:var(--mut);font-size:11px}
+.stage{flex:1;position:relative;min-height:240px}.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.scroll{flex:1;overflow:auto;padding:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0;overflow:auto}.card h3{margin:0 0 8px;font-size:12px;color:var(--acc)}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #182a38;padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{color:var(--mut);font-weight:400}
+#vtab td:nth-child(-n+3),#vtab th:nth-child(-n+3){white-space:nowrap;overflow-wrap:normal}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#tip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:7px 9px;max-width:320px;display:none;z-index:2}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}#gallery button{padding:6px;display:flex;flex-direction:column;gap:4px;align-items:stretch}#gallery canvas{width:100%;aspect-ratio:1}
+@media(max-width:760px){.cards>.card{grid-column:1/-1!important}.row3{grid-template-columns:1fr 1fr}#imsample{flex:1 1 100%}body{height:auto;overflow:auto}#shell{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line)}.view{min-height:70dvh}#tiles{margin-left:0}}
+</style>
+<header><div><h1>Unit Distance Field Explorer</h1><span id="fieldname"></span></div><div id="tiles"></div></header>
+<div id="shell">
+<aside>
+ <label>Dataset / preset<select id="preset"></select></label>
+ <details id="scriptbox"><summary>Construction script (exact)</summary>
+  <label>field g… then name = expression<textarea id="script" spellcheck="false">field 3 11
+T = union(point(0,0), point(1,0), point(1/2,√3/2), point(3/2,√3/2))
+G = spindle(T, 3)</textarea></label>
+  <button class="pri" id="run">Run script</button>
+  <div class="mono" style="color:var(--mut)">point hex lattice union sum rotate turn60 mirror orbit translate within remove spin spindle core trim</div>
+ </details>
+ <details id="params" open><summary>Parameter generator</summary>
+ <label>Generators g (field ℚ(√g…))<input id="gens" spellcheck="false"></label>
+ <label>Parameters t, one per line (* prefix = flagged)<textarea id="ts" spellcheck="false"></textarea></label>
+ <div class="row"><button id="auto">Auto-fill t</button></div>
+ <label>Expansion<select id="mode"><option value="core">Dense core (sums + min-degree peeling)</option><option value="intersect">Circle intersections, original order</option><option value="sum">Vector sums (rhombus closure)</option><option value="none">Directions only</option></select></label>
+ <div class="row"><label style="flex:1">Max vertices<input id="maxv" type="number" min="3" max="1500" value="350"></label><label style="flex:1">Rounds<input id="rounds" type="number" min="0" max="4" value="2"></label></div>
+ <button class="pri" id="build">Build graph</button>
+ </details>
+ <div id="status" role="status"></div>
+ <div class="sect">Import</div>
+ <div class="row"><label class="filebtn pri">Open file…<input type="file" id="openfile" class="vh"></label><button id="toimport">Import view</button></div>
+ <div class="hint">CSV, TSV, JSON, NDJSON, GeoJSON, GraphML, GEXF, GML, Pajek, Matrix Market or DIMACS, up to 60,000 vertices. You can also drop a file anywhere on the page.</div>
+ <div class="sect">Export</div>
+ <div class="row"><button id="copy">Copy JSON</button><button id="dimacs">Copy DIMACS</button><button id="csv">Copy CSV</button></div>
+</aside>
+<main>
+ <nav id="tabs"></nav>
+ <section class="view" data-v="Graph">
+  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Projection"></select><select id="cmode" aria-label="Colour by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><button id="fx" class="on">Particles</button><button id="fit">Reset view</button><span id="pdesc"></span></div>
+  <div class="stage"><canvas id="gc" aria-label="Graph"></canvas><div id="tip" class="mono"></div><div id="legend" class="mono" hidden></div><div id="graphtitle" class="mono"></div></div>
+ </section>
+ <section class="view" data-v="Directions">
+  <div class="bar"><button id="prev" aria-label="Previous pair">←</button><button id="play">Pause</button><button id="next" aria-label="Next pair">→</button><span id="pairn"></span><button id="plasma" class="on">Plasma (GPU)</button></div>
+  <div class="stage" style="flex:2"><canvas id="gl"></canvas><canvas id="dc" aria-label="Unit directions"></canvas></div>
+  <div class="scroll" id="pairinfo" style="flex:1"></div>
+ </section>
+ <section class="view" data-v="Analysis"><div class="scroll">
+  <div class="row" style="margin-bottom:8px"><button class="pri" id="solve">Solve χ(G)</button><span>k</span><input id="kk" type="number" value="4" min="1" max="20" style="width:56px" aria-label="k"><button id="ksolve">k-colourable?</button><button id="critical">Critical subgraph</button><span>pair</span><input id="pa" type="number" min="0" style="width:70px" aria-label="Vertex a"><input id="pb" type="number" min="0" style="width:70px" aria-label="Vertex b"><button id="forced">Forced equal?</button></div>
+  <div class="row" style="margin-bottom:8px"><input id="budget" type="number" value="60" min="1" max="3600" style="width:70px" aria-label="Solver seconds"><span>s limit</span><button id="stop">Stop</button><button id="cnfbtn" disabled>Copy CNF</button><button id="dratbtn" disabled>Copy DRAT proof</button><span id="solvemsg" class="mono" role="status"></span></div>
+  <div class="row" style="margin-bottom:10px"><button data-bound="spectrum">Spectrum</button><button data-bound="theta">Lovász ϑ</button><button data-bound="fractional">Fractional χ</button><span id="boundmsg" class="mono" role="status"></span></div>
+  <div class="cards"><div class="card"><h3>Invariants</h3><table id="inv"></table></div><div class="card"><h3>Bounds on χ</h3><table id="bounds"></table></div><div class="card"><h3>Adjacency spectrum</h3><canvas id="spec" style="width:100%;height:170px"></canvas></div><div class="card"><h3>Degree distribution</h3><canvas id="hist" style="width:100%;height:170px"></canvas></div><div class="card"><h3>Colour class sizes</h3><canvas id="pop" style="width:100%;height:170px"></canvas></div><div class="card" style="grid-column:1/-1;max-height:420px"><h3 class="row">Vertices (click to pin) <input id="vq" placeholder="search id, label or field value" aria-label="Search vertices" style="flex:1;max-width:320px"></h3><table id="vtab"></table><div id="vnote" class="mono" style="color:var(--mut);margin-top:6px"></div></div></div>
+ </div></section>
+ <section class="view" data-v="Import">
+  <div class="bar"><label class="filebtn pri">Open file…<input type="file" id="imfile" class="vh"></label><select id="imsample" aria-label="Example files" style="max-width:100%;min-width:0"><option value="">Example files…</option></select><button id="impastebtn">Paste text</button><span id="imsum" class="mono"></span></div>
+  <div class="scroll">
+   <div class="card" id="impastecard" hidden style="margin-bottom:12px"><h3>Paste</h3><textarea id="impaste" spellcheck="false" style="width:100%;height:160px" placeholder="CSV, JSON, GraphML, GML, Pajek, DIMACS…"></textarea><div class="row" style="margin-top:6px"><input id="impastename" placeholder="name with extension, optional (e.g. graph.gml)" style="flex:1"><button class="pri" id="impasteparse">Read pasted text</button></div></div>
+   <div id="imempty" class="card"><h3>Import a graph from any tabular or graph file</h3><p>Open a file, drop one on the page, paste text or try an example. The importer detects the format, finds every table of records in it, profiles each field (type, fill, distinct values, ranges) and guesses what each field means. Adjust the roles below and rebuild.</p>
+    <ul><li><b>Edge lists</b>: CSV/TSV/whitespace files, JSON link arrays, NDJSON. Optional node table for ids, labels, groups and positions.</li><li><b>Adjacency lists</b>: a JSON object of neighbour arrays, or a field holding lists.</li><li><b>Points</b>: x/y columns become a unit-distance graph. Exact coordinates such as <span class="mono">(√33−3)/6</span> are read exactly and their number field is inferred.</li><li><b>Matrices</b>: square 0/1 or weighted CSV.</li></ul></div>
+   <div id="imwork" hidden>
+   <div class="cards">
+    <div class="card"><h3>Interpretation</h3>
+     <div class="form">
+      <label>Build<select id="immode"><option value="edges">edge list (source → target)</option><option value="adjacency">adjacency lists</option><option value="points">points → unit-distance graph</option><option value="matrix">adjacency matrix</option></select></label>
+      <label>Records table<select id="imedge"></select></label>
+      <label data-mode="edges adjacency">Vertex table<select id="imnode"></select></label>
+      <div id="imdelimrow" class="row3"><label>Delimiter<select id="imdelim"><option value="auto">auto</option><option value=",">comma</option><option value=";">semicolon</option><option value="tab">tab</option><option value="|">pipe</option><option value="space">whitespace</option></select></label><label>Header row<select id="imhead"><option>auto</option><option>yes</option><option>no</option></select></label><label>Decimal comma<select id="imdec"><option>auto</option><option>yes</option><option>no</option></select></label></div>
+      <label>Row filter on the records table<input id="imfilter" spellcheck="false" placeholder="e.g. bandwidth_gbps >= 100 and medium != copper"></label>
+      <div class="row3" data-mode="points"><label>Unit length<input id="imunit" spellcheck="false" placeholder="1, √3/2 or auto"></label><label>Tolerance (float)<input id="imtol" spellcheck="false"></label><label>Exact<select id="imexact"><option value="auto">auto</option><option value="on">always</option><option value="off">never</option></select></label></div>
+      <label data-mode="matrix">Edge when |entry| greater than<input id="imthr" type="number" step="any"></label>
+      <div class="row3"><label>Min degree (k-core)<input id="imkcore" type="number" min="0"></label><label>Max vertices<input id="imcap" type="number" min="1" max="60000"></label><label class="chk"><input type="checkbox" id="imlargest"> largest component only</label></div>
+      <p id="imcheck" role="status"></p>
+      <button class="pri" id="imbuild">Build graph</button>
+      <p id="imnotes" class="mono" style="color:var(--mut)"></p>
+     </div>
+    </div>
+    <div class="card" style="grid-column:span 2"><h3 class="row">Fields of <select id="imtable" aria-label="Table" style="flex:1;min-width:0"></select></h3><table id="imfields"></table></div>
+    <div class="card" style="grid-column:1/-1"><h3>Preview <span id="imprevnote" class="mono" style="color:var(--mut);font-weight:400"></span></h3><div style="overflow:auto;max-height:300px"><table id="impreview"></table></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>Result</h3><ul id="imlog" class="mono"></ul></div>
+   </div></div>
+  </div>
+ </section>
+ <section class="view" data-v="Datasets">
+  <div class="bar"><button class="pri" id="bench">Benchmark all</button><input id="bms" type="number" value="5" min="1" max="300" style="width:60px" aria-label="Seconds per dataset"><span>s per dataset</span><span id="benchmsg" class="mono" role="status"></span></div>
+  <div class="scroll"><table id="dtab"></table></div>
+ </section>
+ <section class="view" data-v="Proof"><div class="scroll"><div class="card">
+  <h3>χ(plane) ≥ 5, checked in this page</h3>
+  <p>Rebuilds de Grey's graph with exact arithmetic and proves it has no 4-colouring: a SAT lemma on its 791-vertex half Y, then two rotated copies whose tips are one unit apart. Takes about 2 minutes on a recent computer, longer on slow ones.</p>
+  <div class="row"><button class="pri" id="prove">Run the proof</button><button id="proofstop">Stop</button><span id="prooftime" class="mono"></span></div>
+  <ol id="proof" class="mono" style="line-height:1.9"></ol>
+  <p style="color:var(--mut)">Construction: A. de Grey, “The chromatic number of the plane is at least 5”, arXiv:1804.02385. The solver is this page's own CDCL; it does not log a DRAT proof for this run.</p>
+ </div></div></section>
+ <section class="view" data-v="Gallery"><div class="bar"><button class="pri" id="renderall">Compute all projections</button><span id="galmsg"></span></div><div class="scroll"><div id="gallery"></div></div></section>
+ <section class="view" data-v="Field lab"><div class="scroll"><div class="cards">
+  <div class="card" style="grid-column:1/-1"><h3>Exact calculator</h3><div class="row"><input id="expr" style="flex:1" value="(√3+√11)/(2+√3)" spellcheck="false" aria-label="Expression"></div><table id="calc"></table></div>
+  <div class="card"><h3>Extension tower</h3><table id="tower"></table></div>
+  <div class="card" style="grid-column:1/-1"><h3>Basis multiplication table (eᵢ·eⱼ)</h3><div id="mtab"></div></div>
+ </div></div></section>
+ <section class="view" data-v="Code map">
+  <div class="bar"><input id="fq" placeholder="filter functions" aria-label="Filter functions"><label class="row"><span>Analyse other .js files:</span><input type="file" id="codefiles" multiple accept=".js,.mjs,.ts"></label><span id="codesum"></span></div>
+  <div class="scroll"><div class="cards"><div class="card" style="grid-column:1/-1"><h3>Call graph by module (click a node)</h3><canvas id="cg" style="width:100%;height:560px"></canvas></div><div class="card" style="max-height:460px"><h3>Functions</h3><table id="ftab"></table></div><div class="card" style="max-height:460px;grid-column:span 2"><h3 id="ftitle">Source</h3><pre id="fsrc">Select a function.</pre></div><div class="card" style="grid-column:1/-1"><h3>Feature → function → where to see it</h3><table id="feat"></table></div></div></div>
+ </section>
+</main></div>
+<div id="drop" hidden>Drop to import: CSV, TSV, JSON, NDJSON, GeoJSON, GraphML, GEXF, GML, Pajek, Matrix Market or DIMACS</div>
+<script type="application/json" id="tsdata">/*TS*/</script>
+<script type="application/json" id="srcdata">/*SRC*/</script>
+<script id="lib">/*LIB*/</script>
+<script>/*GFX*/</script>
+<script>/*APP*/</script>
+</body></html>

@@ -1,0 +1,18 @@
+# Undirected graph: Petersen
+# Nodes: 10 Edges: 15
+# FromNodeId	ToNodeId
+0	1
+0	5
+5	7
+1	2
+1	6
+6	8
+2	3
+2	7
+7	9
+3	4
+3	8
+8	5
+4	0
+4	9
+9	6

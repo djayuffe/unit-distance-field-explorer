@@ -1,0 +1,19 @@
+/* A compact instrument sheet: live numbers first, explanatory copy second. */
+#field-details{gap:20px;padding-top:2px;scrollbar-width:thin;scrollbar-color:#34515e #0b1621}
+#field-details h3{display:flex;align-items:center;gap:9px;color:#d3efed;margin:16px 0 18px;font-size:10px}
+#field-details h3 b{font-size:8px;font-weight:400;color:#6ccbc8;background:#16313b;padding:4px 5px;border-radius:3px}
+.detail-reading{margin-bottom:13px}
+#field-details .detail-reading small{display:block;font-size:7px;letter-spacing:1px;color:#618697}
+#field-details p{font-size:9px;line-height:1.8;color:#adc1ce;font-variant-numeric:tabular-nums;margin:5px 0 0}
+#field-details p.verified{color:#6edfc5}
+.degree-histogram{height:42px;display:flex;gap:3px;align-items:flex-end;border-bottom:1px solid #2e4d5b;margin:8px 0 0;padding:0 2px}
+.degree-histogram span{flex:1;min-width:2px;border-radius:2px 2px 0 0;background:linear-gradient(0deg,#235b74,#79dcd5);transition:filter .2s}
+.degree-histogram span:hover{filter:brightness(1.6)}
+.histogram-axis{display:flex;justify-content:space-between;font:7px 'Space Mono',monospace;color:#5d7d8e;margin:5px 0 13px}
+.color-population{display:flex;gap:2px;height:5px;border-radius:3px;overflow:hidden;margin:16px 0 5px}
+.color-population span{min-width:2px}
+.neighbor-chips{display:flex;gap:4px;flex-wrap:wrap;max-height:55px;overflow:auto;margin:-4px 0 14px}
+.neighbor-chips:empty{display:none}
+.neighbor-chips span{font:8px 'Space Mono',monospace;border:1px solid #2a414e;border-radius:3px;padding:3px 5px;background:#0c1c28}
+.detail-drawer[open] summary{border-bottom:1px solid #1f3946;background:#0d1d2a}
+@media(max-width:750px){#field-details{gap:12px}#field-details h3{font-size:9px}#field-details p{font-size:8px}.degree-histogram{height:34px}}

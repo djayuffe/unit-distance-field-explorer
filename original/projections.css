@@ -1,0 +1,7 @@
+#layouts{top:27px;right:28px;padding:0;background:#0b1c29;border-color:#2c4f60;backdrop-filter:none;max-width:190px}
+#layouts select{appearance:auto;background:#0b1c29;color:#a9eee6;border:0;border-radius:8px;padding:9px 10px;font:10px 'Space Mono',monospace;max-width:100%;cursor:pointer;outline-offset:3px}
+#layouts select:focus-visible{outline:2px solid #65e1df}
+#layouts optgroup{color:#7296a9;font-style:normal}#layouts option{color:#d3e8ed}
+.graph.view-label{max-width:calc(46% - 220px)}
+@media(max-width:1000px){#layouts{top:69px;max-width:170px}.graph.view-label{max-width:44%}}
+@media(max-width:750px){#layouts{top:auto;bottom:54px;left:auto;right:14px;max-width:43%}#layouts select{font-size:9px;padding:8px}.graph.view-label{max-width:45%}}

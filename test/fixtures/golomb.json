@@ -1,0 +1,161 @@
+{
+ "directed": false,
+ "multigraph": false,
+ "graph": {
+  "name": "Golomb"
+ },
+ "nodes": [
+  {
+   "id": "g0",
+   "x": 0,
+   "y": 0,
+   "group": "hexagon"
+  },
+  {
+   "id": "g1",
+   "x": 1,
+   "y": 0,
+   "group": "hexagon"
+  },
+  {
+   "id": "g2",
+   "x": 0.5,
+   "y": 0.866025404,
+   "group": "hexagon"
+  },
+  {
+   "id": "g3",
+   "x": -0.5,
+   "y": 0.866025404,
+   "group": "hexagon"
+  },
+  {
+   "id": "g4",
+   "x": -1,
+   "y": 0,
+   "group": "hexagon"
+  },
+  {
+   "id": "g5",
+   "x": -0.5,
+   "y": -0.866025404,
+   "group": "hexagon"
+  },
+  {
+   "id": "g6",
+   "x": 0.5,
+   "y": -0.866025404,
+   "group": "hexagon"
+  },
+  {
+   "id": "g7",
+   "x": 0.166666667,
+   "y": 0.552770798,
+   "group": "triangle"
+  },
+  {
+   "id": "g8",
+   "x": -0.562046887,
+   "y": -0.132047832,
+   "group": "triangle"
+  },
+  {
+   "id": "g9",
+   "x": 0.395380221,
+   "y": -0.420722966,
+   "group": "triangle"
+  }
+ ],
+ "links": [
+  {
+   "source": "g0",
+   "target": "g1",
+   "value": 1
+  },
+  {
+   "source": "g0",
+   "target": "g2",
+   "value": 1
+  },
+  {
+   "source": "g1",
+   "target": "g2",
+   "value": 1
+  },
+  {
+   "source": "g0",
+   "target": "g3",
+   "value": 1
+  },
+  {
+   "source": "g2",
+   "target": "g3",
+   "value": 1
+  },
+  {
+   "source": "g3",
+   "target": "g4",
+   "value": 1
+  },
+  {
+   "source": "g0",
+   "target": "g4",
+   "value": 1
+  },
+  {
+   "source": "g4",
+   "target": "g5",
+   "value": 1
+  },
+  {
+   "source": "g0",
+   "target": "g5",
+   "value": 1
+  },
+  {
+   "source": "g5",
+   "target": "g6",
+   "value": 1
+  },
+  {
+   "source": "g0",
+   "target": "g6",
+   "value": 1
+  },
+  {
+   "source": "g1",
+   "target": "g6",
+   "value": 1
+  },
+  {
+   "source": "g1",
+   "target": "g7",
+   "value": 1
+  },
+  {
+   "source": "g3",
+   "target": "g8",
+   "value": 1
+  },
+  {
+   "source": "g7",
+   "target": "g8",
+   "value": 1
+  },
+  {
+   "source": "g5",
+   "target": "g9",
+   "value": 1
+  },
+  {
+   "source": "g8",
+   "target": "g9",
+   "value": 1
+  },
+  {
+   "source": "g7",
+   "target": "g9",
+   "value": 1
+  }
+ ]
+}
