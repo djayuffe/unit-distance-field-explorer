@@ -63,4 +63,4 @@ $('#cg').onclick=e=>{const r=e.target.getBoundingClientRect(),x=e.clientX-r.left
 $('#fq').oninput=()=>{codeTable();drawCode();};
 $('#codefiles').onchange=async e=>{const o={};for(const f of e.target.files)o[f.name]=await f.text();if(Object.keys(o).length){loadCode(o);drawCode();}};
 loadCode(JSON.parse($('#srcdata').textContent));
-show('Graph');applyPreset(Object.keys(PRESETS)[0]);requestAnimationFrame(loop);
+show(decodeURIComponent(location.hash.slice(1))||'Graph');applyPreset(Object.keys(PRESETS)[0]);requestAnimationFrame(loop);

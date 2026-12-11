@@ -1,7 +1,7 @@
 if(typeof document==='undefined')self.onmessage=({data})=>{
  const post=(type,v)=>self.postMessage({type,...v});
  const note=m=>post('progress',{m});
- const colour=(n,adj,k,ms,extra={})=>Coloring.solve(n,adj,k,{ms,progress:S=>note(k+' colours · '+S.conflicts+' conflicts · '+S.restarts+' restarts'),...extra});
+ const colour=(n,adj,k,ms,extra={})=>{const t0=Date.now();return Coloring.solve(n,adj,k,{ms,progress:S=>post('progress',{m:k+' colours · '+S.conflicts.toLocaleString('en')+' conflicts · '+S.restarts+' restarts',sat:{t:(Date.now()-t0)/1000,c:S.conflicts,r:S.restarts,l:S.learnts.length}}),...extra});};
  /* distinct exact unit directions carried by the edges of a construction */
  const edgeDirs=(F,points,edges)=>{
   const seen=new Map();

@@ -163,10 +163,12 @@ function components(n,adj){const c=new Array(n).fill(-1);let k=0,big=0;for(let s
 function stats(n,adj,emit,budget=6000){
  const end=Date.now()+budget,m=adj.reduce((s,a)=>s+a.length,0)/2;
  const c=components(n,adj);emit('components',{count:c.count,largest:c.largest});
- const dg=degeneracy(n,adj);emit('degeneracy',dg.degeneracy);
+ {const sz=new Int32Array(c.count);for(let v=0;v<n;v++)sz[c.comp[v]]++;emit('compSizes',Array.from(sz).sort((a,b)=>b-a).slice(0,60));}
+ const dg=degeneracy(n,adj);emit('degeneracy',dg.degeneracy);emit('coreNumbers',dg.core);
  const mark=new Int32Array(n).fill(-1),tri=new Float64Array(n),out=adj.map((a,v)=>a.filter(u=>dg.pos[u]>dg.pos[v]));let T=0;
  for(let v=0;v<n;v++){for(const u of out[v])mark[u]=v;for(const u of out[v])for(const w of out[u])if(mark[w]===v){T++;tri[v]++;tri[u]++;tri[w]++;}}
  let sum=0,cnt=0,pairs=0;for(let v=0;v<n;v++){const d=adj[v].length;if(d<2)continue;const p=d*(d-1)/2;sum+=tri[v]/p;cnt++;pairs+=p;}
+ {const lc=new Float32Array(n);for(let v=0;v<n;v++){const d=adj[v].length;lc[v]=d<2?NaN:tri[v]/(d*(d-1)/2);}emit('localClustering',lc);}
  emit('triangles',T);emit('clustering',cnt?(sum/cnt).toFixed(4):'—');emit('transitivity',pairs?(3*T/pairs).toFixed(4):'—');
  emit('clique',maxClique(n,adj,false,Math.min(4000,budget/2)));
  emit('greedyAlpha',greedyIndependent(n,adj).length);
@@ -196,6 +198,9 @@ function stats(n,adj,emit,budget=6000){
  let exact=true,d=lb;const stop=end+Math.min(4000,budget);
  for(let s=0;s<n;s++){if((s&15)===0&&Date.now()>stop){exact=false;break;}const[,e]=bfs(s);if(e>d)d=e;}
  emit('diameter',{v:d,exact});
+ // distance distribution: BFS from up to 64 evenly spread sources
+ {const k=Math.min(n,64),cnt=[];let pairs=0;for(let a=0;a<k;a++){const s=Math.floor(a*n/k);dist[s]=0;touched.length=0;touched.push(s);for(let z=0;z<touched.length;z++){const u=touched[z];for(const w of adj[u])if(dist[w]<0){dist[w]=dist[u]+1;touched.push(w);}}for(const u of touched){if(dist[u]>0){cnt[dist[u]]=(cnt[dist[u]]||0)+1;pairs++;}dist[u]=-1;}}
+  emit('hop',{counts:Array.from(cnt,x=>x||0),sources:k,pairs,exact:k===n});}
  emit('alpha',maxClique(n,adj,true,Math.max(500,Math.min(6000,end-Date.now()+3000))));
 }
 return{adjacency,directions,graph,dsatur,colorable,maxClique,components,degeneracy,greedyIndependent,stats,cliqueBB};
