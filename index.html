@@ -86,10 +86,11 @@ tr.sel td{background:#123040}tbody tr[tabindex]{cursor:pointer}tbody tr[tabindex
 #gallery button{position:relative}#gallery button[aria-pressed=true]{border-color:var(--acc)}#gallery button.skip canvas{opacity:.15}#gallery span{display:flex;flex-direction:column;gap:1px;text-align:left}#gallery small{color:var(--mut);font-size:10px}
 .hint{color:var(--mut);font-size:11px;margin:6px 0 0}
 .toolcard{display:flex;flex-direction:column;gap:8px}.toolrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.toolname{width:72px;color:var(--mut);font-size:11px}.inl{display:inline-flex;gap:5px;align-items:center;color:var(--mut);font-size:11px}#solvemsg,#boundmsg{color:var(--ink)}
-.lgrid{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:12px}.lprev{display:flex;flex-direction:column;gap:8px}.lstage{position:relative;flex:1;min-height:320px}#lcv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.lgrid{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:12px}.lprev{display:flex;flex-direction:column;gap:8px}#lpanes{position:relative;flex:1;display:grid;grid-template-columns:1fr;gap:10px;min-height:340px}#lpanes.two{grid-template-columns:1fr 1fr}.lstage{position:relative;min-height:320px}.lstage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}.lcap{position:absolute;left:6px;top:4px;color:var(--mut);font-size:11px;pointer-events:none}#lpanes.two .lstage+.lstage{border-left:1px solid var(--line)}
+#llegend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:11px}#llegend:empty{display:none}#llegend .rampbar{display:inline-block;width:90px;height:8px;border-radius:4px}.lhead select{max-width:190px}
 #ltip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre;z-index:2}#ltiles{margin:0}#ltiles div{font-size:17px;cursor:help}
 #lctl .form label,#lctl label.fld{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}#lctl input,#lctl select{width:100%;min-width:0}#linfo th{width:46%;white-space:nowrap}#linfo td{font-variant-numeric:tabular-nums}
-@media(max-width:760px){.lgrid{grid-template-columns:1fr}.lstage{min-height:300px;aspect-ratio:1}}
+@media(max-width:760px){.lgrid{grid-template-columns:1fr}#lpanes.two{grid-template-columns:1fr}.lstage{min-height:300px;aspect-ratio:1}#lpanes.two .lstage+.lstage{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:760px){aside{order:2}main{order:1}#gsearch{width:110px}#inspector{top:auto;bottom:10px;max-height:45%}.chart-tools{margin-left:0}}
 @media(max-width:760px){.cards>.card{grid-column:1/-1!important}.row3{grid-template-columns:1fr 1fr}#imsample{flex:1 1 100%}body{height:auto;overflow:auto}#shell{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line)}.view{min-height:70dvh}#tiles{margin-left:0}}
 </style>
@@ -122,7 +123,7 @@ G = spindle(T, 3)</textarea></label>
 <main>
  <nav id="tabs" role="tablist" aria-label="Views"></nav>
  <section class="view" data-v="Graph">
-  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
+  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
    <input id="gsearch" type="search" placeholder="Find vertex  /" aria-label="Find a vertex by label, id or field value"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
    <details class="viewset"><summary>View ▾</summary><div class="pop">
@@ -213,7 +214,11 @@ G = spindle(T, 3)</textarea></label>
     <progress id="lprog" hidden max="1" value="0" style="width:100%"></progress><p id="lmsg" class="mono" role="status" style="margin:0"></p>
     <table id="linfo"></table>
    </div>
-   <div class="card lprev"><h3 id="lprevtitle">Preview</h3><div class="stats" id="ltiles"></div><div class="lstage"><canvas id="lcv" aria-label="Layout preview: hover a vertex for its label, click to pin it"></canvas><div id="ltip" class="mono" hidden></div></div></div>
+   <div class="card lprev">
+    <div class="row lhead"><h3 id="lprevtitle" style="margin:0">Preview</h3><span class="row" style="margin-left:auto"><label class="inl">Colour<select id="lcolor"><option value="graph">as in the Graph view</option><option value="distort">layout distortion</option></select></label><label class="inl">Compare with<select id="lcmp" aria-label="Second layout to compare"></select></label></span></div>
+    <div class="stats" id="ltiles"></div>
+    <div id="lpanes"><div class="lstage"><canvas id="lcv" aria-label="Layout preview A: hover a vertex to highlight it and its neighbours in both panes, click to pin it"></canvas><div class="lcap mono" id="lcapA" hidden></div></div><div class="lstage" id="lstageB" hidden><canvas id="lcv2" aria-label="Layout preview B, linked to A"></canvas><div class="lcap mono" id="lcapB" hidden></div></div><div id="ltip" class="mono" hidden></div></div>
+    <div id="llegend" class="mono"></div></div>
   </div>
   <div class="cards wide" style="margin-top:12px">
    <div class="card" id="ch-shepard"></div><div class="card" id="ch-scree"></div><div class="card" id="ch-trace"></div><div class="card" id="ch-load"></div>
@@ -1920,7 +1925,43 @@ function isomap(X,k,landmarks,tick){
  if(n<=1200){const D=Array.from({length:n},(_,s)=>rowFor(s));let mx=0;for(const r of D)for(const x of r)if(x>mx)mx=x;for(const r of D)for(let j=0;j<n;j++)r[j]=(r[j]<0?mx*1.2+1:r[j])**2;const res=classicalMDS(D,f=>tick&&tick(.6+f*.4));res.info.k=k;res.info.variant='exact (all-pairs geodesics)';return res;}
  const res=landmarkMDS(n,null,landmarks,f=>tick&&tick(.4+f*.6),rowFor);res.info.k=k;res.info.variant='landmark Isomap';return res;
 }
-function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distances; exact repulsion over all pairs
+/* Barnes–Hut repulsion: quadtree over the embedding, cells far enough away (size/distance < θ) act as one body.
+   Writes −Σ w²(yᵢ−yⱼ) into G and returns Z = Σ w over all ordered pairs, as the exact loop does. */
+function bhRepulsion(n,Y,G,theta,T){
+ let cap=T.cap||0;const grow=c=>{T.cap=cap=c;T.cx=new Float64Array(c);T.cy=new Float64Array(c);T.hw=new Float64Array(c);T.m=new Float64Array(c);T.sx=new Float64Array(c);T.sy=new Float64Array(c);T.ch=new Int32Array(c);T.pt=new Int32Array(c);};
+ if(cap<8*n+64)grow(8*n+64);
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(let i=0;i<n;i++){const x=Y[2*i],y=Y[2*i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+ let used=1;const{cx,cy,hw,m,sx,sy,ch,pt}=T;
+ const init=(k,x,y,h)=>{cx[k]=x;cy[k]=y;hw[k]=h;m[k]=0;sx[k]=0;sy[k]=0;ch[k]=-1;pt[k]=-1;};
+ init(0,(x0+x1)/2,(y0+y1)/2,Math.max(x1-x0,y1-y0)/2*1.0001+1e-12);
+ for(let p=0;p<n;p++){
+  const px=Y[2*p],py=Y[2*p+1];let k=0,depth=0;
+  for(;;){
+   if(ch[k]>=0){m[k]++;sx[k]+=px;sy[k]+=py;k=ch[k]+(px>=cx[k]?1:0)+(py>=cy[k]?2:0);depth++;continue;}
+   if(pt[k]<0){pt[k]=p;m[k]=1;sx[k]=px;sy[k]=py;break;}
+   const q=pt[k],qx=Y[2*q],qy=Y[2*q+1];
+   if(depth>48||(qx===px&&qy===py)){m[k]++;sx[k]+=px;sy[k]+=py;break;} // coincident points share a leaf
+   if(used+4>T.cap)return null;
+   const c=used;used+=4;const h=hw[k]/2;
+   for(let t=0;t<4;t++)init(c+t,cx[k]+(t&1?h:-h),cy[k]+(t&2?h:-h),h);
+   ch[k]=c;pt[k]=-2;const qc=c+(qx>=cx[k]?1:0)+(qy>=cy[k]?2:0);pt[qc]=q;m[qc]=m[k];sx[qc]=sx[k];sy[qc]=sy[k];
+  }
+ }
+ for(let k=0;k<used;k++)if(m[k]>0){sx[k]/=m[k];sy[k]/=m[k];}
+ const t2=theta*theta,stack=new Int32Array(Math.max(64,4*49+8));let Z=0;
+ for(let i=0;i<n;i++){
+  const xi=Y[2*i],yi=Y[2*i+1];let gx=0,gy=0,top=0;stack[top++]=0;
+  while(top){const k=stack[--top];if(m[k]===0)continue;
+   const dx=xi-sx[k],dy=yi-sy[k],d2=dx*dx+dy*dy;
+   if(ch[k]<0){if(pt[k]===i){Z+=m[k]-1;continue;}const w=1/(1+d2),f=m[k]*w*w;Z+=m[k]*w;gx-=f*dx;gy-=f*dy;continue;}
+   const sz=2*hw[k];if(sz*sz<t2*d2){const w=1/(1+d2),f=m[k]*w*w;Z+=m[k]*w;gx-=f*dx;gy-=f*dy;continue;}
+   const c=ch[k];stack[top++]=c;stack[top++]=c+1;stack[top++]=c+2;stack[top++]=c+3;}
+  G[2*i]=gx;G[2*i+1]=gy;
+ }
+ return Z;
+}
+const TSNE_EXACT=1500;
+function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distances; exact repulsion up to TSNE_EXACT vertices, Barnes–Hut above
  const k=Kn.k,P=new Float64Array(n*k),target=Math.log(perp);
  for(let i=0;i<n;i++){let lo=0,hi=Infinity,beta=1;const off=i*k;let d0=Infinity;for(let t=0;t<k;t++)if(Kn.idx[off+t]>=0&&Kn.dist[off+t]<d0)d0=Kn.dist[off+t];
   for(let it=0;it<64;it++){let sum=0,H=0;for(let t=0;t<k;t++){if(Kn.idx[off+t]<0){P[off+t]=0;continue;}const dd=Kn.dist[off+t]**2-d0*d0,p=Math.exp(-dd*beta);P[off+t]=p;sum+=p;H+=dd*p;}
@@ -1931,10 +1972,11 @@ function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distanc
  const Y=new Float64Array(2*n),r=rng(seed);
  if(init){let sd=0;for(let i=0;i<n;i++){Y[2*i]=init[i].x;Y[2*i+1]=init[i].y;}for(let i=0;i<2*n;i++)sd+=Y[i]*Y[i];sd=Math.sqrt(sd/(2*n))||1;for(let i=0;i<2*n;i++)Y[i]=Y[i]/sd*1e-4+(r()-.5)*1e-6;}
  else for(let i=0;i<2*n;i++)Y[i]=gauss(r)*1e-4;
- const U=new Float64Array(2*n),G=new Float64Array(2*n),gains=new Float64Array(2*n).fill(1),iters=n>1000?750:1000,lr=Math.max(50,n/12),trace=[];
+ const U=new Float64Array(2*n),G=new Float64Array(2*n),gains=new Float64Array(2*n).fill(1),iters=n>1000?750:1000,lr=Math.max(50,n/12),trace=[],bh=n>TSNE_EXACT,tree={};
  for(let it=0;it<iters;it++){
   const ex=it<250?12:1,mom=it<250?.5:.8;G.fill(0);let Z=0;
-  for(let i=0;i<n;i++){const xi=Y[2*i],yi=Y[2*i+1];let gx=0,gy=0;for(let j=0;j<n;j++){if(j===i)continue;const dx=xi-Y[2*j],dy=yi-Y[2*j+1],w=1/(1+dx*dx+dy*dy);Z+=w;const w2=w*w;gx-=w2*dx;gy-=w2*dy;}G[2*i]=gx;G[2*i+1]=gy;}
+  if(bh){Z=bhRepulsion(n,Y,G,.5,tree);if(Z===null){tree.cap=0;Z=bhRepulsion(n,Y,G,.5,tree)||1;}}
+  else for(let i=0;i<n;i++){const xi=Y[2*i],yi=Y[2*i+1];let gx=0,gy=0;for(let j=0;j<n;j++){if(j===i)continue;const dx=xi-Y[2*j],dy=yi-Y[2*j+1],w=1/(1+dx*dx+dy*dy);Z+=w;const w2=w*w;gx-=w2*dx;gy-=w2*dy;}G[2*i]=gx;G[2*i+1]=gy;}
   for(let i=0;i<2*n;i++)G[i]/=Z; // repulsion: −Σ w²(yi−yj)/Z
   let kl=0;
   for(let i=0;i<n;i++){const xi=Y[2*i],yi=Y[2*i+1],J=Pi[i],V=Pv[i];let ax=0,ay=0;for(let t=0;t<J.length;t++){const j=J[t],dx=xi-Y[2*j],dy=yi-Y[2*j+1],w=1/(1+dx*dx+dy*dy);ax+=V[t]*w*dx;ay+=V[t]*w*dy;if((it%50)===49||it===iters-1)kl+=V[t]*Math.log(Math.max(1e-300,V[t])/Math.max(1e-300,w/Z));}
@@ -1944,7 +1986,7 @@ function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distanc
   if(it<250&&(it&15)===15){let sd=0;for(let i=0;i<2*n;i++)sd+=Y[i]*Y[i];sd=Math.sqrt(sd/(2*n));if(sd<1e-6&&sd>0){const f=1e-4/sd;for(let i=0;i<2*n;i++){Y[i]*=f;U[i]*=f;}}} // linear regime: rescaling keeps the direction, avoids underflow
   if((it%50)===49||it===iters-1)trace.push({x:it+1,y:kl});if(tick&&(it&15)===0)tick(it/iters);
  }
- return{pos:Array.from({length:n},(_,i)=>({x:Y[2*i],y:Y[2*i+1]})),info:{perplexity:perp,iterations:iters,kl:trace.length?trace[trace.length-1].y:null,trace,traceLabel:'KL divergence',traceRefs:[{axis:'x',v:250,label:'exaggeration off'}]}};
+ return{pos:Array.from({length:n},(_,i)=>({x:Y[2*i],y:Y[2*i+1]})),info:{variant:bh?'Barnes–Hut (θ = 0.5)':'exact repulsion',perplexity:perp,iterations:iters,kl:trace.length?trace[trace.length-1].y:null,trace,traceLabel:'KL divergence',traceRefs:[{axis:'x',v:250,label:'exaggeration off'}]}};
 }
 function fitAB(minDist){
  const xs=Array.from({length:300},(_,i)=>(i+1)/100),ys=xs.map(x=>x<minDist?1:Math.exp(-(x-minDist)));
@@ -1960,8 +2002,9 @@ function umap(n,K,{minDist=.1,epochs,seed=1,negRate=5,init:initPos,initName},tic
   sig[i]=Math.max(s,1e-3*(rho[i]||1));}
  const W=Array.from({length:n},()=>new Map());
  for(let i=0;i<n;i++)for(let t=0;t<k;t++){const j=K.idx[i*k+t];if(j<0||j===i)continue;const d=K.dist[i*k+t]-rho[i];W[i].set(j,d>0?Math.exp(-d/sig[i]):1);}
- const head=[],tail=[],wt=[];
- for(let i=0;i<n;i++)for(const[j,a]of W[i]){if(j<i&&W[j].has(i))continue;const b=W[j].get(i)||0,w=a+b-a*b;head.push(i,j);tail.push(j,i);wt.push(w,w);}
+ const H=[],Tl=[],Wl=[];
+ for(let i=0;i<n;i++)for(const[j,a]of W[i]){if(j<i&&W[j].has(i))continue;const b=W[j].get(i)||0,w=a+b-a*b;H.push(i,j);Tl.push(j,i);Wl.push(w,w);}
+ const head=Int32Array.from(H),tail=Int32Array.from(Tl),wt=Float64Array.from(Wl);
  const E=epochs||(n<=10000?500:n<=30000?200:120),[A,B]=fitAB(minDist),wmax=wt.reduce((m,x)=>x>m?x:m,1e-9),ne=wt.length;
  const eps=new Float64Array(ne),next=new Float64Array(ne),epsN=new Float64Array(ne),nextN=new Float64Array(ne);
  for(let e=0;e<ne;e++){const n_=wt[e]/wmax*E;eps[e]=n_>0?E/n_:-1;next[e]=eps[e];epsN[e]=eps[e]/negRate;nextN[e]=epsN[e];}
@@ -1975,11 +2018,11 @@ function umap(n,K,{minDist=.1,epochs,seed=1,negRate=5,init:initPos,initName},tic
   for(let e=0;e<ne;e++){
    if(eps[e]<0||next[e]>ep)continue;const j=head[e],kk=tail[e];
    let dx=Y[2*j]-Y[2*kk],dy=Y[2*j+1]-Y[2*kk+1],d2=dx*dx+dy*dy;
-   if(d2>0){const g=-2*a*b*d2**(b-1)/(a*d2**b+1),gx=clip(g*dx)*alpha,gy=clip(g*dy)*alpha;Y[2*j]+=gx;Y[2*j+1]+=gy;Y[2*kk]-=gx;Y[2*kk+1]-=gy;}
+   if(d2>0){const pb=Math.pow(d2,b),g=-2*a*b*(pb/d2)/(a*pb+1),gx=clip(g*dx)*alpha,gy=clip(g*dy)*alpha;Y[2*j]+=gx;Y[2*j+1]+=gy;Y[2*kk]-=gx;Y[2*kk+1]-=gy;}
    next[e]+=eps[e];
    const nneg=Math.floor((ep-nextN[e])/epsN[e]);
    for(let p=0;p<nneg;p++){const q=Math.floor(r()*n);if(q===j)continue;dx=Y[2*j]-Y[2*q];dy=Y[2*j+1]-Y[2*q+1];d2=dx*dx+dy*dy;
-    if(d2>0){const g=2*b/((.001+d2)*(a*d2**b+1));Y[2*j]+=clip(g*dx)*alpha;Y[2*j+1]+=clip(g*dy)*alpha;}else{Y[2*j]+=4*alpha*(r()-.5);Y[2*j+1]+=4*alpha*(r()-.5);}}
+    if(d2>0){const g=2*b/((.001+d2)*(a*Math.pow(d2,b)+1));Y[2*j]+=clip(g*dx)*alpha;Y[2*j+1]+=clip(g*dy)*alpha;}else{Y[2*j]+=4*alpha*(r()-.5);Y[2*j+1]+=4*alpha*(r()-.5);}}
    if(nneg>0)nextN[e]+=nneg*epsN[e];
   }
   if(tick&&(ep&3)===0)tick(.1+.9*ep/E);
@@ -2054,7 +2097,7 @@ const METHODS={
  mds:{family:'Distance',limit:Infinity,input:'graph'},landmark:{family:'Distance',limit:Infinity,input:'graph'},
  stress:{family:'Distance',limit:2500,input:'graph'},kamada:{family:'Distance',limit:1000,input:'graph'},sammon:{family:'Distance',limit:1500,input:'features'},
  spectral:{family:'Spectral',limit:Infinity,input:'graph'},diffusion:{family:'Spectral',limit:Infinity,input:'either'},kernel:{family:'Spectral',limit:2500,input:'features'},
- isomap:{family:'Manifold',limit:6000,input:'features'},lle:{family:'Manifold',limit:1500,input:'features'},tsne:{family:'Manifold',limit:2000,input:'either'},umap:{family:'Manifold',limit:Infinity,input:'either'}
+ isomap:{family:'Manifold',limit:6000,input:'features'},lle:{family:'Manifold',limit:1500,input:'features'},tsne:{family:'Manifold',limit:20000,input:'either'},umap:{family:'Manifold',limit:Infinity,input:'either'}
 };
 const FEATURE_KNN_LIMIT=6000;
 function run(key,vertices,edges,opt={},progress){
@@ -2114,11 +2157,11 @@ function quality(pos,edges,opt={}){
  // sampled pairs from breadth-first searches
  const S=Math.min(n,48),row=new Int32Array(n),hd=[],ld=[];
  for(let a=0;a<S;a++){const s=Math.floor(a*n/S);bfsRow(n,adj,s,row);const per=Math.max(1,Math.floor(n/600));for(let t=(a*7)%per;t<n;t+=per){if(t===s||row[t]<0)continue;hd.push(row[t]);ld.push(L(s,t)/unit);}}
- let spearman=null,stress=null,shepard=null;
+ let spearman=null,stress=null,shepard=null,al=1;
  if(hd.length>2){
   const rank=v=>{const o=[...v.keys()].sort((a,b)=>v[a]-v[b]),rk=new Float64Array(v.length);for(let i=0;i<o.length;){let j=i;while(j+1<o.length&&v[o[j+1]]===v[o[i]])j++;const m=(i+j)/2;for(let t=i;t<=j;t++)rk[o[t]]=m;i=j+1;}return rk;};
   const ra=rank(hd),rb=rank(ld),m=(hd.length-1)/2;let sab=0,saa=0,sbb=0;for(let i=0;i<hd.length;i++){const x=ra[i]-m,y=rb[i]-m;sab+=x*y;saa+=x*x;sbb+=y*y;}spearman=sab/Math.sqrt(saa*sbb||1);
-  let num=0,den=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);num+=w*hd[i]*ld[i];den+=w*ld[i]*ld[i];}const al=den>0?num/den:1;let s=0,t=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);s+=w*(al*ld[i]-hd[i])**2;t+=w*hd[i]*hd[i];}stress=s/(t||1);
+  let num=0,den=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);num+=w*hd[i]*ld[i];den+=w*ld[i]*ld[i];}al=den>0?num/den:1;let s=0,t=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);s+=w*(al*ld[i]-hd[i])**2;t+=w*hd[i]*hd[i];}stress=s/(t||1);
   const by=new Map();hd.forEach((d,i)=>{let a=by.get(d);if(!a)by.set(d,a=[]);a.push(ld[i]);});
   const ds=[...by.keys()].sort((a,b)=>a-b).slice(0,40),q=(a,p)=>a[Math.min(a.length-1,Math.floor(p*a.length))];
   shepard={d:ds,p10:[],p50:[],p90:[],count:[]};for(const d of ds){const a=by.get(d).sort((x,y)=>x-y);shepard.p10.push(q(a,.1));shepard.p50.push(q(a,.5));shepard.p90.push(q(a,.9));shepard.count.push(a.length);}
@@ -2127,9 +2170,25 @@ function quality(pos,edges,opt={}){
  const V=Math.min(n,400);let np=0,cnt=0;const dist=new Float64Array(n);
  for(let a=0;a<V;a++){const v=Math.floor(a*n/V),k=Math.min(adj[v].length,25);if(!k)continue;for(let i=0;i<n;i++)dist[i]=i===v?Infinity:(pos[i].x-pos[v].x)**2+(pos[i].y-pos[v].y)**2;
   const nb=new Set(adj[v]),kth=kthSmallest(dist,k);let hit=0;for(const u of nb)if(dist[u]<=kth)hit++;np+=Math.min(1,hit/k);cnt++;}
- return{np:cnt?np/cnt:null,spearman,stress,edgeCV:cv,shepard,pairs:hd.length,sources:S,unit};
+ // per-vertex distortion: mean |α·ℓ − d| / d over the vertices within two hops (at most 48), α the best global scale
+ const local=new Float32Array(n),stamp=new Int32Array(n).fill(-1),hop=new Int32Array(n),sc=al/unit;let lsum=0,lcnt=0;
+ for(let v=0;v<n;v++){stamp[v]=v;hop[v]=0;const q=[v];let acc=0,c=0;
+  for(let z=0;z<q.length&&c<48;z++){const u=q[z];if(hop[u]>=2)continue;for(const w of adj[u]){if(stamp[w]===v)continue;stamp[w]=v;hop[w]=hop[u]+1;q.push(w);const d=hop[w];acc+=Math.abs(sc*L(v,w)-d)/d;if(++c>=48)break;}}
+  local[v]=c?acc/c:NaN;if(c){lsum+=local[v];lcnt++;}}
+ return{np:cnt?np/cnt:null,spearman,stress,edgeCV:cv,shepard,pairs:hd.length,sources:S,unit,local,localMean:lcnt?lsum/lcnt:null};
 }
-return{run,quality,landmarkRows,eigs,normalize,METHODS,lanczos,pca,features,adjacency,fitAB,knnFeatures,knnGraph,landmarkMDS,spectral};
+/* orthogonal Procrustes in the plane: the rotation or reflection of P that best matches R (both centred), then normalised.
+   disparity = 1 − (Σ r·Qp)² / (Σ|p|² Σ|r|²): 0 when P is R up to rotation, reflection and scale */
+function align(P,R){
+ const n=P.length;if(!R||R.length!==n||n<2)return{pos:P,disparity:null,reflected:false};
+ let px=0,py=0,rx=0,ry=0;for(let i=0;i<n;i++){px+=P[i].x;py+=P[i].y;rx+=R[i].x;ry+=R[i].y;}px/=n;py/=n;rx/=n;ry/=n;
+ let C1=0,S1=0,C2=0,S2=0,pp=0,rr=0;
+ for(let i=0;i<n;i++){const a=P[i].x-px,b=P[i].y-py,c=R[i].x-rx,d=R[i].y-ry;C1+=a*c+b*d;S1+=a*d-b*c;C2+=a*c-b*d;S2+=a*d+b*c;pp+=a*a+b*b;rr+=c*c+d*d;}
+ const v1=Math.hypot(C1,S1),v2=Math.hypot(C2,S2),refl=v2>v1*(1+1e-9),th=refl?Math.atan2(S2,C2):Math.atan2(S1,C1),co=Math.cos(th),si=Math.sin(th);
+ const out=P.map(p=>{const a=p.x-px,b=refl?-(p.y-py):p.y-py;return{x:co*a-si*b,y:si*a+co*b};});
+ const best=Math.max(v1,v2);return{pos:normalize(out),disparity:pp>0&&rr>0?Math.max(0,1-best*best/(pp*rr)):null,reflected:refl};
+}
+return{run,quality,align,landmarkRows,eigs,normalize,METHODS,lanczos,pca,features,adjacency,fitAB,knnFeatures,knnGraph,landmarkMDS,spectral};
 })();
 
 const Dim=(()=>{
@@ -3669,7 +3728,7 @@ function setGraph(g){
  const circle=g.vertices.map((_,i)=>({x:Math.cos(2*Math.PI*i/n),y:Math.sin(2*Math.PI*i/n)}));
  S.layouts={geometric:Embed.normalize(g.vertices.map(v=>({x:v.x,y:-v.y}))),circular:circle,
   spindle:g.vertices.map((v,i)=>{const a=v.moser?i*2.399:i/n*2*Math.PI,r=v.moser?.4:1;return{x:r*Math.cos(a),y:r*Math.sin(a)};})};
- S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lprevP=null;
+ S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.alignKey=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
  projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Layouts')layoutsTab();
@@ -3701,6 +3760,7 @@ function vertexColors(m){
  const n=S.g.vertices.length,scale=(lo,hi,title)=>{S.legend={ramp:true,lo,hi,title};};S.legend=null;
  if(m==='exact'&&S.coloring){S.legend={cat:true,title:'solver colouring',items:[...new Set(S.coloring)].sort((a,b)=>a-b).slice(0,24).map(c=>['c'+(c+1),cat(c)])};return S.coloring.map(c=>cat(c));}
  if(m==='degree'){const d=S.adj.map(a=>a.length),mx=Math.max(1,maxOf(d)),mn=minOf(d);scale(I(mn),I(mx),'degree (√ scale)');return d.map(x=>ramp(Math.sqrt((x-mn)/Math.max(1,mx-mn))));}
+ if(m==='distort'){const key=S.proj,d=distortColors(key);if(!d){S.legend={note:key==='force'?'The live force layout keeps moving: compute Force in the Layouts view to score it':'Distortion appears once '+projLabel(key)+' is scored (Layouts view)'};return S.g.vertices.map(()=>NONE);}scale(d.lo,d.hi,'distortion of '+projLabel(key)+' (mean |αℓ−d|/d within 2 hops, 5th–95th percentile)');return d.cols;}
  if(m==='comp'){const c=Engine.components(n,S.adj).comp;S.legend={cat:true,title:'component',items:[...new Set(c)].slice(0,12).map(k=>['#'+(k+1),cat(k)])};return c.map(c=>cat(c));}
  if(m==='bfs'){if(S.pin<0){S.legend={note:'Pin a vertex (click it) to colour by distance from it'};return S.g.vertices.map(()=>NONE);}const d=new Int32Array(n).fill(-1),s=S.pin;const q=[s];d[s]=0;for(let z=0;z<q.length;z++)for(const j of S.adj[q[z]])if(d[j]<0){d[j]=d[q[z]]+1;q.push(j);}const mx=Math.max(1,maxOf(d));scale('0',I(mx),'hops from '+(S.g.vertices[s].label??'v'+s));return Array.from(d,x=>x<0?NONE:ramp(x/mx));}
  if(m==='core'){const c=S.stats.coreNumbers;if(!c){S.legend={note:'Core numbers are still being computed'};return S.g.vertices.map(()=>NONE);}const mx=Math.max(1,maxOf(c));scale('0',I(mx),'core number');return Array.from(c,x=>ramp(x/mx));}
@@ -3715,7 +3775,7 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:'');
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):'');
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
  const cols=vertexColors(m),groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();
@@ -4401,7 +4461,7 @@ const PROJ_BASE=[
  ['kernel','Kernel PCA','Spectral methods','Centred Gaussian (RBF) kernel; width from the median feature distance'],
  ['isomap','Isomap','Manifold learning','kNN geodesics (Dijkstra) followed by classical or landmark MDS'],
  ['lle','LLE','Manifold learning','Locally linear embedding: regularised weights, shift-invert eigensolver'],
- ['tsne','t-SNE','Manifold learning','Exact t-SNE: perplexity calibration, early exaggeration 12, gains and momentum'],
+ ['tsne','t-SNE','Manifold learning','t-SNE with perplexity calibration, early exaggeration 12, gains and momentum; exact below 1,500 vertices, Barnes–Hut above'],
  ['umap','UMAP','Manifold learning','Fuzzy kNN graph, a and b fitted to min_dist, SGD with negative sampling'],
  ['grid','Grid','Space-filling','Degree-ordered square grid'],
  ['spiral','Sunflower','Space-filling','Golden-angle area-preserving spiral'],
@@ -4411,11 +4471,11 @@ let PROJECTIONS=PROJ_BASE;
 const MAIN_THREAD=new Set(['geometric','circular','spindle']);
 /* hard limits (exact pairwise work) and the lower limits used by "compute all" */
 const PLIMIT={fr:1600};for(const[k,m]of Object.entries(Embed.METHODS))PLIMIT[k]=m.limit;
-PLIMIT.force=60000;const AUTO={...PLIMIT,force:20000,tsne:2000,umap:15000,diffusion:30000,isomap:6000,stress:2000,kamada:800,sammon:1200,kernel:2000,lle:1200};
+PLIMIT.force=60000;const AUTO={...PLIMIT,force:20000,tsne:5000,umap:15000,diffusion:30000,isomap:6000,stress:2000,kamada:800,sammon:1200,kernel:2000,lle:1200};
 const PARAMS={pca:['input','std'],random:['input','std','seed'],sammon:['input','std'],kernel:['input','std','sigma'],lle:['input','std','k'],isomap:['input','std','k','landmarks'],
  tsne:['input','std','perplexity','seed'],umap:['input','std','k','minDist','epochs','seed'],diffusion:['input','std','k','t'],mds:['landmarks'],landmark:['landmarks']};
 const LOPT={input:['src','auto'],std:['standardize','auto'],perplexity:['perplexity',30],k:['k',''],minDist:['minDist',.1],epochs:['epochs',''],landmarks:['landmarks',''],sigma:['sigma',1],t:['t',1],seed:['seed',1]};
-S.lopt=Object.fromEntries(Object.values(LOPT));S.linfo={};S.lkey='pca';
+S.lopt=Object.fromEntries(Object.values(LOPT));S.linfo={};S.lkey='pca';S.lcmp='';S.lcolor='graph';S.lcache={};S.lhover=-1;
 const projLabel=k=>(PROJECTIONS.find(p=>p.key===k)||{label:k}).label;
 function exactGens(){const v=S.g&&S.g.vertices[0];return S.F&&S.F.k&&!S.abstract&&v&&v.exact&&v.fieldVec&&v.fieldVec.length===2*S.F.dim?S.F.gens:null;}
 function galoisList(){
@@ -4438,10 +4498,24 @@ function projList(){
 function optFor(key){const o={};for(const p of PARAMS[key]||[]){const[name]=LOPT[p],v=S.lopt[name];if(v===''||v===null||v===undefined)continue;o[name]=typeof v==='string'&&['src','standardize'].includes(name)?v:+v;}return o;}
 const optSig=key=>key+JSON.stringify(optFor(key));
 function projectMsg(keys){const opts={};for(const k of keys)opts[k]=optFor(k);return{cmd:'project',keys,verts:S.g.vertices,edges:S.g.edges,gens:exactGens(),opts};}
+/* every layout is rotated or reflected onto one reference (the coordinates when the graph has them, otherwise the
+   first data-driven layout), so switching layouts morphs instead of spinning, and thumbnails share an orientation */
+const NO_ALIGN=new Set(['circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
+const hasCoords=()=>!S.abstract||!!(S.g&&S.g.info&&S.g.info.hasCoords);
+function alignLayout(key,pos,info){
+ if(!S.alignKey&&hasCoords())S.alignKey='geometric';
+ if(key===S.alignKey||NO_ALIGN.has(key))return pos;
+ const ref=S.alignKey&&S.layouts[S.alignKey];
+ if(!ref){if(key!=='random')S.alignKey=key;return pos;}
+ const a=Embed.align(pos,ref);info.alignedTo=projLabel(S.alignKey);info.disparity=a.disparity;info.reflected=a.reflected;return a.pos;
+}
 function storeLayout(key,d){
- S.layouts[key]=d.pos;S.linfo[key]={info:d.info||{},quality:d.quality||null,sig:optSig(key)};S.layoutTime[key]=d.info?d.info.seconds:undefined;delete S.layoutErr[key];
+ const info=d.info||{},old=S.layouts[key],pos=alignLayout(key,d.pos,info);
+ if(old&&key===S.lkey&&S.tab==='Layouts'&&!reduceMotion.matches)S.lmorph={from:old,t0:performance.now()};
+ S.layouts[key]=pos;S.linfo[key]={info,quality:d.quality||null,sig:optSig(key)};S.layoutTime[key]=d.info?d.info.seconds:undefined;delete S.layoutErr[key];
  thumb(key);if(S.proj===key)projDesc();
- if(S.tab==='Layouts'){layoutTable();if(S.lkey===key){drawPreview();layoutCharts();}}
+ if(S.tab==='Layouts'){layoutTable();fillCompare();if(S.lkey===key||S.lcmp===key){drawPreview();layoutCharts();}}
+ if(S.proj==='distort'||$('#cmode').value==='distort')S.colorCache=null;
 }
 function layoutFailed(key,m){S.layoutErr[key]='failed: '+m;thumb(key);if(S.lkey===key&&S.tab==='Layouts'){$('#lmsg').textContent=projLabel(key)+': '+m;drawPreview();}}
 /* Graph view: pick a layout, computing it in a worker if needed */
@@ -4478,7 +4552,7 @@ function ensureQuality(){
  const keys=Object.keys(S.layouts).filter(k=>S.layouts[k]&&!(S.linfo[k]&&S.linfo[k].quality)&&!jobs.lrun);if(!keys.length||jobs.lquality)return;const gen=S.gen;
  job('lquality',{cmd:'quality',items:keys.map(key=>({key,pos:S.layouts[key]})),edges:S.g.edges},d=>{
   if(gen!==S.gen||d.type!=='quality')return;S.linfo[d.key]={info:{},sig:optSig(d.key),...(S.linfo[d.key]||{}),quality:d.quality};
-  if(S.proj===d.key)projDesc();thumb(d.key);if(S.tab==='Layouts'){layoutTable();if(S.lkey===d.key)layoutCharts(),drawPreview();}
+  if(S.proj===d.key){projDesc();S.colorCache=null;}thumb(d.key);if(S.tab==='Layouts'){layoutTable();if(S.lkey===d.key||S.lcmp===d.key)layoutCharts(),drawPreview();}
  },120000);
 }
 
@@ -4493,7 +4567,7 @@ function layoutParams(){
  const ex=!!exactGens();for(const o of $('#linput').options)if(['conjugates','coefficients'].includes(o.value))o.disabled=!ex;
  if(!ex&&['conjugates','coefficients'].includes(S.lopt.src)){S.lopt.src='auto';$('#linput').value='auto';}
 }
-function layoutsTab(){layoutParams();gallery();layoutTable();drawPreview();layoutCharts();ensureQuality();}
+function layoutsTab(){layoutParams();gallery();layoutTable();fillCompare();drawPreview();layoutCharts();ensureQuality();}
 function computeLayout(){
  const key=S.lkey;if(!S.g)return;
  if(MAIN_THREAD.has(key)){mainThreadLayout(key);drawPreview();layoutTable();return;}
@@ -4511,20 +4585,58 @@ const QTILES=[['np','neighbour recall','pct','Share of each vertex’s graph nei
  ['spearman','rank correlation ρ','num','Spearman correlation between hop distance and layout distance over sampled pairs. 1 means distances keep their order.'],
  ['stress','normalised stress','num','Weighted stress Σ(d−αD)²/d² against hop distances after the best scale α. 0 is perfect.'],
  ['edgeCV','edge length CV','num','Coefficient of variation of edge lengths. 0 means every edge has the same length, as in an exact unit-distance drawing.']];
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const objIds=new WeakMap();let objNext=0;const idOf=o=>{if(!o||typeof o!=='object')return 0;let v=objIds.get(o);if(!v){v=++objNext;objIds.set(o,v);}return v;};
+const distMemo=new WeakMap();
+/* per-vertex distortion of a scored layout as colours on the one-hue ramp: light = distorted; the scale ends at the 95th percentile */
+function distortColors(key){
+ const q=S.linfo[key]&&S.linfo[key].quality,L=q&&q.local;if(!L)return null;let d=distMemo.get(q);if(d)return d;
+ const fin=Array.from(L).filter(Number.isFinite).sort((a,b)=>a-b),at=f=>fin.length?fin[Math.floor(f*(fin.length-1))]:0,lo=at(.05),hi=Math.max(at(.95),lo+1e-9);
+ d={cols:Array.from(L,x=>Number.isFinite(x)?ramp((x-lo)/(hi-lo)):NONE),lo:'≤ '+Charts.fmt(lo),hi:Charts.fmt(hi)+'+',mean:q.localMean};distMemo.set(q,d);return d;
+}
+const paneCols=key=>S.lcolor==='distort'&&distortColors(key)?distortColors(key).cols:colours().cols;
+function paintBase(c,P,cols,n){
+ const E=S.g.edges,stp=Math.max(1,Math.ceil(E.length/120000));
+ c.strokeStyle='#7fb4cc';c.globalAlpha=Math.max(.04,Math.min(.55,40/Math.sqrt(E.length/stp+1)));c.lineWidth=.7;c.beginPath();for(let k=0;k<E.length;k+=stp){const i=E[k][0],j=E[k][1];c.moveTo(P[2*i],P[2*i+1]);c.lineTo(P[2*j],P[2*j+1]);}c.stroke();c.globalAlpha=1;
+ const s=n<200?3.2:n<2000?2.2:n<20000?1.5:1;for(let i=0;i<n;i++){c.fillStyle=cols[i];c.fillRect(P[2*i]-s,P[2*i+1]-s,2*s,2*s);}
+}
+/* one preview pane: cached base layer (edges and vertices) plus the hover overlay (vertex, its edges and neighbours) */
+function drawPane(cv,key,P0,hv,live){
+ const{c,w,h}=fit(cv);c.clearRect(0,0,w,h);
+ if(!P0){c.fillStyle='#7893a6';c.font='12px system-ui';c.textAlign='center';c.fillText(S.layoutErr[key]||(tooHeavy(key)?`limited to ${I(PLIMIT[key])} vertices`:'Not computed yet: press Compute'),w/2,h/2);return null;}
+ const n=P0.length,r=Math.min(w,h)*.46,cx=w/2,cy=h/2,P=new Float32Array(2*n);for(let i=0;i<n;i++){P[2*i]=cx+P0[i].x*r;P[2*i+1]=cy+P0[i].y*r;}
+ const cols=paneCols(key),sig=[w,h,idOf(P0),idOf(cols),S.gen].join();
+ if(live)paintBase(c,P,cols,n);
+ else{let B=S.lcache[cv.id];if(!B||B.sig!==sig){const d=Math.min(devicePixelRatio||1,2),bc=document.createElement('canvas');bc.width=Math.max(1,Math.round(w*d));bc.height=Math.max(1,Math.round(h*d));const g=bc.getContext('2d');g.setTransform(d,0,0,d,0,0);paintBase(g,P,cols,n);B=S.lcache[cv.id]={sig,cv:bc};}c.drawImage(B.cv,0,0,w,h);}
+ if(hv>=0&&hv<n){const x=P[2*hv],y=P[2*hv+1],nb=S.adj[hv];
+  c.strokeStyle='#ffd183';c.globalAlpha=.9;c.lineWidth=1.2;c.beginPath();for(const j of nb){c.moveTo(x,y);c.lineTo(P[2*j],P[2*j+1]);}c.stroke();c.globalAlpha=1;
+  c.strokeStyle='#ffd183';c.lineWidth=1.2;for(const j of nb.length>400?nb.slice(0,400):nb){c.beginPath();c.arc(P[2*j],P[2*j+1],4,0,7);c.stroke();}
+  c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,7,0,7);c.stroke();}
+ return P;
+}
+function fillCompare(){
+ const sel=$('#lcmp');if(!sel)return;const v=S.lcmp||'';sel.replaceChildren();el('option','none',sel).value='';
+ for(const p of PROJECTIONS)if(p.key!==S.lkey&&S.layouts[p.key])el('option',p.label,sel).value=p.key;
+ S.lcmp=[...sel.options].some(o=>o.value===v)?v:'';sel.value=S.lcmp;
+}
 function drawPreview(){
- const cv=$('#lcv');if(!cv||S.tab!=='Layouts'||!S.g)return;const{c,w,h}=fit(cv);c.clearRect(0,0,w,h);
- const key=S.lkey,P0=S.layouts[key],L=S.linfo[key],stale=L&&L.sig!==optSig(key);
+ if(S.tab!=='Layouts'||!S.g||!$('#lcv'))return;
+ const key=S.lkey,L=S.linfo[key],stale=L&&L.sig!==optSig(key),cmp=S.lcmp&&S.layouts[S.lcmp]?S.lcmp:'',LB=cmp&&S.linfo[cmp];
  $('#lprevtitle').textContent=projLabel(key)+(stale?' · parameters changed, press Compute':'');
- const tiles=$('#ltiles');tiles.replaceChildren();const q=L&&L.quality;
- for(const[k,label,kind,tip]of QTILES){const d=el('div',q&&Number.isFinite(q[k])?(kind==='pct'?(q[k]*100).toFixed(1)+'%':q[k].toFixed(3)):'—',tiles);d.title=tip;el('small',label,d);}
- {const d=el('div',L&&Number.isFinite(L.info.seconds)?Charts.fmt(L.info.seconds,'s'):'—',tiles);el('small','time',d);}
+ const tiles=$('#ltiles');tiles.replaceChildren();const q=L&&L.quality,qb=LB&&LB.quality;
+ const f=(qq,k,kind)=>qq&&Number.isFinite(qq[k])?(kind==='pct'?(qq[k]*100).toFixed(1)+'%':qq[k].toFixed(3)):'—';
+ for(const[k,label,kind,tip]of QTILES){const d=el('div',f(q,k,kind),tiles);d.title=tip;el('small',label+(cmp?' · B '+f(qb,k,kind):''),d);}
+ {const d=el('div',q&&Number.isFinite(q.localMean)?q.localMean.toFixed(3):'—',tiles);d.title='Mean per-vertex distortion |αℓ − d|/d over the vertices within two hops. 0 is perfect. Colour the preview by distortion to see where it sits.';el('small','mean distortion'+(cmp?' · B '+f(qb,'localMean'):''),d);}
+ {const d=el('div',L&&Number.isFinite(L.info.seconds)?Charts.fmt(L.info.seconds,'s'):'—',tiles);el('small','time'+(cmp&&LB&&Number.isFinite(LB.info.seconds)?' · B '+Charts.fmt(LB.info.seconds,'s'):''),d);}
  infoTable(L);
- if(!P0){S.lprevP=null;c.fillStyle='#7893a6';c.font='12px system-ui';c.textAlign='center';c.fillText(S.layoutErr[key]||(tooHeavy(key)?`limited to ${I(PLIMIT[key])} vertices`:'Not computed yet: press Compute'),w/2,h/2);return;}
- const r=Math.min(w,h)*.46,cx=w/2,cy=h/2,P=P0.map(p=>({x:cx+p.x*r,y:cy+p.y*r})),E=S.g.edges,stp=Math.max(1,Math.ceil(E.length/120000));S.lprevP=P;
- c.strokeStyle='#7fb4cc';c.globalAlpha=Math.max(.04,Math.min(.55,40/Math.sqrt(E.length/stp+1)));c.lineWidth=.7;c.beginPath();for(let k=0;k<E.length;k+=stp){const[i,j]=E[k];c.moveTo(P[i].x,P[i].y);c.lineTo(P[j].x,P[j].y);}c.stroke();c.globalAlpha=1;
- const{cols}=colours(),n=P.length,s=n<200?3.2:n<2000?2.2:n<20000?1.5:1;
- for(let i=0;i<n;i++){c.fillStyle=cols[i];c.fillRect(P[i].x-s,P[i].y-s,2*s,2*s);}
- const hv=S.lhover;if(hv>=0&&hv<n){c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(P[hv].x,P[hv].y,s+4,0,7);c.stroke();}
+ $('#lstageB').hidden=!cmp;$('#lpanes').classList.toggle('two',!!cmp);$('#lcapA').hidden=$('#lcapB').hidden=!cmp;
+ if(cmp){$('#lcapA').textContent='A · '+projLabel(key);$('#lcapB').textContent='B · '+projLabel(cmp);}
+ let A=S.layouts[key],live=false;
+ if(S.lmorph&&A&&S.lmorph.from.length===A.length){const t=(performance.now()-S.lmorph.t0)/450;
+  if(t<1){const e=t<.5?2*t*t:1-(-2*t+2)**2/2,F=S.lmorph.from;A=A.map((p,i)=>({x:F[i].x+(p.x-F[i].x)*e,y:F[i].y+(p.y-F[i].y)*e}));live=true;cancelAnimationFrame(S.lraf);S.lraf=requestAnimationFrame(drawPreview);}else S.lmorph=null;}
+ S.lpaneP=[drawPane($('#lcv'),key,A,S.lhover,live),cmp?drawPane($('#lcv2'),cmp,S.layouts[cmp],S.lhover,false):null];
+ const lg=$('#llegend');lg.replaceChildren();
+ if(S.lcolor==='distort'){const d=distortColors(key);if(d){el('span','distortion '+d.lo,lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(ramp).join(',')})`;el('span',d.hi,lg);el('span',' · light vertices sit at the wrong distance from their 2-hop neighbourhood',lg);}else el('span','Distortion appears once the layout is scored.',lg);}
 }
 function infoTable(L){
  const t=$('#linfo');t.replaceChildren();if(!L)return;const i=L.info||{};
@@ -4536,6 +4648,7 @@ function infoTable(L){
  row('landmarks',i.landmarks);row('kernel width σ',i.sigma&&+i.sigma.toPrecision(4));row('diffusion time',i.t);row('components',i.components);row('regularisation τ',i.regularisation||undefined);
  row('Lanczos steps',i.lanczosSteps);if(Number.isFinite(i.residual))row('Ritz residual',i.residual.toExponential(1));
  row('iterations',i.iterations);row('sweeps',i.sweeps);if(Number.isFinite(i.kl))row('KL divergence',i.kl.toFixed(4));if(Number.isFinite(i.stress))row('final stress',i.stress.toPrecision(4));if(Number.isFinite(i.energy))row('final energy',i.energy.toPrecision(5));
+ if(i.alignedTo)row('aligned to',`${i.alignedTo}${i.reflected?' (reflected)':''}`);if(Number.isFinite(i.disparity))row('Procrustes disparity',i.disparity.toFixed(4));
  row('seed',i.seed);if(i.flipped)row('negated',i.flipped.map(g=>'√'+g).join(', '));row('note',i.note);
  const q=L.quality;if(q)row('quality sample',`${I(q.pairs)} pairs from ${q.sources} sources`);
 }
@@ -4544,7 +4657,10 @@ function layoutCharts(){
  // only the charts that apply to this method are shown
  $('#ch-scree').hidden=!(i.scree&&i.scree.length);$('#ch-trace').hidden=!(i.trace&&i.trace.length>1);$('#ch-load').hidden=!(i.loadings&&i.names);
  if(q&&q.shepard&&q.shepard.d.length){const sh=q.shepard,pt=a=>sh.d.map((d,j)=>({x:d,y:a[j],extra:I(sh.count[j])+' pairs'}));
-  CH.shepard.set({series:[{name:'median',color:PAL[0],points:pt(sh.p50)},{name:'10th percentile',color:PAL[1],points:pt(sh.p10)},{name:'90th percentile',color:PAL[2],points:pt(sh.p90)}],summary:projLabel(key)+': ρ '+q.spearman.toFixed(3),note:'Layout distances in units of the median edge length. A faithful layout rises steadily with a narrow band.'});}
+  const cmp=S.lcmp&&S.linfo[S.lcmp]&&S.linfo[S.lcmp].quality;
+  if(cmp&&cmp.shepard){const sb=cmp.shepard,ptb=sb.d.map((d,j)=>({x:d,y:sb.p50[j],extra:I(sb.count[j])+' pairs'}));
+   CH.shepard.set({series:[{name:'A median · '+projLabel(key),color:PAL[0],points:pt(sh.p50)},{name:'B median · '+projLabel(S.lcmp),color:PAL[1],points:ptb}],summary:`A ρ ${q.spearman.toFixed(3)} · B ρ ${cmp.spearman.toFixed(3)}`,note:'Medians of layout distance (median edge = 1) for the two layouts being compared.'});}
+  else CH.shepard.set({series:[{name:'median',color:PAL[0],points:pt(sh.p50)},{name:'10th percentile',color:PAL[1],points:pt(sh.p10)},{name:'90th percentile',color:PAL[2],points:pt(sh.p90)}],summary:projLabel(key)+': ρ '+q.spearman.toFixed(3),note:'Layout distances in units of the median edge length. A faithful layout rises steadily with a narrow band.'});}
  else CH.shepard.set({series:[],empty:L?'Scoring…':'Compute a layout to compare it with graph distances.'});
  if(i.scree&&i.scree.length){const v=i.scree.slice(0,16),pct=i.screeKind!=='num';CH.scree.setOptions({y:{title:i.screeLabel||'share of variance',kind:pct?'pct':undefined}});
   const cum=pct?v.slice(0,2).reduce((a,b)=>a+b,0):null;
@@ -4566,10 +4682,10 @@ function layoutTable(){
  rows.sort((a,b)=>{const x=a[LT.k],y=b[LT.k];if(typeof x==='string')return LT.dir*x.localeCompare(y);const fx=Number.isFinite(x),fy=Number.isFinite(y);return fx&&fy?LT.dir*(x-y):fx?-1:fy?1:0;});
  const tb=el('tbody',undefined,t);
  for(const r of rows){const tr=el('tr',undefined,tb);tr.tabIndex=0;if(r.key===S.lkey)tr.className='sel';
-  const n0=el('td',r.label,tr);if(r.key===S.proj){const b=el('span',' in Graph view',n0);b.className='badge';b.style.marginLeft='6px';}
+  const n0=el('td',r.label,tr);if(r.key===S.proj){const b=el('span','Graph view',n0);b.className='badge';b.style.marginLeft='6px';}if(r.key===S.lcmp){const b=el('span','B',n0);b.className='badge';b.style.marginLeft='6px';b.style.background=PAL[1];}
   el('td',r.group,tr);
   for(const[k,kind]of[['seconds','s'],['np','pct'],['spearman','f'],['stress','f'],['edgeCV','f']]){const v=r[k],td=el('td',Number.isFinite(v)?kind==='s'?Charts.fmt(v,'s'):kind==='pct'?(v*100).toFixed(1)+'%':v.toFixed(3):kind==='s'?'—':'…',tr);td.className='num';}
-  const pick=()=>{S.lkey=r.key;$('#lmethod').value=r.key;layoutParams();layoutTable();drawPreview();layoutCharts();};tr.onclick=pick;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};}
+  const pick=()=>pickKey(r.key);tr.onclick=pick;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};}
  if(!rows.length){const tr=el('tr',undefined,tb);const td=el('td','No layouts yet. Compute one above or fill the gallery below.',tr);td.colSpan=cols.length;td.className='pending';}
 }
 function thumb(key){
@@ -4584,7 +4700,7 @@ function thumb(key){
 function gallery(){
  const g=$('#gallery');
  if(!g.children.length)for(const p of PROJECTIONS){const b=el('button',undefined,g);b.type='button';b.dataset.key=p.key;b.title=p.desc+' (double-click: show in Graph view)';el('canvas',undefined,b);const cap=el('span',undefined,b);el('b',p.label,cap);el('small','',cap).className='gstate';
-  b.onclick=()=>{S.lkey=p.key;$('#lmethod').value=p.key;layoutParams();layoutTable();drawPreview();layoutCharts();PROJECTIONS.forEach(q=>{const x=$(`#gallery [data-key="${q.key}"]`);x&&x.setAttribute('aria-pressed',String(q.key===p.key));});$('#lctl').scrollIntoView({block:'nearest',behavior:'smooth'});};
+  b.onclick=()=>{pickKey(p.key);$('#lctl').scrollIntoView({block:'nearest',behavior:reduceMotion.matches?'auto':'smooth'});};
   b.ondblclick=()=>{S.autoProj=false;selectProj(p.key);show('Graph');};}
  if(S.tab==='Layouts')PROJECTIONS.forEach(p=>thumb(p.key));
 }
@@ -4611,7 +4727,14 @@ fillProjSelects();
  CH.scree=C('#ch-scree',{title:'Spectrum',subtitle:'explained variance or eigenvalues',kind:'columns',x:{title:'component'},y:{title:'share of variance',kind:'pct'}});
  CH.trace=C('#ch-trace',{title:'Convergence',subtitle:'objective during optimisation',kind:'line',x:{title:'iteration',kind:'int'},y:{title:'objective'}});
  CH.load=C('#ch-load',{title:'PCA loadings',subtitle:'weight of each input feature on PC1 and PC2',kind:'columns',x:{title:'feature'},y:{title:'loading'}});}
-$('#lmethod').onchange=e=>{S.lkey=e.target.value;layoutParams();layoutTable();drawPreview();layoutCharts();PROJECTIONS.forEach(p=>{const x=$(`#gallery [data-key="${p.key}"]`);x&&x.setAttribute('aria-pressed',String(p.key===S.lkey));});};
+function pickKey(k){
+ if(k!==S.lkey){const from=S.layouts[S.lkey];if(from&&S.layouts[k]&&!reduceMotion.matches)S.lmorph={from,t0:performance.now()};}
+ S.lkey=k;$('#lmethod').value=k;layoutParams();fillCompare();layoutTable();drawPreview();layoutCharts();
+ PROJECTIONS.forEach(p=>{const x=$(`#gallery [data-key="${p.key}"]`);x&&x.setAttribute('aria-pressed',String(p.key===k));});
+}
+$('#lmethod').onchange=e=>pickKey(e.target.value);
+$('#lcmp').onchange=e=>{S.lcmp=e.target.value;layoutTable();drawPreview();layoutCharts();};
+$('#lcolor').onchange=e=>{S.lcolor=e.target.value;drawPreview();};
 for(const[p,[name]]of Object.entries(LOPT)){const inp=$(`#lctl [data-p="${p}"] input, #lctl [data-p="${p}"] select`);if(!inp)continue;inp.value=S.lopt[name];
  inp.addEventListener('change',()=>{let v=inp.value.trim();if(inp.type==='number'&&v!==''){const x=+v;if(!Number.isFinite(x)){inp.value=S.lopt[name];return;}const lo=inp.min!==''?+inp.min:-Infinity,hi=inp.max!==''?+inp.max:Infinity;v=String(Math.min(hi,Math.max(lo,x)));inp.value=v;}S.lopt[name]=v;drawPreview();});}
 $('#lrun').onclick=computeLayout;$('#lstop').onclick=()=>{jobs.lrun?.stop();$('#lprog').hidden=true;$('#lrun').disabled=false;$('#lstop').disabled=true;$('#lmsg').textContent='Stopped';};
@@ -4619,14 +4742,18 @@ $('#luse').onclick=()=>{S.autoProj=false;const k=S.lkey;if(S.layouts[k]&&S.linfo
 $('#renderall').onclick=renderAll;
 $('#lcopy').onclick=()=>{const P=S.layouts[S.lkey];if(!P)return toast('Compute the layout first','warn');const q=s=>/[",\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':String(s);
  copy('id,label,x,y\n'+P.map((p,i)=>`${i},${q(S.g.vertices[i].label||'v'+i)},${p.x.toPrecision(9)},${(-p.y).toPrecision(9)}`).join('\n'),projLabel(S.lkey)+' coordinates');};
-{const cv=$('#lcv'),tip=$('#ltip');let raf=0;
- cv.addEventListener('pointermove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const P=S.lprevP;if(!P||P.length>30000){tip.hidden=true;return;}const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=100;
-  for(let i=0;i<P.length;i++){const d=(P[i].x-x)**2+(P[i].y-y)**2;if(d<bd){bd=d;best=i;}}
+{const tip=$('#ltip'),box=$('#lpanes');let raf=0,ev=null;
+ const hover=(pane,e)=>{ev={pane,x:e.clientX,y:e.clientY};if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const{pane,x:ex,y:ey}=ev,P=S.lpaneP&&S.lpaneP[pane],cv=pane?$('#lcv2'):$('#lcv');
+  if(!P||P.length>60000){tip.hidden=true;return;}const r=cv.getBoundingClientRect(),x=ex-r.left,y=ey-r.top;let best=-1,bd=100;
+  for(let i=0,n=P.length/2;i<n;i++){const dx=P[2*i]-x,dy=P[2*i+1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i;}}
   if(best!==S.lhover){S.lhover=best;drawPreview();}
-  if(best<0){tip.hidden=true;return;}const v=S.g.vertices[best];tip.hidden=false;tip.textContent=`${v.label||'v'+best}\ndegree ${S.adj[best].length}`+(S.color[best]!==undefined?` · colour ${S.color[best]+1}`:'');
-  tip.style.left=Math.min(x+14,r.width-160)+'px';tip.style.top=Math.max(0,y-10)+'px';});});
- cv.addEventListener('pointerleave',()=>{tip.hidden=true;if(S.lhover>=0){S.lhover=-1;drawPreview();}});
- cv.addEventListener('click',()=>{if(S.lhover>=0){S.pin=S.lhover;S.inspected=-2;toast(`Pinned ${S.g.vertices[S.lhover].label||'v'+S.lhover}; it is highlighted in the Graph view`);}});}
+  if(best<0){tip.hidden=true;return;}
+  const v=S.g.vertices[best],qa=S.linfo[S.lkey]&&S.linfo[S.lkey].quality,qb=S.lcmp&&S.linfo[S.lcmp]&&S.linfo[S.lcmp].quality,dv=q=>q&&q.local&&Number.isFinite(q.local[best])?q.local[best].toFixed(3):'—';
+  tip.hidden=false;tip.textContent=`${v.label||'v'+best}\ndegree ${S.adj[best].length}`+(S.color[best]!==undefined?` · colour ${S.color[best]+1}`:'')+`\ndistortion ${S.lcmp?'A '+dv(qa)+' · B '+dv(qb):dv(qa)}`;
+  const b=box.getBoundingClientRect();tip.style.left=Math.min(ex-b.left+14,b.width-180)+'px';tip.style.top=Math.max(0,ey-b.top-10)+'px';});};
+ const leave=()=>{tip.hidden=true;if(S.lhover>=0){S.lhover=-1;drawPreview();}};
+ const click=()=>{if(S.lhover>=0){S.pin=S.lhover;S.inspected=-2;toast(`Pinned ${S.g.vertices[S.lhover].label||'v'+S.lhover}; it is highlighted in the Graph view`);}};
+ [$('#lcv'),$('#lcv2')].forEach((cv,pane)=>{cv.addEventListener('pointermove',e=>hover(pane,e));cv.addEventListener('pointerleave',leave);cv.addEventListener('click',click);});}
 
 /* ── code map: static function / call analysis of any JS sources ── */
 const Code={files:{},fns:[],sel:null,nodes:[]};

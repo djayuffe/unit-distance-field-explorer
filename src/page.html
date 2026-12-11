@@ -86,10 +86,11 @@ tr.sel td{background:#123040}tbody tr[tabindex]{cursor:pointer}tbody tr[tabindex
 #gallery button{position:relative}#gallery button[aria-pressed=true]{border-color:var(--acc)}#gallery button.skip canvas{opacity:.15}#gallery span{display:flex;flex-direction:column;gap:1px;text-align:left}#gallery small{color:var(--mut);font-size:10px}
 .hint{color:var(--mut);font-size:11px;margin:6px 0 0}
 .toolcard{display:flex;flex-direction:column;gap:8px}.toolrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.toolname{width:72px;color:var(--mut);font-size:11px}.inl{display:inline-flex;gap:5px;align-items:center;color:var(--mut);font-size:11px}#solvemsg,#boundmsg{color:var(--ink)}
-.lgrid{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:12px}.lprev{display:flex;flex-direction:column;gap:8px}.lstage{position:relative;flex:1;min-height:320px}#lcv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.lgrid{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:12px}.lprev{display:flex;flex-direction:column;gap:8px}#lpanes{position:relative;flex:1;display:grid;grid-template-columns:1fr;gap:10px;min-height:340px}#lpanes.two{grid-template-columns:1fr 1fr}.lstage{position:relative;min-height:320px}.lstage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}.lcap{position:absolute;left:6px;top:4px;color:var(--mut);font-size:11px;pointer-events:none}#lpanes.two .lstage+.lstage{border-left:1px solid var(--line)}
+#llegend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:11px}#llegend:empty{display:none}#llegend .rampbar{display:inline-block;width:90px;height:8px;border-radius:4px}.lhead select{max-width:190px}
 #ltip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre;z-index:2}#ltiles{margin:0}#ltiles div{font-size:17px;cursor:help}
 #lctl .form label,#lctl label.fld{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}#lctl input,#lctl select{width:100%;min-width:0}#linfo th{width:46%;white-space:nowrap}#linfo td{font-variant-numeric:tabular-nums}
-@media(max-width:760px){.lgrid{grid-template-columns:1fr}.lstage{min-height:300px;aspect-ratio:1}}
+@media(max-width:760px){.lgrid{grid-template-columns:1fr}#lpanes.two{grid-template-columns:1fr}.lstage{min-height:300px;aspect-ratio:1}#lpanes.two .lstage+.lstage{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:760px){aside{order:2}main{order:1}#gsearch{width:110px}#inspector{top:auto;bottom:10px;max-height:45%}.chart-tools{margin-left:0}}
 @media(max-width:760px){.cards>.card{grid-column:1/-1!important}.row3{grid-template-columns:1fr 1fr}#imsample{flex:1 1 100%}body{height:auto;overflow:auto}#shell{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line)}.view{min-height:70dvh}#tiles{margin-left:0}}
 </style>
@@ -122,7 +123,7 @@ G = spindle(T, 3)</textarea></label>
 <main>
  <nav id="tabs" role="tablist" aria-label="Views"></nav>
  <section class="view" data-v="Graph">
-  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
+  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
    <input id="gsearch" type="search" placeholder="Find vertex  /" aria-label="Find a vertex by label, id or field value"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
    <details class="viewset"><summary>View ▾</summary><div class="pop">
@@ -213,7 +214,11 @@ G = spindle(T, 3)</textarea></label>
     <progress id="lprog" hidden max="1" value="0" style="width:100%"></progress><p id="lmsg" class="mono" role="status" style="margin:0"></p>
     <table id="linfo"></table>
    </div>
-   <div class="card lprev"><h3 id="lprevtitle">Preview</h3><div class="stats" id="ltiles"></div><div class="lstage"><canvas id="lcv" aria-label="Layout preview: hover a vertex for its label, click to pin it"></canvas><div id="ltip" class="mono" hidden></div></div></div>
+   <div class="card lprev">
+    <div class="row lhead"><h3 id="lprevtitle" style="margin:0">Preview</h3><span class="row" style="margin-left:auto"><label class="inl">Colour<select id="lcolor"><option value="graph">as in the Graph view</option><option value="distort">layout distortion</option></select></label><label class="inl">Compare with<select id="lcmp" aria-label="Second layout to compare"></select></label></span></div>
+    <div class="stats" id="ltiles"></div>
+    <div id="lpanes"><div class="lstage"><canvas id="lcv" aria-label="Layout preview A: hover a vertex to highlight it and its neighbours in both panes, click to pin it"></canvas><div class="lcap mono" id="lcapA" hidden></div></div><div class="lstage" id="lstageB" hidden><canvas id="lcv2" aria-label="Layout preview B, linked to A"></canvas><div class="lcap mono" id="lcapB" hidden></div></div><div id="ltip" class="mono" hidden></div></div>
+    <div id="llegend" class="mono"></div></div>
   </div>
   <div class="cards wide" style="margin-top:12px">
    <div class="card" id="ch-shepard"></div><div class="card" id="ch-scree"></div><div class="card" id="ch-trace"></div><div class="card" id="ch-load"></div>

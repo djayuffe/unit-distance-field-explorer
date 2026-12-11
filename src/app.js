@@ -126,7 +126,7 @@ function setGraph(g){
  const circle=g.vertices.map((_,i)=>({x:Math.cos(2*Math.PI*i/n),y:Math.sin(2*Math.PI*i/n)}));
  S.layouts={geometric:Embed.normalize(g.vertices.map(v=>({x:v.x,y:-v.y}))),circular:circle,
   spindle:g.vertices.map((v,i)=>{const a=v.moser?i*2.399:i/n*2*Math.PI,r=v.moser?.4:1;return{x:r*Math.cos(a),y:r*Math.sin(a)};})};
- S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lprevP=null;
+ S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.alignKey=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
  projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Layouts')layoutsTab();
@@ -158,6 +158,7 @@ function vertexColors(m){
  const n=S.g.vertices.length,scale=(lo,hi,title)=>{S.legend={ramp:true,lo,hi,title};};S.legend=null;
  if(m==='exact'&&S.coloring){S.legend={cat:true,title:'solver colouring',items:[...new Set(S.coloring)].sort((a,b)=>a-b).slice(0,24).map(c=>['c'+(c+1),cat(c)])};return S.coloring.map(c=>cat(c));}
  if(m==='degree'){const d=S.adj.map(a=>a.length),mx=Math.max(1,maxOf(d)),mn=minOf(d);scale(I(mn),I(mx),'degree (√ scale)');return d.map(x=>ramp(Math.sqrt((x-mn)/Math.max(1,mx-mn))));}
+ if(m==='distort'){const key=S.proj,d=distortColors(key);if(!d){S.legend={note:key==='force'?'The live force layout keeps moving: compute Force in the Layouts view to score it':'Distortion appears once '+projLabel(key)+' is scored (Layouts view)'};return S.g.vertices.map(()=>NONE);}scale(d.lo,d.hi,'distortion of '+projLabel(key)+' (mean |αℓ−d|/d within 2 hops, 5th–95th percentile)');return d.cols;}
  if(m==='comp'){const c=Engine.components(n,S.adj).comp;S.legend={cat:true,title:'component',items:[...new Set(c)].slice(0,12).map(k=>['#'+(k+1),cat(k)])};return c.map(c=>cat(c));}
  if(m==='bfs'){if(S.pin<0){S.legend={note:'Pin a vertex (click it) to colour by distance from it'};return S.g.vertices.map(()=>NONE);}const d=new Int32Array(n).fill(-1),s=S.pin;const q=[s];d[s]=0;for(let z=0;z<q.length;z++)for(const j of S.adj[q[z]])if(d[j]<0){d[j]=d[q[z]]+1;q.push(j);}const mx=Math.max(1,maxOf(d));scale('0',I(mx),'hops from '+(S.g.vertices[s].label??'v'+s));return Array.from(d,x=>x<0?NONE:ramp(x/mx));}
  if(m==='core'){const c=S.stats.coreNumbers;if(!c){S.legend={note:'Core numbers are still being computed'};return S.g.vertices.map(()=>NONE);}const mx=Math.max(1,maxOf(c));scale('0',I(mx),'core number');return Array.from(c,x=>ramp(x/mx));}
@@ -172,7 +173,7 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:'');
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):'');
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
  const cols=vertexColors(m),groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();

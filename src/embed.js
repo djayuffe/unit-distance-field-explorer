@@ -283,7 +283,43 @@ function isomap(X,k,landmarks,tick){
  if(n<=1200){const D=Array.from({length:n},(_,s)=>rowFor(s));let mx=0;for(const r of D)for(const x of r)if(x>mx)mx=x;for(const r of D)for(let j=0;j<n;j++)r[j]=(r[j]<0?mx*1.2+1:r[j])**2;const res=classicalMDS(D,f=>tick&&tick(.6+f*.4));res.info.k=k;res.info.variant='exact (all-pairs geodesics)';return res;}
  const res=landmarkMDS(n,null,landmarks,f=>tick&&tick(.4+f*.6),rowFor);res.info.k=k;res.info.variant='landmark Isomap';return res;
 }
-function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distances; exact repulsion over all pairs
+/* Barnes–Hut repulsion: quadtree over the embedding, cells far enough away (size/distance < θ) act as one body.
+   Writes −Σ w²(yᵢ−yⱼ) into G and returns Z = Σ w over all ordered pairs, as the exact loop does. */
+function bhRepulsion(n,Y,G,theta,T){
+ let cap=T.cap||0;const grow=c=>{T.cap=cap=c;T.cx=new Float64Array(c);T.cy=new Float64Array(c);T.hw=new Float64Array(c);T.m=new Float64Array(c);T.sx=new Float64Array(c);T.sy=new Float64Array(c);T.ch=new Int32Array(c);T.pt=new Int32Array(c);};
+ if(cap<8*n+64)grow(8*n+64);
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(let i=0;i<n;i++){const x=Y[2*i],y=Y[2*i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+ let used=1;const{cx,cy,hw,m,sx,sy,ch,pt}=T;
+ const init=(k,x,y,h)=>{cx[k]=x;cy[k]=y;hw[k]=h;m[k]=0;sx[k]=0;sy[k]=0;ch[k]=-1;pt[k]=-1;};
+ init(0,(x0+x1)/2,(y0+y1)/2,Math.max(x1-x0,y1-y0)/2*1.0001+1e-12);
+ for(let p=0;p<n;p++){
+  const px=Y[2*p],py=Y[2*p+1];let k=0,depth=0;
+  for(;;){
+   if(ch[k]>=0){m[k]++;sx[k]+=px;sy[k]+=py;k=ch[k]+(px>=cx[k]?1:0)+(py>=cy[k]?2:0);depth++;continue;}
+   if(pt[k]<0){pt[k]=p;m[k]=1;sx[k]=px;sy[k]=py;break;}
+   const q=pt[k],qx=Y[2*q],qy=Y[2*q+1];
+   if(depth>48||(qx===px&&qy===py)){m[k]++;sx[k]+=px;sy[k]+=py;break;} // coincident points share a leaf
+   if(used+4>T.cap)return null;
+   const c=used;used+=4;const h=hw[k]/2;
+   for(let t=0;t<4;t++)init(c+t,cx[k]+(t&1?h:-h),cy[k]+(t&2?h:-h),h);
+   ch[k]=c;pt[k]=-2;const qc=c+(qx>=cx[k]?1:0)+(qy>=cy[k]?2:0);pt[qc]=q;m[qc]=m[k];sx[qc]=sx[k];sy[qc]=sy[k];
+  }
+ }
+ for(let k=0;k<used;k++)if(m[k]>0){sx[k]/=m[k];sy[k]/=m[k];}
+ const t2=theta*theta,stack=new Int32Array(Math.max(64,4*49+8));let Z=0;
+ for(let i=0;i<n;i++){
+  const xi=Y[2*i],yi=Y[2*i+1];let gx=0,gy=0,top=0;stack[top++]=0;
+  while(top){const k=stack[--top];if(m[k]===0)continue;
+   const dx=xi-sx[k],dy=yi-sy[k],d2=dx*dx+dy*dy;
+   if(ch[k]<0){if(pt[k]===i){Z+=m[k]-1;continue;}const w=1/(1+d2),f=m[k]*w*w;Z+=m[k]*w;gx-=f*dx;gy-=f*dy;continue;}
+   const sz=2*hw[k];if(sz*sz<t2*d2){const w=1/(1+d2),f=m[k]*w*w;Z+=m[k]*w;gx-=f*dx;gy-=f*dy;continue;}
+   const c=ch[k];stack[top++]=c;stack[top++]=c+1;stack[top++]=c+2;stack[top++]=c+3;}
+  G[2*i]=gx;G[2*i+1]=gy;
+ }
+ return Z;
+}
+const TSNE_EXACT=1500;
+function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distances; exact repulsion up to TSNE_EXACT vertices, Barnes–Hut above
  const k=Kn.k,P=new Float64Array(n*k),target=Math.log(perp);
  for(let i=0;i<n;i++){let lo=0,hi=Infinity,beta=1;const off=i*k;let d0=Infinity;for(let t=0;t<k;t++)if(Kn.idx[off+t]>=0&&Kn.dist[off+t]<d0)d0=Kn.dist[off+t];
   for(let it=0;it<64;it++){let sum=0,H=0;for(let t=0;t<k;t++){if(Kn.idx[off+t]<0){P[off+t]=0;continue;}const dd=Kn.dist[off+t]**2-d0*d0,p=Math.exp(-dd*beta);P[off+t]=p;sum+=p;H+=dd*p;}
@@ -294,10 +330,11 @@ function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distanc
  const Y=new Float64Array(2*n),r=rng(seed);
  if(init){let sd=0;for(let i=0;i<n;i++){Y[2*i]=init[i].x;Y[2*i+1]=init[i].y;}for(let i=0;i<2*n;i++)sd+=Y[i]*Y[i];sd=Math.sqrt(sd/(2*n))||1;for(let i=0;i<2*n;i++)Y[i]=Y[i]/sd*1e-4+(r()-.5)*1e-6;}
  else for(let i=0;i<2*n;i++)Y[i]=gauss(r)*1e-4;
- const U=new Float64Array(2*n),G=new Float64Array(2*n),gains=new Float64Array(2*n).fill(1),iters=n>1000?750:1000,lr=Math.max(50,n/12),trace=[];
+ const U=new Float64Array(2*n),G=new Float64Array(2*n),gains=new Float64Array(2*n).fill(1),iters=n>1000?750:1000,lr=Math.max(50,n/12),trace=[],bh=n>TSNE_EXACT,tree={};
  for(let it=0;it<iters;it++){
   const ex=it<250?12:1,mom=it<250?.5:.8;G.fill(0);let Z=0;
-  for(let i=0;i<n;i++){const xi=Y[2*i],yi=Y[2*i+1];let gx=0,gy=0;for(let j=0;j<n;j++){if(j===i)continue;const dx=xi-Y[2*j],dy=yi-Y[2*j+1],w=1/(1+dx*dx+dy*dy);Z+=w;const w2=w*w;gx-=w2*dx;gy-=w2*dy;}G[2*i]=gx;G[2*i+1]=gy;}
+  if(bh){Z=bhRepulsion(n,Y,G,.5,tree);if(Z===null){tree.cap=0;Z=bhRepulsion(n,Y,G,.5,tree)||1;}}
+  else for(let i=0;i<n;i++){const xi=Y[2*i],yi=Y[2*i+1];let gx=0,gy=0;for(let j=0;j<n;j++){if(j===i)continue;const dx=xi-Y[2*j],dy=yi-Y[2*j+1],w=1/(1+dx*dx+dy*dy);Z+=w;const w2=w*w;gx-=w2*dx;gy-=w2*dy;}G[2*i]=gx;G[2*i+1]=gy;}
   for(let i=0;i<2*n;i++)G[i]/=Z; // repulsion: −Σ w²(yi−yj)/Z
   let kl=0;
   for(let i=0;i<n;i++){const xi=Y[2*i],yi=Y[2*i+1],J=Pi[i],V=Pv[i];let ax=0,ay=0;for(let t=0;t<J.length;t++){const j=J[t],dx=xi-Y[2*j],dy=yi-Y[2*j+1],w=1/(1+dx*dx+dy*dy);ax+=V[t]*w*dx;ay+=V[t]*w*dy;if((it%50)===49||it===iters-1)kl+=V[t]*Math.log(Math.max(1e-300,V[t])/Math.max(1e-300,w/Z));}
@@ -307,7 +344,7 @@ function tsne(n,Kn,perp,seed,init,tick){ // Kn: kNN (3·perplexity) with distanc
   if(it<250&&(it&15)===15){let sd=0;for(let i=0;i<2*n;i++)sd+=Y[i]*Y[i];sd=Math.sqrt(sd/(2*n));if(sd<1e-6&&sd>0){const f=1e-4/sd;for(let i=0;i<2*n;i++){Y[i]*=f;U[i]*=f;}}} // linear regime: rescaling keeps the direction, avoids underflow
   if((it%50)===49||it===iters-1)trace.push({x:it+1,y:kl});if(tick&&(it&15)===0)tick(it/iters);
  }
- return{pos:Array.from({length:n},(_,i)=>({x:Y[2*i],y:Y[2*i+1]})),info:{perplexity:perp,iterations:iters,kl:trace.length?trace[trace.length-1].y:null,trace,traceLabel:'KL divergence',traceRefs:[{axis:'x',v:250,label:'exaggeration off'}]}};
+ return{pos:Array.from({length:n},(_,i)=>({x:Y[2*i],y:Y[2*i+1]})),info:{variant:bh?'Barnes–Hut (θ = 0.5)':'exact repulsion',perplexity:perp,iterations:iters,kl:trace.length?trace[trace.length-1].y:null,trace,traceLabel:'KL divergence',traceRefs:[{axis:'x',v:250,label:'exaggeration off'}]}};
 }
 function fitAB(minDist){
  const xs=Array.from({length:300},(_,i)=>(i+1)/100),ys=xs.map(x=>x<minDist?1:Math.exp(-(x-minDist)));
@@ -323,8 +360,9 @@ function umap(n,K,{minDist=.1,epochs,seed=1,negRate=5,init:initPos,initName},tic
   sig[i]=Math.max(s,1e-3*(rho[i]||1));}
  const W=Array.from({length:n},()=>new Map());
  for(let i=0;i<n;i++)for(let t=0;t<k;t++){const j=K.idx[i*k+t];if(j<0||j===i)continue;const d=K.dist[i*k+t]-rho[i];W[i].set(j,d>0?Math.exp(-d/sig[i]):1);}
- const head=[],tail=[],wt=[];
- for(let i=0;i<n;i++)for(const[j,a]of W[i]){if(j<i&&W[j].has(i))continue;const b=W[j].get(i)||0,w=a+b-a*b;head.push(i,j);tail.push(j,i);wt.push(w,w);}
+ const H=[],Tl=[],Wl=[];
+ for(let i=0;i<n;i++)for(const[j,a]of W[i]){if(j<i&&W[j].has(i))continue;const b=W[j].get(i)||0,w=a+b-a*b;H.push(i,j);Tl.push(j,i);Wl.push(w,w);}
+ const head=Int32Array.from(H),tail=Int32Array.from(Tl),wt=Float64Array.from(Wl);
  const E=epochs||(n<=10000?500:n<=30000?200:120),[A,B]=fitAB(minDist),wmax=wt.reduce((m,x)=>x>m?x:m,1e-9),ne=wt.length;
  const eps=new Float64Array(ne),next=new Float64Array(ne),epsN=new Float64Array(ne),nextN=new Float64Array(ne);
  for(let e=0;e<ne;e++){const n_=wt[e]/wmax*E;eps[e]=n_>0?E/n_:-1;next[e]=eps[e];epsN[e]=eps[e]/negRate;nextN[e]=epsN[e];}
@@ -338,11 +376,11 @@ function umap(n,K,{minDist=.1,epochs,seed=1,negRate=5,init:initPos,initName},tic
   for(let e=0;e<ne;e++){
    if(eps[e]<0||next[e]>ep)continue;const j=head[e],kk=tail[e];
    let dx=Y[2*j]-Y[2*kk],dy=Y[2*j+1]-Y[2*kk+1],d2=dx*dx+dy*dy;
-   if(d2>0){const g=-2*a*b*d2**(b-1)/(a*d2**b+1),gx=clip(g*dx)*alpha,gy=clip(g*dy)*alpha;Y[2*j]+=gx;Y[2*j+1]+=gy;Y[2*kk]-=gx;Y[2*kk+1]-=gy;}
+   if(d2>0){const pb=Math.pow(d2,b),g=-2*a*b*(pb/d2)/(a*pb+1),gx=clip(g*dx)*alpha,gy=clip(g*dy)*alpha;Y[2*j]+=gx;Y[2*j+1]+=gy;Y[2*kk]-=gx;Y[2*kk+1]-=gy;}
    next[e]+=eps[e];
    const nneg=Math.floor((ep-nextN[e])/epsN[e]);
    for(let p=0;p<nneg;p++){const q=Math.floor(r()*n);if(q===j)continue;dx=Y[2*j]-Y[2*q];dy=Y[2*j+1]-Y[2*q+1];d2=dx*dx+dy*dy;
-    if(d2>0){const g=2*b/((.001+d2)*(a*d2**b+1));Y[2*j]+=clip(g*dx)*alpha;Y[2*j+1]+=clip(g*dy)*alpha;}else{Y[2*j]+=4*alpha*(r()-.5);Y[2*j+1]+=4*alpha*(r()-.5);}}
+    if(d2>0){const g=2*b/((.001+d2)*(a*Math.pow(d2,b)+1));Y[2*j]+=clip(g*dx)*alpha;Y[2*j+1]+=clip(g*dy)*alpha;}else{Y[2*j]+=4*alpha*(r()-.5);Y[2*j+1]+=4*alpha*(r()-.5);}}
    if(nneg>0)nextN[e]+=nneg*epsN[e];
   }
   if(tick&&(ep&3)===0)tick(.1+.9*ep/E);
@@ -417,7 +455,7 @@ const METHODS={
  mds:{family:'Distance',limit:Infinity,input:'graph'},landmark:{family:'Distance',limit:Infinity,input:'graph'},
  stress:{family:'Distance',limit:2500,input:'graph'},kamada:{family:'Distance',limit:1000,input:'graph'},sammon:{family:'Distance',limit:1500,input:'features'},
  spectral:{family:'Spectral',limit:Infinity,input:'graph'},diffusion:{family:'Spectral',limit:Infinity,input:'either'},kernel:{family:'Spectral',limit:2500,input:'features'},
- isomap:{family:'Manifold',limit:6000,input:'features'},lle:{family:'Manifold',limit:1500,input:'features'},tsne:{family:'Manifold',limit:2000,input:'either'},umap:{family:'Manifold',limit:Infinity,input:'either'}
+ isomap:{family:'Manifold',limit:6000,input:'features'},lle:{family:'Manifold',limit:1500,input:'features'},tsne:{family:'Manifold',limit:20000,input:'either'},umap:{family:'Manifold',limit:Infinity,input:'either'}
 };
 const FEATURE_KNN_LIMIT=6000;
 function run(key,vertices,edges,opt={},progress){
@@ -477,11 +515,11 @@ function quality(pos,edges,opt={}){
  // sampled pairs from breadth-first searches
  const S=Math.min(n,48),row=new Int32Array(n),hd=[],ld=[];
  for(let a=0;a<S;a++){const s=Math.floor(a*n/S);bfsRow(n,adj,s,row);const per=Math.max(1,Math.floor(n/600));for(let t=(a*7)%per;t<n;t+=per){if(t===s||row[t]<0)continue;hd.push(row[t]);ld.push(L(s,t)/unit);}}
- let spearman=null,stress=null,shepard=null;
+ let spearman=null,stress=null,shepard=null,al=1;
  if(hd.length>2){
   const rank=v=>{const o=[...v.keys()].sort((a,b)=>v[a]-v[b]),rk=new Float64Array(v.length);for(let i=0;i<o.length;){let j=i;while(j+1<o.length&&v[o[j+1]]===v[o[i]])j++;const m=(i+j)/2;for(let t=i;t<=j;t++)rk[o[t]]=m;i=j+1;}return rk;};
   const ra=rank(hd),rb=rank(ld),m=(hd.length-1)/2;let sab=0,saa=0,sbb=0;for(let i=0;i<hd.length;i++){const x=ra[i]-m,y=rb[i]-m;sab+=x*y;saa+=x*x;sbb+=y*y;}spearman=sab/Math.sqrt(saa*sbb||1);
-  let num=0,den=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);num+=w*hd[i]*ld[i];den+=w*ld[i]*ld[i];}const al=den>0?num/den:1;let s=0,t=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);s+=w*(al*ld[i]-hd[i])**2;t+=w*hd[i]*hd[i];}stress=s/(t||1);
+  let num=0,den=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);num+=w*hd[i]*ld[i];den+=w*ld[i]*ld[i];}al=den>0?num/den:1;let s=0,t=0;for(let i=0;i<hd.length;i++){const w=1/(hd[i]*hd[i]);s+=w*(al*ld[i]-hd[i])**2;t+=w*hd[i]*hd[i];}stress=s/(t||1);
   const by=new Map();hd.forEach((d,i)=>{let a=by.get(d);if(!a)by.set(d,a=[]);a.push(ld[i]);});
   const ds=[...by.keys()].sort((a,b)=>a-b).slice(0,40),q=(a,p)=>a[Math.min(a.length-1,Math.floor(p*a.length))];
   shepard={d:ds,p10:[],p50:[],p90:[],count:[]};for(const d of ds){const a=by.get(d).sort((x,y)=>x-y);shepard.p10.push(q(a,.1));shepard.p50.push(q(a,.5));shepard.p90.push(q(a,.9));shepard.count.push(a.length);}
@@ -490,7 +528,23 @@ function quality(pos,edges,opt={}){
  const V=Math.min(n,400);let np=0,cnt=0;const dist=new Float64Array(n);
  for(let a=0;a<V;a++){const v=Math.floor(a*n/V),k=Math.min(adj[v].length,25);if(!k)continue;for(let i=0;i<n;i++)dist[i]=i===v?Infinity:(pos[i].x-pos[v].x)**2+(pos[i].y-pos[v].y)**2;
   const nb=new Set(adj[v]),kth=kthSmallest(dist,k);let hit=0;for(const u of nb)if(dist[u]<=kth)hit++;np+=Math.min(1,hit/k);cnt++;}
- return{np:cnt?np/cnt:null,spearman,stress,edgeCV:cv,shepard,pairs:hd.length,sources:S,unit};
+ // per-vertex distortion: mean |α·ℓ − d| / d over the vertices within two hops (at most 48), α the best global scale
+ const local=new Float32Array(n),stamp=new Int32Array(n).fill(-1),hop=new Int32Array(n),sc=al/unit;let lsum=0,lcnt=0;
+ for(let v=0;v<n;v++){stamp[v]=v;hop[v]=0;const q=[v];let acc=0,c=0;
+  for(let z=0;z<q.length&&c<48;z++){const u=q[z];if(hop[u]>=2)continue;for(const w of adj[u]){if(stamp[w]===v)continue;stamp[w]=v;hop[w]=hop[u]+1;q.push(w);const d=hop[w];acc+=Math.abs(sc*L(v,w)-d)/d;if(++c>=48)break;}}
+  local[v]=c?acc/c:NaN;if(c){lsum+=local[v];lcnt++;}}
+ return{np:cnt?np/cnt:null,spearman,stress,edgeCV:cv,shepard,pairs:hd.length,sources:S,unit,local,localMean:lcnt?lsum/lcnt:null};
 }
-return{run,quality,landmarkRows,eigs,normalize,METHODS,lanczos,pca,features,adjacency,fitAB,knnFeatures,knnGraph,landmarkMDS,spectral};
+/* orthogonal Procrustes in the plane: the rotation or reflection of P that best matches R (both centred), then normalised.
+   disparity = 1 − (Σ r·Qp)² / (Σ|p|² Σ|r|²): 0 when P is R up to rotation, reflection and scale */
+function align(P,R){
+ const n=P.length;if(!R||R.length!==n||n<2)return{pos:P,disparity:null,reflected:false};
+ let px=0,py=0,rx=0,ry=0;for(let i=0;i<n;i++){px+=P[i].x;py+=P[i].y;rx+=R[i].x;ry+=R[i].y;}px/=n;py/=n;rx/=n;ry/=n;
+ let C1=0,S1=0,C2=0,S2=0,pp=0,rr=0;
+ for(let i=0;i<n;i++){const a=P[i].x-px,b=P[i].y-py,c=R[i].x-rx,d=R[i].y-ry;C1+=a*c+b*d;S1+=a*d-b*c;C2+=a*c-b*d;S2+=a*d+b*c;pp+=a*a+b*b;rr+=c*c+d*d;}
+ const v1=Math.hypot(C1,S1),v2=Math.hypot(C2,S2),refl=v2>v1*(1+1e-9),th=refl?Math.atan2(S2,C2):Math.atan2(S1,C1),co=Math.cos(th),si=Math.sin(th);
+ const out=P.map(p=>{const a=p.x-px,b=refl?-(p.y-py):p.y-py;return{x:co*a-si*b,y:si*a+co*b};});
+ const best=Math.max(v1,v2);return{pos:normalize(out),disparity:pp>0&&rr>0?Math.max(0,1-best*best/(pp*rr)):null,reflected:refl};
+}
+return{run,quality,align,landmarkRows,eigs,normalize,METHODS,lanczos,pca,features,adjacency,fitAB,knnFeatures,knnGraph,landmarkMDS,spectral};
 })();

@@ -21,7 +21,7 @@ const PROJ_BASE=[
  ['kernel','Kernel PCA','Spectral methods','Centred Gaussian (RBF) kernel; width from the median feature distance'],
  ['isomap','Isomap','Manifold learning','kNN geodesics (Dijkstra) followed by classical or landmark MDS'],
  ['lle','LLE','Manifold learning','Locally linear embedding: regularised weights, shift-invert eigensolver'],
- ['tsne','t-SNE','Manifold learning','Exact t-SNE: perplexity calibration, early exaggeration 12, gains and momentum'],
+ ['tsne','t-SNE','Manifold learning','t-SNE with perplexity calibration, early exaggeration 12, gains and momentum; exact below 1,500 vertices, Barnes–Hut above'],
  ['umap','UMAP','Manifold learning','Fuzzy kNN graph, a and b fitted to min_dist, SGD with negative sampling'],
  ['grid','Grid','Space-filling','Degree-ordered square grid'],
  ['spiral','Sunflower','Space-filling','Golden-angle area-preserving spiral'],
@@ -31,11 +31,11 @@ let PROJECTIONS=PROJ_BASE;
 const MAIN_THREAD=new Set(['geometric','circular','spindle']);
 /* hard limits (exact pairwise work) and the lower limits used by "compute all" */
 const PLIMIT={fr:1600};for(const[k,m]of Object.entries(Embed.METHODS))PLIMIT[k]=m.limit;
-PLIMIT.force=60000;const AUTO={...PLIMIT,force:20000,tsne:2000,umap:15000,diffusion:30000,isomap:6000,stress:2000,kamada:800,sammon:1200,kernel:2000,lle:1200};
+PLIMIT.force=60000;const AUTO={...PLIMIT,force:20000,tsne:5000,umap:15000,diffusion:30000,isomap:6000,stress:2000,kamada:800,sammon:1200,kernel:2000,lle:1200};
 const PARAMS={pca:['input','std'],random:['input','std','seed'],sammon:['input','std'],kernel:['input','std','sigma'],lle:['input','std','k'],isomap:['input','std','k','landmarks'],
  tsne:['input','std','perplexity','seed'],umap:['input','std','k','minDist','epochs','seed'],diffusion:['input','std','k','t'],mds:['landmarks'],landmark:['landmarks']};
 const LOPT={input:['src','auto'],std:['standardize','auto'],perplexity:['perplexity',30],k:['k',''],minDist:['minDist',.1],epochs:['epochs',''],landmarks:['landmarks',''],sigma:['sigma',1],t:['t',1],seed:['seed',1]};
-S.lopt=Object.fromEntries(Object.values(LOPT));S.linfo={};S.lkey='pca';
+S.lopt=Object.fromEntries(Object.values(LOPT));S.linfo={};S.lkey='pca';S.lcmp='';S.lcolor='graph';S.lcache={};S.lhover=-1;
 const projLabel=k=>(PROJECTIONS.find(p=>p.key===k)||{label:k}).label;
 function exactGens(){const v=S.g&&S.g.vertices[0];return S.F&&S.F.k&&!S.abstract&&v&&v.exact&&v.fieldVec&&v.fieldVec.length===2*S.F.dim?S.F.gens:null;}
 function galoisList(){
@@ -58,10 +58,24 @@ function projList(){
 function optFor(key){const o={};for(const p of PARAMS[key]||[]){const[name]=LOPT[p],v=S.lopt[name];if(v===''||v===null||v===undefined)continue;o[name]=typeof v==='string'&&['src','standardize'].includes(name)?v:+v;}return o;}
 const optSig=key=>key+JSON.stringify(optFor(key));
 function projectMsg(keys){const opts={};for(const k of keys)opts[k]=optFor(k);return{cmd:'project',keys,verts:S.g.vertices,edges:S.g.edges,gens:exactGens(),opts};}
+/* every layout is rotated or reflected onto one reference (the coordinates when the graph has them, otherwise the
+   first data-driven layout), so switching layouts morphs instead of spinning, and thumbnails share an orientation */
+const NO_ALIGN=new Set(['circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
+const hasCoords=()=>!S.abstract||!!(S.g&&S.g.info&&S.g.info.hasCoords);
+function alignLayout(key,pos,info){
+ if(!S.alignKey&&hasCoords())S.alignKey='geometric';
+ if(key===S.alignKey||NO_ALIGN.has(key))return pos;
+ const ref=S.alignKey&&S.layouts[S.alignKey];
+ if(!ref){if(key!=='random')S.alignKey=key;return pos;}
+ const a=Embed.align(pos,ref);info.alignedTo=projLabel(S.alignKey);info.disparity=a.disparity;info.reflected=a.reflected;return a.pos;
+}
 function storeLayout(key,d){
- S.layouts[key]=d.pos;S.linfo[key]={info:d.info||{},quality:d.quality||null,sig:optSig(key)};S.layoutTime[key]=d.info?d.info.seconds:undefined;delete S.layoutErr[key];
+ const info=d.info||{},old=S.layouts[key],pos=alignLayout(key,d.pos,info);
+ if(old&&key===S.lkey&&S.tab==='Layouts'&&!reduceMotion.matches)S.lmorph={from:old,t0:performance.now()};
+ S.layouts[key]=pos;S.linfo[key]={info,quality:d.quality||null,sig:optSig(key)};S.layoutTime[key]=d.info?d.info.seconds:undefined;delete S.layoutErr[key];
  thumb(key);if(S.proj===key)projDesc();
- if(S.tab==='Layouts'){layoutTable();if(S.lkey===key){drawPreview();layoutCharts();}}
+ if(S.tab==='Layouts'){layoutTable();fillCompare();if(S.lkey===key||S.lcmp===key){drawPreview();layoutCharts();}}
+ if(S.proj==='distort'||$('#cmode').value==='distort')S.colorCache=null;
 }
 function layoutFailed(key,m){S.layoutErr[key]='failed: '+m;thumb(key);if(S.lkey===key&&S.tab==='Layouts'){$('#lmsg').textContent=projLabel(key)+': '+m;drawPreview();}}
 /* Graph view: pick a layout, computing it in a worker if needed */
@@ -98,7 +112,7 @@ function ensureQuality(){
  const keys=Object.keys(S.layouts).filter(k=>S.layouts[k]&&!(S.linfo[k]&&S.linfo[k].quality)&&!jobs.lrun);if(!keys.length||jobs.lquality)return;const gen=S.gen;
  job('lquality',{cmd:'quality',items:keys.map(key=>({key,pos:S.layouts[key]})),edges:S.g.edges},d=>{
   if(gen!==S.gen||d.type!=='quality')return;S.linfo[d.key]={info:{},sig:optSig(d.key),...(S.linfo[d.key]||{}),quality:d.quality};
-  if(S.proj===d.key)projDesc();thumb(d.key);if(S.tab==='Layouts'){layoutTable();if(S.lkey===d.key)layoutCharts(),drawPreview();}
+  if(S.proj===d.key){projDesc();S.colorCache=null;}thumb(d.key);if(S.tab==='Layouts'){layoutTable();if(S.lkey===d.key||S.lcmp===d.key)layoutCharts(),drawPreview();}
  },120000);
 }
 
@@ -113,7 +127,7 @@ function layoutParams(){
  const ex=!!exactGens();for(const o of $('#linput').options)if(['conjugates','coefficients'].includes(o.value))o.disabled=!ex;
  if(!ex&&['conjugates','coefficients'].includes(S.lopt.src)){S.lopt.src='auto';$('#linput').value='auto';}
 }
-function layoutsTab(){layoutParams();gallery();layoutTable();drawPreview();layoutCharts();ensureQuality();}
+function layoutsTab(){layoutParams();gallery();layoutTable();fillCompare();drawPreview();layoutCharts();ensureQuality();}
 function computeLayout(){
  const key=S.lkey;if(!S.g)return;
  if(MAIN_THREAD.has(key)){mainThreadLayout(key);drawPreview();layoutTable();return;}
@@ -131,20 +145,58 @@ const QTILES=[['np','neighbour recall','pct','Share of each vertex’s graph nei
  ['spearman','rank correlation ρ','num','Spearman correlation between hop distance and layout distance over sampled pairs. 1 means distances keep their order.'],
  ['stress','normalised stress','num','Weighted stress Σ(d−αD)²/d² against hop distances after the best scale α. 0 is perfect.'],
  ['edgeCV','edge length CV','num','Coefficient of variation of edge lengths. 0 means every edge has the same length, as in an exact unit-distance drawing.']];
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const objIds=new WeakMap();let objNext=0;const idOf=o=>{if(!o||typeof o!=='object')return 0;let v=objIds.get(o);if(!v){v=++objNext;objIds.set(o,v);}return v;};
+const distMemo=new WeakMap();
+/* per-vertex distortion of a scored layout as colours on the one-hue ramp: light = distorted; the scale ends at the 95th percentile */
+function distortColors(key){
+ const q=S.linfo[key]&&S.linfo[key].quality,L=q&&q.local;if(!L)return null;let d=distMemo.get(q);if(d)return d;
+ const fin=Array.from(L).filter(Number.isFinite).sort((a,b)=>a-b),at=f=>fin.length?fin[Math.floor(f*(fin.length-1))]:0,lo=at(.05),hi=Math.max(at(.95),lo+1e-9);
+ d={cols:Array.from(L,x=>Number.isFinite(x)?ramp((x-lo)/(hi-lo)):NONE),lo:'≤ '+Charts.fmt(lo),hi:Charts.fmt(hi)+'+',mean:q.localMean};distMemo.set(q,d);return d;
+}
+const paneCols=key=>S.lcolor==='distort'&&distortColors(key)?distortColors(key).cols:colours().cols;
+function paintBase(c,P,cols,n){
+ const E=S.g.edges,stp=Math.max(1,Math.ceil(E.length/120000));
+ c.strokeStyle='#7fb4cc';c.globalAlpha=Math.max(.04,Math.min(.55,40/Math.sqrt(E.length/stp+1)));c.lineWidth=.7;c.beginPath();for(let k=0;k<E.length;k+=stp){const i=E[k][0],j=E[k][1];c.moveTo(P[2*i],P[2*i+1]);c.lineTo(P[2*j],P[2*j+1]);}c.stroke();c.globalAlpha=1;
+ const s=n<200?3.2:n<2000?2.2:n<20000?1.5:1;for(let i=0;i<n;i++){c.fillStyle=cols[i];c.fillRect(P[2*i]-s,P[2*i+1]-s,2*s,2*s);}
+}
+/* one preview pane: cached base layer (edges and vertices) plus the hover overlay (vertex, its edges and neighbours) */
+function drawPane(cv,key,P0,hv,live){
+ const{c,w,h}=fit(cv);c.clearRect(0,0,w,h);
+ if(!P0){c.fillStyle='#7893a6';c.font='12px system-ui';c.textAlign='center';c.fillText(S.layoutErr[key]||(tooHeavy(key)?`limited to ${I(PLIMIT[key])} vertices`:'Not computed yet: press Compute'),w/2,h/2);return null;}
+ const n=P0.length,r=Math.min(w,h)*.46,cx=w/2,cy=h/2,P=new Float32Array(2*n);for(let i=0;i<n;i++){P[2*i]=cx+P0[i].x*r;P[2*i+1]=cy+P0[i].y*r;}
+ const cols=paneCols(key),sig=[w,h,idOf(P0),idOf(cols),S.gen].join();
+ if(live)paintBase(c,P,cols,n);
+ else{let B=S.lcache[cv.id];if(!B||B.sig!==sig){const d=Math.min(devicePixelRatio||1,2),bc=document.createElement('canvas');bc.width=Math.max(1,Math.round(w*d));bc.height=Math.max(1,Math.round(h*d));const g=bc.getContext('2d');g.setTransform(d,0,0,d,0,0);paintBase(g,P,cols,n);B=S.lcache[cv.id]={sig,cv:bc};}c.drawImage(B.cv,0,0,w,h);}
+ if(hv>=0&&hv<n){const x=P[2*hv],y=P[2*hv+1],nb=S.adj[hv];
+  c.strokeStyle='#ffd183';c.globalAlpha=.9;c.lineWidth=1.2;c.beginPath();for(const j of nb){c.moveTo(x,y);c.lineTo(P[2*j],P[2*j+1]);}c.stroke();c.globalAlpha=1;
+  c.strokeStyle='#ffd183';c.lineWidth=1.2;for(const j of nb.length>400?nb.slice(0,400):nb){c.beginPath();c.arc(P[2*j],P[2*j+1],4,0,7);c.stroke();}
+  c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(x,y,7,0,7);c.stroke();}
+ return P;
+}
+function fillCompare(){
+ const sel=$('#lcmp');if(!sel)return;const v=S.lcmp||'';sel.replaceChildren();el('option','none',sel).value='';
+ for(const p of PROJECTIONS)if(p.key!==S.lkey&&S.layouts[p.key])el('option',p.label,sel).value=p.key;
+ S.lcmp=[...sel.options].some(o=>o.value===v)?v:'';sel.value=S.lcmp;
+}
 function drawPreview(){
- const cv=$('#lcv');if(!cv||S.tab!=='Layouts'||!S.g)return;const{c,w,h}=fit(cv);c.clearRect(0,0,w,h);
- const key=S.lkey,P0=S.layouts[key],L=S.linfo[key],stale=L&&L.sig!==optSig(key);
+ if(S.tab!=='Layouts'||!S.g||!$('#lcv'))return;
+ const key=S.lkey,L=S.linfo[key],stale=L&&L.sig!==optSig(key),cmp=S.lcmp&&S.layouts[S.lcmp]?S.lcmp:'',LB=cmp&&S.linfo[cmp];
  $('#lprevtitle').textContent=projLabel(key)+(stale?' · parameters changed, press Compute':'');
- const tiles=$('#ltiles');tiles.replaceChildren();const q=L&&L.quality;
- for(const[k,label,kind,tip]of QTILES){const d=el('div',q&&Number.isFinite(q[k])?(kind==='pct'?(q[k]*100).toFixed(1)+'%':q[k].toFixed(3)):'—',tiles);d.title=tip;el('small',label,d);}
- {const d=el('div',L&&Number.isFinite(L.info.seconds)?Charts.fmt(L.info.seconds,'s'):'—',tiles);el('small','time',d);}
+ const tiles=$('#ltiles');tiles.replaceChildren();const q=L&&L.quality,qb=LB&&LB.quality;
+ const f=(qq,k,kind)=>qq&&Number.isFinite(qq[k])?(kind==='pct'?(qq[k]*100).toFixed(1)+'%':qq[k].toFixed(3)):'—';
+ for(const[k,label,kind,tip]of QTILES){const d=el('div',f(q,k,kind),tiles);d.title=tip;el('small',label+(cmp?' · B '+f(qb,k,kind):''),d);}
+ {const d=el('div',q&&Number.isFinite(q.localMean)?q.localMean.toFixed(3):'—',tiles);d.title='Mean per-vertex distortion |αℓ − d|/d over the vertices within two hops. 0 is perfect. Colour the preview by distortion to see where it sits.';el('small','mean distortion'+(cmp?' · B '+f(qb,'localMean'):''),d);}
+ {const d=el('div',L&&Number.isFinite(L.info.seconds)?Charts.fmt(L.info.seconds,'s'):'—',tiles);el('small','time'+(cmp&&LB&&Number.isFinite(LB.info.seconds)?' · B '+Charts.fmt(LB.info.seconds,'s'):''),d);}
  infoTable(L);
- if(!P0){S.lprevP=null;c.fillStyle='#7893a6';c.font='12px system-ui';c.textAlign='center';c.fillText(S.layoutErr[key]||(tooHeavy(key)?`limited to ${I(PLIMIT[key])} vertices`:'Not computed yet: press Compute'),w/2,h/2);return;}
- const r=Math.min(w,h)*.46,cx=w/2,cy=h/2,P=P0.map(p=>({x:cx+p.x*r,y:cy+p.y*r})),E=S.g.edges,stp=Math.max(1,Math.ceil(E.length/120000));S.lprevP=P;
- c.strokeStyle='#7fb4cc';c.globalAlpha=Math.max(.04,Math.min(.55,40/Math.sqrt(E.length/stp+1)));c.lineWidth=.7;c.beginPath();for(let k=0;k<E.length;k+=stp){const[i,j]=E[k];c.moveTo(P[i].x,P[i].y);c.lineTo(P[j].x,P[j].y);}c.stroke();c.globalAlpha=1;
- const{cols}=colours(),n=P.length,s=n<200?3.2:n<2000?2.2:n<20000?1.5:1;
- for(let i=0;i<n;i++){c.fillStyle=cols[i];c.fillRect(P[i].x-s,P[i].y-s,2*s,2*s);}
- const hv=S.lhover;if(hv>=0&&hv<n){c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(P[hv].x,P[hv].y,s+4,0,7);c.stroke();}
+ $('#lstageB').hidden=!cmp;$('#lpanes').classList.toggle('two',!!cmp);$('#lcapA').hidden=$('#lcapB').hidden=!cmp;
+ if(cmp){$('#lcapA').textContent='A · '+projLabel(key);$('#lcapB').textContent='B · '+projLabel(cmp);}
+ let A=S.layouts[key],live=false;
+ if(S.lmorph&&A&&S.lmorph.from.length===A.length){const t=(performance.now()-S.lmorph.t0)/450;
+  if(t<1){const e=t<.5?2*t*t:1-(-2*t+2)**2/2,F=S.lmorph.from;A=A.map((p,i)=>({x:F[i].x+(p.x-F[i].x)*e,y:F[i].y+(p.y-F[i].y)*e}));live=true;cancelAnimationFrame(S.lraf);S.lraf=requestAnimationFrame(drawPreview);}else S.lmorph=null;}
+ S.lpaneP=[drawPane($('#lcv'),key,A,S.lhover,live),cmp?drawPane($('#lcv2'),cmp,S.layouts[cmp],S.lhover,false):null];
+ const lg=$('#llegend');lg.replaceChildren();
+ if(S.lcolor==='distort'){const d=distortColors(key);if(d){el('span','distortion '+d.lo,lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(ramp).join(',')})`;el('span',d.hi,lg);el('span',' · light vertices sit at the wrong distance from their 2-hop neighbourhood',lg);}else el('span','Distortion appears once the layout is scored.',lg);}
 }
 function infoTable(L){
  const t=$('#linfo');t.replaceChildren();if(!L)return;const i=L.info||{};
@@ -156,6 +208,7 @@ function infoTable(L){
  row('landmarks',i.landmarks);row('kernel width σ',i.sigma&&+i.sigma.toPrecision(4));row('diffusion time',i.t);row('components',i.components);row('regularisation τ',i.regularisation||undefined);
  row('Lanczos steps',i.lanczosSteps);if(Number.isFinite(i.residual))row('Ritz residual',i.residual.toExponential(1));
  row('iterations',i.iterations);row('sweeps',i.sweeps);if(Number.isFinite(i.kl))row('KL divergence',i.kl.toFixed(4));if(Number.isFinite(i.stress))row('final stress',i.stress.toPrecision(4));if(Number.isFinite(i.energy))row('final energy',i.energy.toPrecision(5));
+ if(i.alignedTo)row('aligned to',`${i.alignedTo}${i.reflected?' (reflected)':''}`);if(Number.isFinite(i.disparity))row('Procrustes disparity',i.disparity.toFixed(4));
  row('seed',i.seed);if(i.flipped)row('negated',i.flipped.map(g=>'√'+g).join(', '));row('note',i.note);
  const q=L.quality;if(q)row('quality sample',`${I(q.pairs)} pairs from ${q.sources} sources`);
 }
@@ -164,7 +217,10 @@ function layoutCharts(){
  // only the charts that apply to this method are shown
  $('#ch-scree').hidden=!(i.scree&&i.scree.length);$('#ch-trace').hidden=!(i.trace&&i.trace.length>1);$('#ch-load').hidden=!(i.loadings&&i.names);
  if(q&&q.shepard&&q.shepard.d.length){const sh=q.shepard,pt=a=>sh.d.map((d,j)=>({x:d,y:a[j],extra:I(sh.count[j])+' pairs'}));
-  CH.shepard.set({series:[{name:'median',color:PAL[0],points:pt(sh.p50)},{name:'10th percentile',color:PAL[1],points:pt(sh.p10)},{name:'90th percentile',color:PAL[2],points:pt(sh.p90)}],summary:projLabel(key)+': ρ '+q.spearman.toFixed(3),note:'Layout distances in units of the median edge length. A faithful layout rises steadily with a narrow band.'});}
+  const cmp=S.lcmp&&S.linfo[S.lcmp]&&S.linfo[S.lcmp].quality;
+  if(cmp&&cmp.shepard){const sb=cmp.shepard,ptb=sb.d.map((d,j)=>({x:d,y:sb.p50[j],extra:I(sb.count[j])+' pairs'}));
+   CH.shepard.set({series:[{name:'A median · '+projLabel(key),color:PAL[0],points:pt(sh.p50)},{name:'B median · '+projLabel(S.lcmp),color:PAL[1],points:ptb}],summary:`A ρ ${q.spearman.toFixed(3)} · B ρ ${cmp.spearman.toFixed(3)}`,note:'Medians of layout distance (median edge = 1) for the two layouts being compared.'});}
+  else CH.shepard.set({series:[{name:'median',color:PAL[0],points:pt(sh.p50)},{name:'10th percentile',color:PAL[1],points:pt(sh.p10)},{name:'90th percentile',color:PAL[2],points:pt(sh.p90)}],summary:projLabel(key)+': ρ '+q.spearman.toFixed(3),note:'Layout distances in units of the median edge length. A faithful layout rises steadily with a narrow band.'});}
  else CH.shepard.set({series:[],empty:L?'Scoring…':'Compute a layout to compare it with graph distances.'});
  if(i.scree&&i.scree.length){const v=i.scree.slice(0,16),pct=i.screeKind!=='num';CH.scree.setOptions({y:{title:i.screeLabel||'share of variance',kind:pct?'pct':undefined}});
   const cum=pct?v.slice(0,2).reduce((a,b)=>a+b,0):null;
@@ -186,10 +242,10 @@ function layoutTable(){
  rows.sort((a,b)=>{const x=a[LT.k],y=b[LT.k];if(typeof x==='string')return LT.dir*x.localeCompare(y);const fx=Number.isFinite(x),fy=Number.isFinite(y);return fx&&fy?LT.dir*(x-y):fx?-1:fy?1:0;});
  const tb=el('tbody',undefined,t);
  for(const r of rows){const tr=el('tr',undefined,tb);tr.tabIndex=0;if(r.key===S.lkey)tr.className='sel';
-  const n0=el('td',r.label,tr);if(r.key===S.proj){const b=el('span',' in Graph view',n0);b.className='badge';b.style.marginLeft='6px';}
+  const n0=el('td',r.label,tr);if(r.key===S.proj){const b=el('span','Graph view',n0);b.className='badge';b.style.marginLeft='6px';}if(r.key===S.lcmp){const b=el('span','B',n0);b.className='badge';b.style.marginLeft='6px';b.style.background=PAL[1];}
   el('td',r.group,tr);
   for(const[k,kind]of[['seconds','s'],['np','pct'],['spearman','f'],['stress','f'],['edgeCV','f']]){const v=r[k],td=el('td',Number.isFinite(v)?kind==='s'?Charts.fmt(v,'s'):kind==='pct'?(v*100).toFixed(1)+'%':v.toFixed(3):kind==='s'?'—':'…',tr);td.className='num';}
-  const pick=()=>{S.lkey=r.key;$('#lmethod').value=r.key;layoutParams();layoutTable();drawPreview();layoutCharts();};tr.onclick=pick;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};}
+  const pick=()=>pickKey(r.key);tr.onclick=pick;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};}
  if(!rows.length){const tr=el('tr',undefined,tb);const td=el('td','No layouts yet. Compute one above or fill the gallery below.',tr);td.colSpan=cols.length;td.className='pending';}
 }
 function thumb(key){
@@ -204,7 +260,7 @@ function thumb(key){
 function gallery(){
  const g=$('#gallery');
  if(!g.children.length)for(const p of PROJECTIONS){const b=el('button',undefined,g);b.type='button';b.dataset.key=p.key;b.title=p.desc+' (double-click: show in Graph view)';el('canvas',undefined,b);const cap=el('span',undefined,b);el('b',p.label,cap);el('small','',cap).className='gstate';
-  b.onclick=()=>{S.lkey=p.key;$('#lmethod').value=p.key;layoutParams();layoutTable();drawPreview();layoutCharts();PROJECTIONS.forEach(q=>{const x=$(`#gallery [data-key="${q.key}"]`);x&&x.setAttribute('aria-pressed',String(q.key===p.key));});$('#lctl').scrollIntoView({block:'nearest',behavior:'smooth'});};
+  b.onclick=()=>{pickKey(p.key);$('#lctl').scrollIntoView({block:'nearest',behavior:reduceMotion.matches?'auto':'smooth'});};
   b.ondblclick=()=>{S.autoProj=false;selectProj(p.key);show('Graph');};}
  if(S.tab==='Layouts')PROJECTIONS.forEach(p=>thumb(p.key));
 }
@@ -231,7 +287,14 @@ fillProjSelects();
  CH.scree=C('#ch-scree',{title:'Spectrum',subtitle:'explained variance or eigenvalues',kind:'columns',x:{title:'component'},y:{title:'share of variance',kind:'pct'}});
  CH.trace=C('#ch-trace',{title:'Convergence',subtitle:'objective during optimisation',kind:'line',x:{title:'iteration',kind:'int'},y:{title:'objective'}});
  CH.load=C('#ch-load',{title:'PCA loadings',subtitle:'weight of each input feature on PC1 and PC2',kind:'columns',x:{title:'feature'},y:{title:'loading'}});}
-$('#lmethod').onchange=e=>{S.lkey=e.target.value;layoutParams();layoutTable();drawPreview();layoutCharts();PROJECTIONS.forEach(p=>{const x=$(`#gallery [data-key="${p.key}"]`);x&&x.setAttribute('aria-pressed',String(p.key===S.lkey));});};
+function pickKey(k){
+ if(k!==S.lkey){const from=S.layouts[S.lkey];if(from&&S.layouts[k]&&!reduceMotion.matches)S.lmorph={from,t0:performance.now()};}
+ S.lkey=k;$('#lmethod').value=k;layoutParams();fillCompare();layoutTable();drawPreview();layoutCharts();
+ PROJECTIONS.forEach(p=>{const x=$(`#gallery [data-key="${p.key}"]`);x&&x.setAttribute('aria-pressed',String(p.key===k));});
+}
+$('#lmethod').onchange=e=>pickKey(e.target.value);
+$('#lcmp').onchange=e=>{S.lcmp=e.target.value;layoutTable();drawPreview();layoutCharts();};
+$('#lcolor').onchange=e=>{S.lcolor=e.target.value;drawPreview();};
 for(const[p,[name]]of Object.entries(LOPT)){const inp=$(`#lctl [data-p="${p}"] input, #lctl [data-p="${p}"] select`);if(!inp)continue;inp.value=S.lopt[name];
  inp.addEventListener('change',()=>{let v=inp.value.trim();if(inp.type==='number'&&v!==''){const x=+v;if(!Number.isFinite(x)){inp.value=S.lopt[name];return;}const lo=inp.min!==''?+inp.min:-Infinity,hi=inp.max!==''?+inp.max:Infinity;v=String(Math.min(hi,Math.max(lo,x)));inp.value=v;}S.lopt[name]=v;drawPreview();});}
 $('#lrun').onclick=computeLayout;$('#lstop').onclick=()=>{jobs.lrun?.stop();$('#lprog').hidden=true;$('#lrun').disabled=false;$('#lstop').disabled=true;$('#lmsg').textContent='Stopped';};
@@ -239,11 +302,15 @@ $('#luse').onclick=()=>{S.autoProj=false;const k=S.lkey;if(S.layouts[k]&&S.linfo
 $('#renderall').onclick=renderAll;
 $('#lcopy').onclick=()=>{const P=S.layouts[S.lkey];if(!P)return toast('Compute the layout first','warn');const q=s=>/[",\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':String(s);
  copy('id,label,x,y\n'+P.map((p,i)=>`${i},${q(S.g.vertices[i].label||'v'+i)},${p.x.toPrecision(9)},${(-p.y).toPrecision(9)}`).join('\n'),projLabel(S.lkey)+' coordinates');};
-{const cv=$('#lcv'),tip=$('#ltip');let raf=0;
- cv.addEventListener('pointermove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const P=S.lprevP;if(!P||P.length>30000){tip.hidden=true;return;}const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=100;
-  for(let i=0;i<P.length;i++){const d=(P[i].x-x)**2+(P[i].y-y)**2;if(d<bd){bd=d;best=i;}}
+{const tip=$('#ltip'),box=$('#lpanes');let raf=0,ev=null;
+ const hover=(pane,e)=>{ev={pane,x:e.clientX,y:e.clientY};if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const{pane,x:ex,y:ey}=ev,P=S.lpaneP&&S.lpaneP[pane],cv=pane?$('#lcv2'):$('#lcv');
+  if(!P||P.length>60000){tip.hidden=true;return;}const r=cv.getBoundingClientRect(),x=ex-r.left,y=ey-r.top;let best=-1,bd=100;
+  for(let i=0,n=P.length/2;i<n;i++){const dx=P[2*i]-x,dy=P[2*i+1]-y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i;}}
   if(best!==S.lhover){S.lhover=best;drawPreview();}
-  if(best<0){tip.hidden=true;return;}const v=S.g.vertices[best];tip.hidden=false;tip.textContent=`${v.label||'v'+best}\ndegree ${S.adj[best].length}`+(S.color[best]!==undefined?` · colour ${S.color[best]+1}`:'');
-  tip.style.left=Math.min(x+14,r.width-160)+'px';tip.style.top=Math.max(0,y-10)+'px';});});
- cv.addEventListener('pointerleave',()=>{tip.hidden=true;if(S.lhover>=0){S.lhover=-1;drawPreview();}});
- cv.addEventListener('click',()=>{if(S.lhover>=0){S.pin=S.lhover;S.inspected=-2;toast(`Pinned ${S.g.vertices[S.lhover].label||'v'+S.lhover}; it is highlighted in the Graph view`);}});}
+  if(best<0){tip.hidden=true;return;}
+  const v=S.g.vertices[best],qa=S.linfo[S.lkey]&&S.linfo[S.lkey].quality,qb=S.lcmp&&S.linfo[S.lcmp]&&S.linfo[S.lcmp].quality,dv=q=>q&&q.local&&Number.isFinite(q.local[best])?q.local[best].toFixed(3):'—';
+  tip.hidden=false;tip.textContent=`${v.label||'v'+best}\ndegree ${S.adj[best].length}`+(S.color[best]!==undefined?` · colour ${S.color[best]+1}`:'')+`\ndistortion ${S.lcmp?'A '+dv(qa)+' · B '+dv(qb):dv(qa)}`;
+  const b=box.getBoundingClientRect();tip.style.left=Math.min(ex-b.left+14,b.width-180)+'px';tip.style.top=Math.max(0,ey-b.top-10)+'px';});};
+ const leave=()=>{tip.hidden=true;if(S.lhover>=0){S.lhover=-1;drawPreview();}};
+ const click=()=>{if(S.lhover>=0){S.pin=S.lhover;S.inspected=-2;toast(`Pinned ${S.g.vertices[S.lhover].label||'v'+S.lhover}; it is highlighted in the Graph view`);}};
+ [$('#lcv'),$('#lcv2')].forEach((cv,pane)=>{cv.addEventListener('pointermove',e=>hover(pane,e));cv.addEventListener('pointerleave',leave);cv.addEventListener('click',click);});}
