@@ -9,6 +9,7 @@ const PROJ_BASE=[
  ['shell','Degree shells','Graph layouts','Concentric shells grouped by vertex degree'],
  ['tree','BFS tree','Graph layouts','Layered breadth-first spanning forest'],
  ['hyperbolic','Poincaré tree','Graph layouts','BFS hierarchy placed in a Poincaré disk (not a fitted hyperbolic model)'],
+ ['fields','Field dimensions','Data fields','X and Y from vertex fields: numbers scaled (log when they span decades), categories as bands by frequency'],
  ['pca','PCA','Linear methods','Exact principal components: eigendecomposition of the feature covariance'],
  ['random','Random projection','Linear methods','Seeded Gaussian projection onto an orthonormal pair of directions'],
  ['mds','Classical MDS','Distance methods','Torgerson MDS of all-pairs hop distances; landmark MDS above 2,500 vertices'],
@@ -28,13 +29,13 @@ const PROJ_BASE=[
  ['hilbert','Hilbert curve','Space-filling','Degree-ordered Hilbert space-filling curve'],
 ].map(([key,label,group,desc])=>({key,label,group,desc}));
 let PROJECTIONS=PROJ_BASE;
-const MAIN_THREAD=new Set(['geometric','circular','spindle']);
+const MAIN_THREAD=new Set(['geometric','circular','spindle','fields']);
 /* hard limits (exact pairwise work) and the lower limits used by "compute all" */
 const PLIMIT={fr:1600};for(const[k,m]of Object.entries(Embed.METHODS))PLIMIT[k]=m.limit;
 PLIMIT.force=60000;const AUTO={...PLIMIT,force:20000,tsne:5000,umap:15000,diffusion:30000,isomap:6000,stress:2000,kamada:800,sammon:1200,kernel:2000,lle:1200};
-const PARAMS={pca:['input','std'],random:['input','std','seed'],sammon:['input','std'],kernel:['input','std','sigma'],lle:['input','std','k'],isomap:['input','std','k','landmarks'],
+const PARAMS={fields:['fx','fy','jitter'],pca:['input','std'],random:['input','std','seed'],sammon:['input','std'],kernel:['input','std','sigma'],lle:['input','std','k'],isomap:['input','std','k','landmarks'],
  tsne:['input','std','perplexity','seed'],umap:['input','std','k','minDist','epochs','seed'],diffusion:['input','std','k','t'],mds:['landmarks'],landmark:['landmarks']};
-const LOPT={input:['src','auto'],std:['standardize','auto'],perplexity:['perplexity',30],k:['k',''],minDist:['minDist',.1],epochs:['epochs',''],landmarks:['landmarks',''],sigma:['sigma',1],t:['t',1],seed:['seed',1]};
+const LOPT={fx:['fx',''],fy:['fy',''],jitter:['jitter',.3],input:['src','auto'],std:['standardize','auto'],perplexity:['perplexity',30],k:['k',''],minDist:['minDist',.1],epochs:['epochs',''],landmarks:['landmarks',''],sigma:['sigma',1],t:['t',1],seed:['seed',1]};
 S.lopt=Object.fromEntries(Object.values(LOPT));S.linfo={};S.lkey='pca';S.lcmp='';S.lcolor='graph';S.lcache={};S.lhover=-1;
 const projLabel=k=>(PROJECTIONS.find(p=>p.key===k)||{label:k}).label;
 function exactGens(){const v=S.g&&S.g.vertices[0];return S.F&&S.F.k&&!S.abstract&&v&&v.exact&&v.fieldVec&&v.fieldVec.length===2*S.F.dim?S.F.gens:null;}
@@ -55,12 +56,12 @@ function projList(){
  if(!PROJECTIONS.some(p=>p.key===S.lkey))S.lkey='pca';$('#lmethod').value=S.lkey;
 }
 /* options that matter for one method; the signature decides whether a cached layout is still current */
-function optFor(key){const o={};for(const p of PARAMS[key]||[]){const[name]=LOPT[p],v=S.lopt[name];if(v===''||v===null||v===undefined)continue;o[name]=typeof v==='string'&&['src','standardize'].includes(name)?v:+v;}return o;}
+function optFor(key){const o={};for(const p of PARAMS[key]||[]){const[name]=LOPT[p],v=S.lopt[name];if(v===''||v===null||v===undefined)continue;o[name]=typeof v==='string'&&['src','standardize','fx','fy'].includes(name)?v:+v;}return o;}
 const optSig=key=>key+JSON.stringify(optFor(key));
 function projectMsg(keys){const opts={};for(const k of keys)opts[k]=optFor(k);return{cmd:'project',keys,verts:S.g.vertices,edges:S.g.edges,gens:exactGens(),opts};}
 /* every layout is rotated or reflected onto one reference (the coordinates when the graph has them, otherwise the
    first data-driven layout), so switching layouts morphs instead of spinning, and thumbnails share an orientation */
-const NO_ALIGN=new Set(['circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
+const NO_ALIGN=new Set(['fields','circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
 const hasCoords=()=>!S.abstract||!!(S.g&&S.g.info&&S.g.info.hasCoords);
 function alignLayout(key,pos,info){
  if(!S.alignKey&&hasCoords())S.alignKey='geometric';
@@ -83,6 +84,7 @@ function selectProj(key){
  if(!PROJECTIONS.some(p=>p.key===key))key='geometric';
  S.proj=key;$('#proj').value=key;
  if(tooHeavy(key)){$('#pdesc').textContent=projLabel(key)+': limited to '+I(PLIMIT[key])+' vertices; showing the previous layout';return;}
+ if(key==='fields'&&!S.layouts.fields)mainThreadLayout('fields');
  if(key==='force'||S.layouts[key]){projDesc();if(key==='force')$('#pdesc').textContent='Force (live): springs settle while you watch; the Layouts view computes a settled copy';return;}
  $('#pdesc').textContent=projLabel(key)+': computing…';const gen=S.gen;
  job('project',projectMsg([key]),d=>{
@@ -102,9 +104,44 @@ function projDesc(){
  if(L&&L.quality&&Number.isFinite(L.quality.spearman))bits.push('ρ '+L.quality.spearman.toFixed(2));
  $('#pdesc').textContent=bits.join(' · ');
 }
+/* every per-vertex quantity the page knows: graph invariants, colour class, coordinates and imported fields */
+function vertexFields(){
+ const g=S.g,n=g.vertices.length,out=[{name:'degree',get:i=>S.adj[i].length}];
+ if(S.stats.coreNumbers)out.push({name:'core number',get:i=>S.stats.coreNumbers[i]});
+ if(S.stats.localClustering)out.push({name:'local clustering',get:i=>{const x=S.stats.localClustering[i];return Number.isFinite(x)?x:null;}});
+ {let comp=null;out.push({name:'component',get:i=>{if(!comp)comp=Engine.components(n,S.adj).comp;return comp[i];}});}
+ out.push({name:'colour class',get:i=>(S.coloring||S.color)[i]+1});
+ if(hasCoords())out.push({name:'x',get:i=>g.vertices[i].x},{name:'y',get:i=>g.vertices[i].y});
+ if(S.meta.groupField)out.push({name:S.meta.groupField,get:i=>g.vertices[i].group});
+ const keys=new Set();for(let i=0;i<Math.min(n,5000);i++){const a=g.vertices[i].attrs;if(a)for(const k in a)if(k!==S.meta.groupField)keys.add(k);}
+ for(const k of keys)out.push({name:k,get:i=>{const a=g.vertices[i].attrs;return a?a[k]:undefined;}});
+ return out;
+}
+const hashU=(i,s)=>{let h=Math.imul(i^Math.imul(s,0x9e3779b1),0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296;};
+/* one layout axis from a field: numbers to [−1, 1] (log scale when positive and spanning three decades or more),
+   categories to frequency-ranked bands with deterministic jitter, missing values to a strip outside the range */
+function fieldAxis(f,n,jit,seed){
+ const vals=Array.from({length:n},(_,i)=>f.get(i)),ok=v=>v!==undefined&&v!==null&&v!=='',filled=vals.filter(ok),nums=filled.map(Number).filter(Number.isFinite),out=new Float64Array(n);
+ if(!filled.length){for(let i=0;i<n;i++)out[i]=(hashU(i,seed)-.5)*2;return{a:out,desc:f.name+' (empty: spread)'};}
+ if(nums.length>=filled.length*.9){
+  let lo=Math.min(...nums),hi=Math.max(...nums);const log=lo>0&&hi/lo>=1000,tr=log?Math.log10:x=>x;lo=tr(lo);hi=tr(hi);const span=hi-lo||1,distinct=new Set(nums).size,jj=distinct<=12?jit*.5/Math.max(1,distinct-1):jit*.02;
+  for(let i=0;i<n;i++){const x=Number(vals[i]);out[i]=ok(vals[i])&&Number.isFinite(x)?(tr(x)-lo)/span*2-1+(hashU(i,seed)-.5)*2*jj*2:-1.2+(hashU(i,seed)-.5)*.08;}
+  return{a:out,desc:`${f.name} (${log?'log scale':'linear'}${nums.length<n?', missing at the edge':''})`};}
+ const freq=new Map();for(const v of filled){const k=String(v);freq.set(k,(freq.get(k)||0)+1);}
+ const cats=[...freq.entries()].sort((a,b)=>b[1]-a[1]).slice(0,40).map(([k])=>k),pos=new Map(cats.map((k,i)=>[k,i])),B=cats.length+(freq.size>40?1:0),w=2/Math.max(1,B);
+ for(let i=0;i<n;i++){const v=vals[i];const b=!ok(v)?-1:pos.has(String(v))?pos.get(String(v)):B-1;out[i]=b<0?-1.2+(hashU(i,seed)-.5)*.08:-1+w*(b+.5)+(hashU(i,seed)-.5)*w*jit;}
+ return{a:out,desc:`${f.name} (${cats.length}${freq.size>40?'+other':''} categories by frequency)`};
+}
+function fieldDims(){
+ const F=vertexFields(),n=S.g.vertices.length,jit=Math.max(0,Math.min(1,+S.lopt.jitter||0)),by=k=>F.find(f=>f.name===k);
+ const fx=by(S.lopt.fx)||F[0],fy=by(S.lopt.fy)||null;
+ const X=fieldAxis(fx,n,jit,1),Y=fy?fieldAxis(fy,n,jit,2):{a:Float64Array.from({length:n},(_,i)=>(hashU(i,7)-.5)*2*Math.max(.15,jit)),desc:'jitter'};
+ return{pos:Embed.normalize(Array.from({length:n},(_,i)=>({x:X.a[i],y:-Y.a[i]}))),desc:`x: ${X.desc} · y: ${Y.desc}`};
+}
 function mainThreadLayout(key){
- const t0=performance.now();
- S.linfo[key]={info:{seconds:(performance.now()-t0)/1000,input:key==='geometric'?'vertex coordinates':'vertex order'},quality:null,sig:optSig(key)};S.layoutTime[key]=S.linfo[key].info.seconds;
+ const t0=performance.now();let input=key==='geometric'?'vertex coordinates':'vertex order';
+ if(key==='fields'){const d=fieldDims(),old=S.layouts.fields;if(old&&S.lkey==='fields'&&S.tab==='Layouts'&&!reduceMotion.matches)S.lmorph={from:old,t0:performance.now()};S.layouts.fields=d.pos;input=d.desc;if(S.proj==='fields')S.glDirty=true;}
+ S.linfo[key]={info:{seconds:(performance.now()-t0)/1000,input},quality:null,sig:optSig(key)};S.layoutTime[key]=S.linfo[key].info.seconds;
  thumb(key);ensureQuality();
 }
 /* quality of layouts made in the page (geometric, circle, gadget, force) is scored in a worker */
@@ -124,6 +161,8 @@ function layoutParams(){
  const p=PROJECTIONS.find(p=>p.key===key)||{desc:''},lim=PLIMIT[key],m=Embed.METHODS[key];
  $('#ldesc').textContent=p.desc+(lim&&lim<Infinity?` · up to ${I(lim)} vertices`:'')+(m&&m.input==='either'?' · uses graph neighbourhoods when the input is the graph structure':'');
  $('#lrun').disabled=!!(lim&&n>lim);$('#lmsg').textContent=lim&&n>lim?`This graph has ${I(n)} vertices; ${p.label} works on up to ${I(lim)}.`:'';
+ if(show.has('fx')){const F=vertexFields().map(f=>f.name);for(const[id,blank]of[['#lfx',null],['#lfy','jitter only']]){const sel=$(id),v=S.lopt[id==='#lfx'?'fx':'fy'];sel.replaceChildren();if(blank)el('option',blank,sel).value='';for(const f of F)el('option',f,sel).value=f;sel.value=F.includes(v)?v:blank?'':F[0];S.lopt[id==='#lfx'?'fx':'fy']=sel.value;}}
+ const hasAttr=S.g&&S.g.vertices.some(v=>v.attrs&&Object.keys(v.attrs).length);{const o=[...$('#linput').options].find(o=>o.value==='attributes');if(o)o.disabled=!hasAttr;}if(!hasAttr&&S.lopt.src==='attributes'){S.lopt.src='auto';$('#linput').value='auto';}
  const ex=!!exactGens();for(const o of $('#linput').options)if(['conjugates','coefficients'].includes(o.value))o.disabled=!ex;
  if(!ex&&['conjugates','coefficients'].includes(S.lopt.src)){S.lopt.src='auto';$('#linput').value='auto';}
 }
@@ -297,6 +336,7 @@ $('#lcmp').onchange=e=>{S.lcmp=e.target.value;layoutTable();drawPreview();layout
 $('#lcolor').onchange=e=>{S.lcolor=e.target.value;drawPreview();};
 for(const[p,[name]]of Object.entries(LOPT)){const inp=$(`#lctl [data-p="${p}"] input, #lctl [data-p="${p}"] select`);if(!inp)continue;inp.value=S.lopt[name];
  inp.addEventListener('change',()=>{let v=inp.value.trim();if(inp.type==='number'&&v!==''){const x=+v;if(!Number.isFinite(x)){inp.value=S.lopt[name];return;}const lo=inp.min!==''?+inp.min:-Infinity,hi=inp.max!==''?+inp.max:Infinity;v=String(Math.min(hi,Math.max(lo,x)));inp.value=v;}S.lopt[name]=v;drawPreview();});}
+$('#lfy').onchange=e=>{S.lopt.fy=e.target.value;drawPreview();};
 $('#lrun').onclick=computeLayout;$('#lstop').onclick=()=>{jobs.lrun?.stop();$('#lprog').hidden=true;$('#lrun').disabled=false;$('#lstop').disabled=true;$('#lmsg').textContent='Stopped';};
 $('#luse').onclick=()=>{S.autoProj=false;const k=S.lkey;if(S.layouts[k]&&S.linfo[k]&&S.linfo[k].sig!==optSig(k)&&!MAIN_THREAD.has(k))delete S.layouts[k];selectProj(k);show('Graph');};
 $('#renderall').onclick=renderAll;

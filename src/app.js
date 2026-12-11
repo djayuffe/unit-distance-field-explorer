@@ -126,7 +126,7 @@ function setGraph(g){
  const circle=g.vertices.map((_,i)=>({x:Math.cos(2*Math.PI*i/n),y:Math.sin(2*Math.PI*i/n)}));
  S.layouts={geometric:Embed.normalize(g.vertices.map(v=>({x:v.x,y:-v.y}))),circular:circle,
   spindle:g.vertices.map((v,i)=>{const a=v.moser?i*2.399:i/n*2*Math.PI,r=v.moser?.4:1;return{x:r*Math.cos(a),y:r*Math.sin(a)};})};
- S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.alignKey=null;S.lmorph=null;S.lcache={};
+ S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.mark=null;S.markVer=(S.markVer||0)+1;S.alignKey=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
  projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Layouts')layoutsTab();
@@ -158,6 +158,7 @@ function vertexColors(m){
  const n=S.g.vertices.length,scale=(lo,hi,title)=>{S.legend={ramp:true,lo,hi,title};};S.legend=null;
  if(m==='exact'&&S.coloring){S.legend={cat:true,title:'solver colouring',items:[...new Set(S.coloring)].sort((a,b)=>a-b).slice(0,24).map(c=>['c'+(c+1),cat(c)])};return S.coloring.map(c=>cat(c));}
  if(m==='degree'){const d=S.adj.map(a=>a.length),mx=Math.max(1,maxOf(d)),mn=minOf(d);scale(I(mn),I(mx),'degree (√ scale)');return d.map(x=>ramp(Math.sqrt((x-mn)/Math.max(1,mx-mn))));}
+ if(m==='mark'){const M=S.mark;if(!M||!M.set.size){S.legend={note:'Nothing is marked yet: mark vertices from the Data fields view (pair focus or contradictions)'};return S.g.vertices.map(()=>NONE);}S.legend={cat:true,title:M.title,items:[[M.label+' ('+I(M.set.size)+')','#ffd183'],['other vertices','#2c4556']]};return Array.from({length:n},(_,i)=>M.set.has(i)?'#ffd183':'#2c4556');}
  if(m==='distort'){const key=S.proj,d=distortColors(key);if(!d){S.legend={note:key==='force'?'The live force layout keeps moving: compute Force in the Layouts view to score it':'Distortion appears once '+projLabel(key)+' is scored (Layouts view)'};return S.g.vertices.map(()=>NONE);}scale(d.lo,d.hi,'distortion of '+projLabel(key)+' (mean |αℓ−d|/d within 2 hops, 5th–95th percentile)');return d.cols;}
  if(m==='comp'){const c=Engine.components(n,S.adj).comp;S.legend={cat:true,title:'component',items:[...new Set(c)].slice(0,12).map(k=>['#'+(k+1),cat(k)])};return c.map(c=>cat(c));}
  if(m==='bfs'){if(S.pin<0){S.legend={note:'Pin a vertex (click it) to colour by distance from it'};return S.g.vertices.map(()=>NONE);}const d=new Int32Array(n).fill(-1),s=S.pin;const q=[s];d[s]=0;for(let z=0;z<q.length;z++)for(const j of S.adj[q[z]])if(d[j]<0){d[j]=d[q[z]]+1;q.push(j);}const mx=Math.max(1,maxOf(d));scale('0',I(mx),'hops from '+(S.g.vertices[s].label??'v'+s));return Array.from(d,x=>x<0?NONE:ramp(x/mx));}
@@ -173,7 +174,7 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):'');
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'');
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
  const cols=vertexColors(m),groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();
@@ -605,7 +606,7 @@ function inspect(){
   if(d.type==='progress')return $('#imsum').textContent=d.m;
   if(d.type==='error'){IM.sum=null;$('#imsum').textContent='Could not read '+IM.name+': '+d.m;status('Import failed: '+d.m);toast('Could not read '+IM.name+': '+d.m,'error');renderImport();show('Import');return;}
   IM.sum=d.summary;const g=d.summary.guess;
-  IM.spec={mode:g.mode,edgeTable:g.edgeTable,nodeTable:g.nodeTable,roles:g.roles.map(r=>({...r})),filter:'',unit:'1',tol:'1e-6',exact:'auto',threshold:0,kcore:0,largest:false,cap:LIMIT};
+  IM.spec={mode:g.mode,edgeTable:g.edgeTable,nodeTable:g.nodeTable,roles:g.roles.map(r=>({...r})),filter:'',unit:'1',tol:'1e-6',exact:'auto',threshold:0,kcore:0,largest:false,cap:LIMIT,chain:'multi',idMode:'auto',maxChain:10};
   IM.table=g.edgeTable;
   $('#imsum').textContent=`${IM.name} · ${bytes(IM.text.length)} · ${d.summary.format}${d.summary.detail?' · '+d.summary.detail:''} · read in ${d.seconds.toFixed(2)} s`;
   renderImport();if(IM.auto)ingest();else show('Import');
@@ -616,6 +617,9 @@ function mapping(){
  const sp=IM.spec,T=IM.sum.tables,e=T[sp.edgeTable];if(!e)return['Choose the records table',false];
  if(sp.mode==='edges'){
   const a=roleCol(sp.edgeTable,'source'),b=roleCol(sp.edgeTable,'target');if(!a||!b)return[`Mark one field of “${e.path}” as edge source and one as edge target`,false];
+  const R=sp.roles[sp.edgeTable],SF=e.columns.filter(c=>R[c]==='source'),TF=e.columns.filter(c=>R[c]==='target');
+  if(SF.length>1||TF.length>1||sp.idMode==='field-value'||sp.idMode==='role-field-value'){const id=sp.idMode==='value'?'the values':sp.idMode==='role-field-value'?'role:field=value':'field=value';
+   return[`Chains from “${e.path}”: ${SF.join(' → ')} → ${TF.join(' → ')} · ${sp.chain==='single'?'one edge per row (first source value → first target value)':'each row becomes a path through its non-empty values, at most '+sp.maxChain+' long'} · vertex ids are ${id}`,true];}
   let t=`Edges from “${e.path}”: ${a} — ${b}`;
   if(sp.nodeTable>=0){const N=T[sp.nodeTable],x=roleCol(sp.nodeTable,'x'),y=roleCol(sp.nodeTable,'y');t+=` · vertices from “${N.path}” keyed by ${roleCol(sp.nodeTable,'id')||'row number'}`;if(x&&y)t+=` · positions (${x}, ${y})`;}
   else t+=' · vertices are the distinct endpoint values';
@@ -633,11 +637,12 @@ function readSpec(){
  const sp=IM.spec;if(!sp)return;
  sp.mode=$('#immode').value;sp.edgeTable=+$('#imedge').value;sp.nodeTable=+$('#imnode').value;sp.filter=$('#imfilter').value;
  sp.unit=$('#imunit').value.trim()||'1';sp.tol=$('#imtol').value.trim()||'1e-6';sp.exact=$('#imexact').value;sp.threshold=+$('#imthr').value||0;
+ sp.chain=$('#imchain').value;sp.idMode=$('#imidmode').value;sp.maxChain=Math.max(2,Math.min(32,+$('#immaxchain').value||10));
  sp.kcore=Math.max(0,+$('#imkcore').value||0);sp.largest=$('#imlargest').checked;sp.cap=Math.max(1,Math.min(LIMIT,+$('#imcap').value||LIMIT));
 }
 function setRole(ti,name,role){
  const sp=IM.spec,R=sp.roles[ti];
- if(role){for(const k in R)if(R[k]===role&&k!==name)delete R[k];R[name]=role;}else delete R[name];
+ if(role){if(role!=='source'&&role!=='target')for(const k in R)if(R[k]===role&&k!==name)delete R[k];R[name]=role;}else delete R[name];
  const has=r=>Object.values(R).includes(r);
  if(has('source')&&has('target')){sp.mode='edges';sp.edgeTable=ti;if(sp.nodeTable===ti&&!has('id'))sp.nodeTable=-1;}
  else if(has('neighbors')){sp.mode='adjacency';sp.edgeTable=ti;}
@@ -654,15 +659,23 @@ function renderImport(){
  fillSelect($('#imnode'),[[-1,'none: vertices are the endpoint values'],...names.map((x,i)=>[i,x])],sp.nodeTable);
  $('#immode').value=sp.mode;
  for(const e of document.querySelectorAll('#imwork [data-mode]'))e.hidden=!e.dataset.mode.split(' ').includes(sp.mode);
- $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
+ $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imchain').value=sp.chain||'multi';$('#imidmode').value=sp.idMode||'auto';$('#immaxchain').value=sp.maxChain||10;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
  const notes=s.notes&&s.notes.length?' · '+s.notes.join(' · '):'';$('#imnotes').textContent=notes.slice(3,400);
  fieldTable();previewTable();checkImport();
 }
+/* what a field is likely good for (Dabaru's role hints, on the import profile) */
+function useHint(f,rows){
+ if(f.type==='empty')return'—';if(f.type==='list')return'neighbour list';if(f.type==='exact')return'exact coordinate';
+ if(f.distinct>=f.filled*.95&&f.filled>30)return'identifier';if(f.distinct<=2)return'flag';
+ if(f.type==='int'||f.type==='float')return f.distinct<8?'level (colour)':'measure (size, axis)';
+ return f.distinct<=12?'category (colour)':f.distinct<=64?'category (group)':f.distinct>=rows*.3?'endpoint or label':'text';
+}
 function fieldTable(){
  const t=$('#imfields'),T=IM.sum.tables[IM.table],R=IM.spec.roles[IM.table];t.replaceChildren();
- const h=el('tr',undefined,t);['field','type','filled','distinct','range / samples','role'].forEach(x=>el('th',x,h));
+ const h=el('tr',undefined,t);['field','type','filled','distinct','suggested use','range / samples','role'].forEach(x=>el('th',x,h));
  for(const f of T.profile){
   const r=el('tr',undefined,t);el('td',f.name,r);el('td',f.type,r);el('td',f.filled===T.rows?'all':f.filled.toLocaleString('en'),r);el('td',f.distinct.toLocaleString('en')+(f.capped?'+':''),r);
+  el('td',useHint(f,T.rows),r).className='hint';
   el('td',f.min!==null&&(f.type==='int'||f.type==='float')?`${+f.min.toPrecision(6)} … ${+f.max.toPrecision(6)}`:f.samples.join(' · '),r);
   const sel=el('select',undefined,el('td',undefined,r));sel.setAttribute('aria-label','Role of '+f.name);for(const[v,l]of ROLES)el('option',l,sel).value=v;sel.value=R[f.name]||'';sel.onchange=()=>setRole(IM.table,f.name,sel.value);
   if(R[f.name])r.classList.add('mapped');
@@ -706,7 +719,7 @@ function ingest(){
  $('#impasteparse').onclick=()=>{const t=$('#impaste').value;if(t.trim())openText(t,$('#impastename').value.trim()||'pasted.txt',{auto:true,stay:true});};
  $('#imtable').onchange=e=>{IM.table=+e.target.value;fieldTable();previewTable();};
  for(const id of['#immode','#imedge','#imnode'])$(id).onchange=()=>{readSpec();if(id==='#imedge')IM.table=IM.spec.edgeTable;renderImport();};
- for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
+ for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap','#imchain','#imidmode','#immaxchain'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
  for(const id of['#imdelim','#imhead','#imdec'])$(id).onchange=()=>{const v=x=>$(x).value;IM.opt={delimiter:v('#imdelim')==='auto'?undefined:v('#imdelim'),header:v('#imhead')==='auto'?undefined:v('#imhead')==='yes',decimalComma:v('#imdec')==='auto'?undefined:v('#imdec')==='yes',format:'delimited'};IM.auto=false;inspect();};
  $('#imbuild').onclick=ingest;
  let depth=0;const files=e=>[...(e.dataTransfer?.types||[])].includes('Files');
@@ -735,13 +748,13 @@ function fieldLab(){
 }
 
 /* ── wiring ── */
-const TABS=['Graph','Directions','Analysis','Import','Datasets','Proof','Layouts','Field lab','Code map'];
+const TABS=['Graph','Directions','Analysis','Import','Data fields','Datasets','Proof','Layouts','Field lab','Code map'];
 function show(tab){
  if(tab==='Gallery')tab='Layouts';if(!TABS.includes(tab))tab='Graph';S.tab=tab;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.v===tab));
  [...$('#tabs').children].forEach(b=>{const on=b.textContent===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
  try{if(location.hash.slice(1)!==encodeURIComponent(tab))history.replaceState(null,'','#'+encodeURIComponent(tab));}catch{}
- if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
+ if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Data fields')fieldsTab();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
 }
 TABS.forEach((t,i)=>{const b=el('button',t,$('#tabs'));b.type='button';b.id='tab-'+i;b.setAttribute('role','tab');
  const v=document.querySelector(`.view[data-v="${t}"]`);if(v){v.id='view-'+i;v.setAttribute('role','tabpanel');v.setAttribute('aria-labelledby',b.id);b.setAttribute('aria-controls',v.id);}
@@ -833,5 +846,5 @@ function loop(t){
  }catch(e){if(!S.loopErr){S.loopErr=true;console.error(e);toast('Drawing failed: '+e.message+'. Switching to the 2D canvas.','error');glFailed=true;}}
  requestAnimationFrame(loop);
 }
-let resizeT=0;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{S.edgeLayer=null;if(S.tab==='Layouts'){gallery();drawPreview();}if(S.tab==='Code map')drawCode();},150);});
+let resizeT=0;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{S.edgeLayer=null;if(S.tab==='Layouts'){gallery();drawPreview();}if(S.tab==='Data fields'&&FD.res){drawHeat();drawParallel();}if(S.tab==='Code map')drawCode();},150);});
 makeCharts();

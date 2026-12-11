@@ -18,6 +18,9 @@ Open `index.html` in a browser. Nothing else is needed: no server, no network, n
   - each field is profiled (type, fill rate, distinct count, range, samples) and given a guessed role: vertex id, source, target, x, y, label, group, weight or neighbour list. Roles can be edited;
   - the importer builds an edge list (with an optional vertex table), adjacency lists, an adjacency matrix, or a unit-distance graph from points. Exact coordinates such as `(√33−3)/6` are read exactly and the number field is inferred;
   - row filters such as `bandwidth_gbps >= 100 and medium != copper`;
+  - multi-field chains (from Dabaru): give several fields the source or target role and each row becomes a path src₁ → src₂ → … → dst₁ → … (or one edge, single-hop), with vertex ids as value, field=value or role:field=value and a maximum chain length;
+  - network semantics (from Dabaru): role, vendor, severity and status fields add `net.role` (core, distribution, access, customer, security, server), `net.vendor` and `net.alarm` (syslog severity ≤ 2 critical, ≤ 4 warning, or from the status text);
+  - a suggested use for every field (identifier, category for colour, measure for size or axis, flag);
   - inputs that are too large are reduced by k-core, largest component or a breadth-first sample, up to 60,000 vertices and 600,000 edges.
 - **Graph view.** WebGL2 renderer above 2,000 vertices: positions sit in a float texture, so all edges are drawn in one call and only redrawn when something changes. The page falls back to a cached 2D canvas when WebGL2 is missing or runs in software. Pan, zoom (wheel, pinch, buttons, keys), find a vertex, and a details panel for the pinned vertex with clickable neighbours. Colour by DSATUR or solver colouring, degree, core number, local clustering, component, distance or any imported field, with a legend. Edges can be coloured by direction. View settings cover vertex size, edge opacity, labels and renderer. Export to PNG or SVG. 26 layouts, plus one exact drawing per Galois conjugate of the field.
 - **Layouts and dimensionality reduction** (`src/embed.js`, Layouts tab). Every method is deterministic (seeded) and runs in a worker with progress:
@@ -25,12 +28,20 @@ Open `index.html` in a browser. Nothing else is needed: no server, no network, n
   - distance: classical MDS, landmark MDS (de Silva–Tenenbaum, farthest-point landmarks), SMACOF stress majorisation, Kamada–Kawai with damped Newton steps, Sammon mapping. The iterative ones never increase their objective;
   - spectral: Laplacian eigenmaps, diffusion maps and kernel PCA. Small problems are decomposed exactly, large ones with Lanczos plus Chebyshev filtering and deflated restarts, so symmetric graphs (Petersen, grids, rotational constructions) keep both axes;
   - manifold learning: Isomap (kNN geodesics), LLE (shift-invert), t-SNE (perplexity calibration, early exaggeration, gains; exact below 1,500 vertices, Barnes–Hut quadtree up to 20,000) and UMAP (fuzzy kNN graph, a and b fitted to min_dist, negative sampling);
-  - input features: the Galois conjugates of the exact coordinates (Minkowski embedding), field coefficients, plain coordinates, hop distances to landmarks, or a random sketch of the adjacency;
+  - input features: the Galois conjugates of the exact coordinates (Minkowski embedding), field coefficients, plain coordinates, hop distances to landmarks, a random sketch of the adjacency, or the vertices' imported fields (numbers z-scored, categories one-hot);
+  - field dimensions (from Dabaru): X and Y from any vertex field or invariant, numbers scaled (log when they span decades), categories as frequency-ordered bands;
   - Galois conjugates: applying √g ↦ −√g gives another exact unit-distance drawing of the same graph, since |σ(u) − σ(v)|² = σ(1) = 1;
   - quality against the graph for every layout: neighbour recall, Spearman ρ between hop and layout distance, normalised stress, edge-length variation, per-vertex distortion within two hops, a Shepard diagram, and a sortable comparison table;
   - every layout is aligned to one reference by orthogonal Procrustes (rotation or reflection), so switching layouts morphs instead of spinning; the disparity to the reference is reported;
   - compare mode: two layouts side by side with linked hover (the vertex and its neighbours light up in both), Shepard medians of both, and colouring by distortion, also available in the Graph view;
   - sizes: spectral, landmark MDS, PCA and UMAP handle 60,000 vertices; exact pairwise methods have stated limits.
+- **Data fields** (`src/fieldml.js`, Data fields tab; adapted from Dabaru's VIX engine). Studies the records of an imported table or the vertices of the graph (imported fields plus degree, core number, clustering, component and colour):
+  - every field is profiled (numeric, time, category, identifier; coverage, distinct values, entropy) and encoded (quantile bins, or the 1,022 most common categories);
+  - every pair is scored by normalised mutual information adjusted for chance against shuffled rows, so sparse high-cardinality fields do not look related; weighted by coverage;
+  - uncertainty coefficients show functional dependencies (hostname → site), Spearman ρ numeric trends, and split-half stability shows which scores hold;
+  - a relationship matrix in spectral order, a sortable pair table, plain-language insights and a parallel-coordinates bundle;
+  - for a pair: a scatter, box summary or crosstab, the value combinations seen more or less often than chance (PMI), and contradictions: rows that break the pattern (mode per category, robust z per category, mode per quintile, or residual from a Theil–Sen line), which can be copied as CSV or marked in the graph;
+  - suggested mapping (axes, colour, size) and Automagic: analyse, lay out and colour by the suggestion, mark contradictions.
 - **Charts** (SVG, own component): degree distribution (histogram or log–log tail), colour class sizes, adjacency spectrum (sorted or density), distance distribution, core decomposition, clustering by degree, component sizes, benchmark time against size, and live SAT progress during the proof. Axes use linear or log scales with formatted ticks and reference lines. Hover a chart, or move through it with the keyboard, for exact values. Each chart has a table view with CSV copy. The categorical palette is checked for colour-blind separation on the dark surface.
 - **Interface.** Tabs with keyboard and URL support, toasts for results and errors, an indicator for background work with Stop all, sortable and filterable tables, a help dialog (`?`), and a mobile layout.
 
@@ -51,6 +62,7 @@ node test/ingest.mjs                    # all 15 example formats, expected verte
 node test/datasets.mjs                  # every dataset, de Grey counts, χ with the page's SAT solver
 python3 test/chi_check.py               # cross-checks each exact χ with python-sat (pip install python-sat)
 node test/bounds.mjs                    # ϑ and χf on known graphs, writes CNF + DRAT proofs
+node test/fields.mjs                    # field relationships: dependencies, chance correction, contradictions; multi-field chains
 node test/embed.mjs                     # PCA exactness, eigenvalue multiplicities, grid layouts, monotone optimisers, conjugate drawings
 python3 test/drat_check.py              # independent RUP check of those proofs
 python3 test/generate_big.py            # large inputs for scaling (written to test/out/)
@@ -65,7 +77,8 @@ index.html        built app (open this)
 build.py          build script
 src/              engine and UI: core (field arithmetic), engine (graphs, colouring, invariants), construct,
                   sat, bounds, datasets, ingest, samples, embed (dimensionality reduction), workers,
-                  charts, glgraph, app, layouts (Layouts view), codemap, page.html (template)
+                  fieldml (field relationships), charts, glgraph, app, layouts (Layouts view), datafields (Data fields view),
+                  codemap, page.html (template)
 original/         the original Q(√2,√3,√5,√11) explorer this grew out of; layout and shader code is reused
 test/             tests and fixtures
 ```

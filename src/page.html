@@ -22,7 +22,7 @@ aside label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-siz
 .sect{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-top:6px}.hint{font-size:11px;color:var(--mut)}
 .form{display:flex;flex-direction:column;gap:8px}.form label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.form label.chk{flex-direction:row;align-items:center;gap:6px;align-self:end}
 #imcheck{margin:0;font-size:12px}#imcheck.ok{color:#9fe7b8}#imcheck.bad{color:#ffb38a}#imlog{margin:0;padding-left:18px;line-height:1.7}#imlog .warn{color:#ffd183}#imlog .bad{color:#ff8a8a}
-#imfields tr.mapped td{background:#0f2a2e}#imfields select{width:100%}.badge{font-size:10px;background:var(--acc);color:#06222a;border-radius:3px;padding:0 4px}
+#imfields tr.mapped td{background:#0f2a2e}#imfields td:nth-child(-n+4),#imfields th{white-space:nowrap}#imfields select{width:100%}.badge{font-size:10px;background:var(--acc);color:#06222a;border-radius:3px;padding:0 4px}
 #impreview td,#impreview th{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 #drop{position:fixed;inset:12px;border:2px dashed var(--acc);border-radius:14px;background:#070e18e8;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:9;pointer-events:none;text-align:center;padding:20px}#drop[hidden]{display:none}
 #legend{position:absolute;left:10px;bottom:10px;background:#04090fcc;border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:70%;font-size:11px}#legend[hidden]{display:none}#legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
@@ -91,6 +91,11 @@ tr.sel td{background:#123040}tbody tr[tabindex]{cursor:pointer}tbody tr[tabindex
 #ltip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre;z-index:2}#ltiles{margin:0}#ltiles div{font-size:17px;cursor:help}
 #lctl .form label,#lctl label.fld{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}#lctl input,#lctl select{width:100%;min-width:0}#linfo th{width:46%;white-space:nowrap}#linfo td{font-variant-numeric:tabular-nums}
 @media(max-width:760px){.lgrid{grid-template-columns:1fr}#lpanes.two{grid-template-columns:1fr}.lstage{min-height:300px;aspect-ratio:1}#lpanes.two .lstage+.lstage{border-left:0;border-top:1px solid var(--line)}}
+.fheatbox{position:relative}#fheat{width:100%;display:block;cursor:pointer}#fheattip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre;z-index:2}
+.legendrow{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:11px;margin-top:6px}.legendrow .rampbar{display:inline-block;width:90px;height:8px;border-radius:4px}
+.fpair{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}#fcross td,#fcross th{white-space:nowrap}#fpar{display:block;width:100%}
+.insights{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px}.linkbtn{background:none;border:0;padding:0;color:var(--ink);text-align:left;font:12px/1.4 system-ui,sans-serif;cursor:pointer;text-decoration:underline dotted #4a6275;text-underline-offset:3px}.linkbtn:hover{color:var(--acc)}
+#fsuggest{display:flex;gap:8px;align-items:center;flex-wrap:wrap}@media(max-width:900px){.fpair{grid-template-columns:1fr}}
 @media(max-width:760px){aside{order:2}main{order:1}#gsearch{width:110px}#inspector{top:auto;bottom:10px;max-height:45%}.chart-tools{margin-left:0}}
 @media(max-width:760px){.cards>.card{grid-column:1/-1!important}.row3{grid-template-columns:1fr 1fr}#imsample{flex:1 1 100%}body{height:auto;overflow:auto}#shell{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line)}.view{min-height:70dvh}#tiles{margin-left:0}}
 </style>
@@ -123,7 +128,7 @@ G = spindle(T, 3)</textarea></label>
 <main>
  <nav id="tabs" role="tablist" aria-label="Views"></nav>
  <section class="view" data-v="Graph">
-  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
+  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="mark">Highlight: marked vertices</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
    <input id="gsearch" type="search" placeholder="Find vertex  /" aria-label="Find a vertex by label, id or field value"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
    <details class="viewset"><summary>View ▾</summary><div class="pop">
@@ -164,6 +169,8 @@ G = spindle(T, 3)</textarea></label>
       <label data-mode="edges adjacency">Vertex table<select id="imnode"></select></label>
       <div id="imdelimrow" class="row3"><label>Delimiter<select id="imdelim"><option value="auto">auto</option><option value=",">comma</option><option value=";">semicolon</option><option value="tab">tab</option><option value="|">pipe</option><option value="space">whitespace</option></select></label><label>Header row<select id="imhead"><option>auto</option><option>yes</option><option>no</option></select></label><label>Decimal comma<select id="imdec"><option>auto</option><option>yes</option><option>no</option></select></label></div>
       <label>Row filter on the records table<input id="imfilter" spellcheck="false" placeholder="e.g. bandwidth_gbps >= 100 and medium != copper"></label>
+      <div class="row3" data-mode="edges"><label>Chains<select id="imchain"><option value="multi">multi-hop: src₁ → … → dst₁ → …</option><option value="single">single-hop: first source → first target</option></select></label><label>Vertex ids<select id="imidmode"><option value="auto">auto (field=value with several fields)</option><option value="value">value</option><option value="field-value">field=value</option><option value="role-field-value">role:field=value</option></select></label><label>Max chain length<input id="immaxchain" type="number" min="2" max="32" step="1"></label></div>
+      <p class="hint" data-mode="edges" style="margin:0">Give several fields the source or target role to build chains: each row becomes a path through its values.</p>
       <div class="row3" data-mode="points"><label>Unit length<input id="imunit" spellcheck="false" placeholder="1, √3/2 or auto"></label><label>Tolerance (float)<input id="imtol" spellcheck="false"></label><label>Exact<select id="imexact"><option value="auto">auto</option><option value="on">always</option><option value="off">never</option></select></label></div>
       <label data-mode="matrix">Edge when |entry| greater than<input id="imthr" type="number" step="any"></label>
       <div class="row3"><label>Min degree (k-core)<input id="imkcore" type="number" min="0"></label><label>Max vertices<input id="imcap" type="number" min="1" max="60000"></label><label class="chk"><input type="checkbox" id="imlargest"> largest component only</label></div>
@@ -176,6 +183,34 @@ G = spindle(T, 3)</textarea></label>
     <div class="card" style="grid-column:1/-1"><h3>Preview <span id="imprevnote" class="mono" style="color:var(--mut);font-weight:400"></span></h3><div style="overflow:auto;max-height:300px"><table id="impreview"></table></div></div>
     <div class="card" style="grid-column:1/-1"><h3>Result</h3><ul id="imlog" class="mono"></ul></div>
    </div></div>
+  </div>
+ </section>
+ <section class="view" data-v="Data fields">
+  <div class="bar"><label class="inl">Rows<select id="fsrc" style="max-width:min(460px,70vw)"></select></label><label class="inl">Fields<select id="fscope"><option value="auto">up to 48, identifiers left out</option><option value="all">up to 96</option><option value="ids">include identifiers</option></select></label><button class="pri" id="frun">Analyse</button><button id="fauto" title="Analyse, pick the strongest relationship, lay out and colour the graph by the suggested fields, and mark the rows that break the pattern">Automagic</button><span id="fmsg" class="mono" role="status"></span></div>
+  <div class="scroll">
+   <div class="card" id="fempty"><h3>How do the fields of your data relate?</h3>
+    <p>Choose the rows to study: the records of an imported file, or the vertices of the current graph (their imported fields plus degree, core number, clustering, component and colour). <b>Analyse</b> scores every pair of fields:</p>
+    <ul><li><b>relationship</b>: normalised mutual information adjusted for chance (against shuffled data), weighted by how often both fields are present. It catches any dependence, not only straight lines;</li>
+    <li><b>A → B</b>: how much of B is fixed once A is known (1 means a functional dependency, such as hostname → site);</li>
+    <li><b>stability</b>: whether the score holds on two random halves of the rows;</li>
+    <li>for a chosen pair, the value combinations seen more or less often than chance, and the rows that break the usual pattern (contradictions), which you can mark in the graph or copy.</li></ul>
+    <p class="hint">Adapted from Dabaru's VIX engine. Numbers and times are split into quantile bins, other values into their most common categories.</p></div>
+   <div id="fbody" hidden>
+    <div class="stats" id="ftiles"></div>
+    <div class="card" id="fsuggest" style="margin-bottom:12px"></div>
+    <div class="cards wide">
+     <div class="card" style="grid-column:span 2"><div class="row"><h3 style="margin:0">Relationship matrix</h3><select id="flens" aria-label="Matrix lens" style="margin-left:auto"><option value="score">relationship (NMI × coverage)</option><option value="determines">row determines column (uncertainty coefficient)</option><option value="stability">stability between halves</option></select></div>
+      <div class="fheatbox"><canvas id="fheat" aria-label="Matrix of relationship scores between fields, in spectral order; the table of strongest relationships lists the same values"></canvas><div id="fheattip" class="mono" hidden></div></div><div id="fheatlegend" class="mono legendrow"></div></div>
+     <div class="card"><h3>Insights</h3><ol id="finsights" class="insights"></ol></div>
+     <div class="card" style="grid-column:1/-1"><div class="row"><h3 style="margin:0" id="fpairtitle">Pair</h3><span id="fpairsub" class="hint"></span></div>
+      <div class="row" style="margin:8px 0"><button id="fmap">Lay out by this pair</button><button id="fcolour">Colour the graph by A</button><button id="fcontra" class="pri">Find contradictions</button><button id="fmark" disabled>Mark in graph</button><button id="fcopy" disabled>Copy contradictions (CSV)</button></div>
+      <div class="fpair"><div><div id="ch-fpair"></div><div class="tablewrap"><table id="fcross" hidden></table></div></div><div class="tablewrap"><table id="fpmi"></table></div></div>
+      <p id="fcmsg" class="mono"></p><div class="tablewrap"><table id="fcon"></table></div></div>
+     <div class="card" style="grid-column:1/-1;overflow:visible"><h3>Strongest relationships (click a row)</h3><div class="tablewrap"><table id="fpairs"></table></div></div>
+     <div class="card" style="grid-column:1/-1"><h3>Bundle · <span id="fbundlename" class="mono"></span></h3><p class="hint" style="margin:0 0 6px">The strongest pair and the fields most related to it, over a sample of rows; categories are ordered by frequency.</p><svg id="fpar"></svg></div>
+     <div class="card" style="grid-column:1/-1"><h3>Fields</h3><div class="tablewrap"><table id="ffields"></table></div></div>
+    </div>
+   </div>
   </div>
  </section>
  <section class="view" data-v="Datasets">
@@ -197,7 +232,8 @@ G = spindle(T, 3)</textarea></label>
     <label class="fld">Method<select id="lmethod" aria-describedby="ldesc"></select></label>
     <p id="ldesc" class="hint" style="margin:0"></p>
     <div id="lparams" class="form">
-     <label data-p="input">Input features<select id="linput"><option value="auto">auto (field conjugates if exact, else graph structure)</option><option value="conjugates">field conjugates: all Galois images of x, y</option><option value="coefficients">field coefficients in the ℚ-basis</option><option value="coords">coordinates x, y</option><option value="structure">graph structure: hop distances to landmarks</option><option value="sketch">graph structure: random sketch of adjacency</option></select></label>
+     <div class="row3" data-p="fx" style="grid-template-columns:1fr 1fr"><label>X field<select id="lfx"></select></label><label>Y field<select id="lfy"></select></label></div><label data-p="jitter">Jitter within categories<input id="ljit" type="number" min="0" max="1" step="0.05"></label>
+     <label data-p="input">Input features<select id="linput"><option value="auto">auto (field conjugates if exact, else graph structure)</option><option value="conjugates">field conjugates: all Galois images of x, y</option><option value="coefficients">field coefficients in the ℚ-basis</option><option value="coords">coordinates x, y</option><option value="structure">graph structure: hop distances to landmarks</option><option value="sketch">graph structure: random sketch of adjacency</option><option value="attributes">vertex attributes: imported fields</option></select></label>
      <label data-p="std">Feature scaling<select id="lstd"><option value="auto">auto (z-scores for coefficients and graph sketches)</option><option value="on">z-scores</option><option value="off">centre only</option></select></label>
      <div class="row3">
       <label data-p="perplexity">Perplexity<input id="lperp" type="number" min="2" max="200" step="1"></label>
@@ -243,6 +279,7 @@ G = spindle(T, 3)</textarea></label>
  <tr><td><kbd>/</kbd></td><td>find a vertex (Enter for the next match)</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoom in, zoom out, fit</td></tr>
  <tr><td>arrow keys</td><td>pan</td></tr><tr><td><kbd>f</kbd> · <kbd>Esc</kbd></td><td>centre the pinned vertex · unpin</td></tr>
  <tr><th colspan="2">Directions view</th></tr><tr><td><kbd>←</kbd> <kbd>→</kbd> · <kbd>Space</kbd></td><td>previous / next pair · play or pause</td></tr>
+ <tr><th colspan="2">Data fields view</th></tr><tr><td>Analyse · Automagic</td><td>relationships between the fields of imported records or of the vertices; contradictions; suggested layout and colour</td></tr>
  <tr><th colspan="2">Layouts view</th></tr><tr><td>Method, input, parameters · Compute</td><td>PCA, MDS, spectral, diffusion maps, Isomap, LLE, t-SNE, UMAP, stress, Galois conjugates…</td></tr><tr><td>Quality tiles, Shepard diagram</td><td>how faithfully a layout keeps graph distances</td></tr>
  <tr><th colspan="2">Charts and tables</th></tr><tr><td><kbd>Tab</kbd> to a chart, then <kbd>←</kbd> <kbd>→</kbd></td><td>read values one by one</td></tr><tr><td>Table button</td><td>the chart's data as a table, with CSV copy</td></tr><tr><td>Column headers</td><td>click to sort</td></tr>
  <tr><th colspan="2">Everywhere</th></tr><tr><td><kbd>?</kbd></td><td>this help</td></tr><tr><td>Drop a file on the page</td><td>import it (CSV, JSON, GraphML, GML, Pajek, Matrix Market, DIMACS)</td></tr></table>

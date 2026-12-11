@@ -12,6 +12,18 @@ const list=[
   for(let i=0;i<10;i++){rows.push([node('aggr',i),node('core',i%4),100,'fiber',(1+r()*4).toFixed(2)].join(','));rows.push([node('aggr',i),node('core',(i+1)%4),100,'fiber',(1+r()*4).toFixed(2)].join(','));}
   for(let i=0;i<30;i++){rows.push([node('edge',i),node('aggr',i%10),10,i%7?'fiber':'microwave',(2+r()*9).toFixed(2)].join(','));if(i%3===0)rows.push([node('edge',i),node('aggr',(i+3)%10),10,'copper',(2+r()*9).toFixed(2)].join(','));}
   return rows.join('\n');}},
+ {name:'Network inventory links (CSV: several source fields → chains, roles, vendors, syslog severity)',file:'inventory-links.csv',make:()=>{
+  // a small three-tier network: each row is one link seen from the local device, with the local interface,
+  // device role, vendor, site, syslog severity and status: build chains host → interface → neighbour, or study the fields
+  let s=11;const r=()=>(s=(s*48271)%2147483647)/2147483647,pick=a=>a[Math.floor(r()*a.length)];
+  const sites=['osl','trd','bgo','svg'],region={osl:'east',trd:'mid',bgo:'west',svg:'west'},rows=['local_host,local_if,remote_host,medium,bandwidth_gbps,latency_ms,site,region,role,vendor,severity,status'];
+  const dev=[];sites.forEach((st,k)=>{dev.push({h:st+'-cr1',st,role:'core',v:'Cisco IOS-XR'});for(let i=1;i<=3;i++)dev.push({h:`${st}-ds${i}`,st,role:'distribution',v:pick(['Juniper MX','Arista'])});for(let i=1;i<=6;i++)dev.push({h:`${st}-ac${i}`,st,role:'access',v:pick(['Arista','MikroTik','Cisco IOS'])});});
+  const up=d=>dev.filter(x=>x.st===d.st&&x.role===(d.role==='access'?'distribution':'core'));
+  const line=(d,ifc,u,med,bw)=>rows.push([d.h,ifc,u.h,med,bw,(med==='fiber'?.3+r()*2:2+r()*8).toFixed(2),d.st,region[d.st],d.role,d.v,pick([6,6,6,5,5,4,3,2]),pick(['up','up','up','up','up','degraded','down'])].join(','));
+  for(const d of dev){if(d.role==='core'){for(const o of dev)if(o.role==='core'&&o.h>d.h)line(d,'Hu0/0/0/'+Math.floor(r()*8),o,'fiber',400);continue;}
+   for(const u of up(d)){const cu=d.role==='access'&&r()<.25;line(d,(d.role==='access'?'Gi0/':'Te0/0/')+Math.floor(r()*24),u,cu?'copper':'fiber',cu?1:d.role==='access'?10:100);}}
+  rows.push(['trd-ac4','Gi0/9','trd-ds2','copper',100,'7.10','trd','mid','access','MikroTik',3,'up'].join(','));
+  return rows.join('\n');}},
  {name:'Petersen edge list (SNAP style, whitespace, # comments)',file:'petersen.txt',make:()=>{const g=abstract('Petersen');return'# Undirected graph: Petersen\n# Nodes: 10 Edges: 15\n# FromNodeId\tToNodeId\n'+g.edges.map(([a,b])=>a+'\t'+b).join('\n');}},
  {name:'Golomb graph (D3 / NetworkX node-link JSON)',file:'golomb.json',make:()=>{const g=exact('Golomb graph');return JSON.stringify({directed:false,multigraph:false,graph:{name:'Golomb'},nodes:g.vertices.map((v,i)=>({id:'g'+i,x:+v.x.toFixed(9),y:+v.y.toFixed(9),group:i<7?'hexagon':'triangle'})),links:g.edges.map(([a,b])=>({source:'g'+a,target:'g'+b,value:1}))},null,1);}},
  {name:'Moser spindle (Cytoscape elements JSON)',file:'moser.cyjs',make:()=>{const g=exact('Moser spindle');return JSON.stringify({elements:[...g.vertices.map((v,i)=>({group:'nodes',data:{id:'n'+i,label:'v'+i},position:{x:v.x,y:v.y}})),...g.edges.map(([a,b],k)=>({group:'edges',data:{id:'e'+k,source:'n'+a,target:'n'+b}}))]},null,1);}},

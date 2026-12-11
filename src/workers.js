@@ -43,6 +43,22 @@ if(typeof document==='undefined')self.onmessage=({data})=>{
    if(r.gens){const F=FieldCore.create(r.gens),pts=r.graph.vertices.map(v=>v.exact?{x:F.parse(v.exact[0]),y:F.parse(v.exact[1])}:null);
     r.dirs=pts.every(Boolean)?edgeDirs(F,pts,r.graph.edges):[];}
    post('built',r);
+  }else if(data.cmd&&data.cmd.startsWith('fields.')){
+   /* persistent field-analysis worker: keeps the table and encoders between calls */
+   const reply=(type,v)=>self.postMessage({type,id:data.id,...v});
+   if(data.cmd==='fields.load'){
+    const src=data.source;let table;
+    if(src.text!==undefined){reply('progress',{m:'parsing'});const p=Ingest.parse(src.text,src.name,src.opt||{}),t=p.tables[src.table||0];if(!t)throw Error('No such table');table={columns:t.columns,rows:t.rows,path:t.path};}
+    else table={columns:src.columns,rows:src.rows,path:src.path||'vertices'};
+    const{res,enc}=FieldML.analyze(table,data.opt||{},m=>reply('progress',{m}));
+    self.FIELDS_STATE={table,enc};reply('fields',{res,path:table.path});
+   }else{
+    const st=self.FIELDS_STATE;if(!st)throw Error('Analyse the fields first');
+    if(data.cmd==='fields.pair')reply('pair',{detail:FieldML.pairDetail(st.enc,data.a,data.b)});
+    else if(data.cmd==='fields.contra')reply('contra',{out:FieldML.contradictions(st.table,data.a,data.b)});
+    else if(data.cmd==='fields.parallel')reply('parallel',{par:FieldML.parallel(st.enc,data.fields)});
+    else if(data.cmd==='fields.rows'){const c=st.table.columns,rows=data.rows.map(r=>st.table.rows[r]);reply('rows',{columns:c,rows});}
+   }
   }else if(data.cmd==='project'){
    const gens=data.gens||null,v=data.verts,e=data.edges;
    for(const key of data.keys){
@@ -104,5 +120,5 @@ if(typeof document==='undefined')self.onmessage=({data})=>{
    }
    post('done',{});
   }
- }catch(e){post('error',{m:e.message});}
+ }catch(e){self.postMessage({type:'error',id:data.id,m:e.message});}
 };

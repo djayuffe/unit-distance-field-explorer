@@ -22,7 +22,7 @@ aside label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-siz
 .sect{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin-top:6px}.hint{font-size:11px;color:var(--mut)}
 .form{display:flex;flex-direction:column;gap:8px}.form label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.form label.chk{flex-direction:row;align-items:center;gap:6px;align-self:end}
 #imcheck{margin:0;font-size:12px}#imcheck.ok{color:#9fe7b8}#imcheck.bad{color:#ffb38a}#imlog{margin:0;padding-left:18px;line-height:1.7}#imlog .warn{color:#ffd183}#imlog .bad{color:#ff8a8a}
-#imfields tr.mapped td{background:#0f2a2e}#imfields select{width:100%}.badge{font-size:10px;background:var(--acc);color:#06222a;border-radius:3px;padding:0 4px}
+#imfields tr.mapped td{background:#0f2a2e}#imfields td:nth-child(-n+4),#imfields th{white-space:nowrap}#imfields select{width:100%}.badge{font-size:10px;background:var(--acc);color:#06222a;border-radius:3px;padding:0 4px}
 #impreview td,#impreview th{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 #drop{position:fixed;inset:12px;border:2px dashed var(--acc);border-radius:14px;background:#070e18e8;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:9;pointer-events:none;text-align:center;padding:20px}#drop[hidden]{display:none}
 #legend{position:absolute;left:10px;bottom:10px;background:#04090fcc;border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:70%;font-size:11px}#legend[hidden]{display:none}#legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
@@ -91,6 +91,11 @@ tr.sel td{background:#123040}tbody tr[tabindex]{cursor:pointer}tbody tr[tabindex
 #ltip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre;z-index:2}#ltiles{margin:0}#ltiles div{font-size:17px;cursor:help}
 #lctl .form label,#lctl label.fld{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}#lctl input,#lctl select{width:100%;min-width:0}#linfo th{width:46%;white-space:nowrap}#linfo td{font-variant-numeric:tabular-nums}
 @media(max-width:760px){.lgrid{grid-template-columns:1fr}#lpanes.two{grid-template-columns:1fr}.lstage{min-height:300px;aspect-ratio:1}#lpanes.two .lstage+.lstage{border-left:0;border-top:1px solid var(--line)}}
+.fheatbox{position:relative}#fheat{width:100%;display:block;cursor:pointer}#fheattip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre;z-index:2}
+.legendrow{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:11px;margin-top:6px}.legendrow .rampbar{display:inline-block;width:90px;height:8px;border-radius:4px}
+.fpair{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}#fcross td,#fcross th{white-space:nowrap}#fpar{display:block;width:100%}
+.insights{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px}.linkbtn{background:none;border:0;padding:0;color:var(--ink);text-align:left;font:12px/1.4 system-ui,sans-serif;cursor:pointer;text-decoration:underline dotted #4a6275;text-underline-offset:3px}.linkbtn:hover{color:var(--acc)}
+#fsuggest{display:flex;gap:8px;align-items:center;flex-wrap:wrap}@media(max-width:900px){.fpair{grid-template-columns:1fr}}
 @media(max-width:760px){aside{order:2}main{order:1}#gsearch{width:110px}#inspector{top:auto;bottom:10px;max-height:45%}.chart-tools{margin-left:0}}
 @media(max-width:760px){.cards>.card{grid-column:1/-1!important}.row3{grid-template-columns:1fr 1fr}#imsample{flex:1 1 100%}body{height:auto;overflow:auto}#shell{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line)}.view{min-height:70dvh}#tiles{margin-left:0}}
 </style>
@@ -123,7 +128,7 @@ G = spindle(T, 3)</textarea></label>
 <main>
  <nav id="tabs" role="tablist" aria-label="Views"></nav>
  <section class="view" data-v="Graph">
-  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
+  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="mark">Highlight: marked vertices</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
    <input id="gsearch" type="search" placeholder="Find vertex  /" aria-label="Find a vertex by label, id or field value"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
    <details class="viewset"><summary>View ▾</summary><div class="pop">
@@ -164,6 +169,8 @@ G = spindle(T, 3)</textarea></label>
       <label data-mode="edges adjacency">Vertex table<select id="imnode"></select></label>
       <div id="imdelimrow" class="row3"><label>Delimiter<select id="imdelim"><option value="auto">auto</option><option value=",">comma</option><option value=";">semicolon</option><option value="tab">tab</option><option value="|">pipe</option><option value="space">whitespace</option></select></label><label>Header row<select id="imhead"><option>auto</option><option>yes</option><option>no</option></select></label><label>Decimal comma<select id="imdec"><option>auto</option><option>yes</option><option>no</option></select></label></div>
       <label>Row filter on the records table<input id="imfilter" spellcheck="false" placeholder="e.g. bandwidth_gbps >= 100 and medium != copper"></label>
+      <div class="row3" data-mode="edges"><label>Chains<select id="imchain"><option value="multi">multi-hop: src₁ → … → dst₁ → …</option><option value="single">single-hop: first source → first target</option></select></label><label>Vertex ids<select id="imidmode"><option value="auto">auto (field=value with several fields)</option><option value="value">value</option><option value="field-value">field=value</option><option value="role-field-value">role:field=value</option></select></label><label>Max chain length<input id="immaxchain" type="number" min="2" max="32" step="1"></label></div>
+      <p class="hint" data-mode="edges" style="margin:0">Give several fields the source or target role to build chains: each row becomes a path through its values.</p>
       <div class="row3" data-mode="points"><label>Unit length<input id="imunit" spellcheck="false" placeholder="1, √3/2 or auto"></label><label>Tolerance (float)<input id="imtol" spellcheck="false"></label><label>Exact<select id="imexact"><option value="auto">auto</option><option value="on">always</option><option value="off">never</option></select></label></div>
       <label data-mode="matrix">Edge when |entry| greater than<input id="imthr" type="number" step="any"></label>
       <div class="row3"><label>Min degree (k-core)<input id="imkcore" type="number" min="0"></label><label>Max vertices<input id="imcap" type="number" min="1" max="60000"></label><label class="chk"><input type="checkbox" id="imlargest"> largest component only</label></div>
@@ -176,6 +183,34 @@ G = spindle(T, 3)</textarea></label>
     <div class="card" style="grid-column:1/-1"><h3>Preview <span id="imprevnote" class="mono" style="color:var(--mut);font-weight:400"></span></h3><div style="overflow:auto;max-height:300px"><table id="impreview"></table></div></div>
     <div class="card" style="grid-column:1/-1"><h3>Result</h3><ul id="imlog" class="mono"></ul></div>
    </div></div>
+  </div>
+ </section>
+ <section class="view" data-v="Data fields">
+  <div class="bar"><label class="inl">Rows<select id="fsrc" style="max-width:min(460px,70vw)"></select></label><label class="inl">Fields<select id="fscope"><option value="auto">up to 48, identifiers left out</option><option value="all">up to 96</option><option value="ids">include identifiers</option></select></label><button class="pri" id="frun">Analyse</button><button id="fauto" title="Analyse, pick the strongest relationship, lay out and colour the graph by the suggested fields, and mark the rows that break the pattern">Automagic</button><span id="fmsg" class="mono" role="status"></span></div>
+  <div class="scroll">
+   <div class="card" id="fempty"><h3>How do the fields of your data relate?</h3>
+    <p>Choose the rows to study: the records of an imported file, or the vertices of the current graph (their imported fields plus degree, core number, clustering, component and colour). <b>Analyse</b> scores every pair of fields:</p>
+    <ul><li><b>relationship</b>: normalised mutual information adjusted for chance (against shuffled data), weighted by how often both fields are present. It catches any dependence, not only straight lines;</li>
+    <li><b>A → B</b>: how much of B is fixed once A is known (1 means a functional dependency, such as hostname → site);</li>
+    <li><b>stability</b>: whether the score holds on two random halves of the rows;</li>
+    <li>for a chosen pair, the value combinations seen more or less often than chance, and the rows that break the usual pattern (contradictions), which you can mark in the graph or copy.</li></ul>
+    <p class="hint">Adapted from Dabaru's VIX engine. Numbers and times are split into quantile bins, other values into their most common categories.</p></div>
+   <div id="fbody" hidden>
+    <div class="stats" id="ftiles"></div>
+    <div class="card" id="fsuggest" style="margin-bottom:12px"></div>
+    <div class="cards wide">
+     <div class="card" style="grid-column:span 2"><div class="row"><h3 style="margin:0">Relationship matrix</h3><select id="flens" aria-label="Matrix lens" style="margin-left:auto"><option value="score">relationship (NMI × coverage)</option><option value="determines">row determines column (uncertainty coefficient)</option><option value="stability">stability between halves</option></select></div>
+      <div class="fheatbox"><canvas id="fheat" aria-label="Matrix of relationship scores between fields, in spectral order; the table of strongest relationships lists the same values"></canvas><div id="fheattip" class="mono" hidden></div></div><div id="fheatlegend" class="mono legendrow"></div></div>
+     <div class="card"><h3>Insights</h3><ol id="finsights" class="insights"></ol></div>
+     <div class="card" style="grid-column:1/-1"><div class="row"><h3 style="margin:0" id="fpairtitle">Pair</h3><span id="fpairsub" class="hint"></span></div>
+      <div class="row" style="margin:8px 0"><button id="fmap">Lay out by this pair</button><button id="fcolour">Colour the graph by A</button><button id="fcontra" class="pri">Find contradictions</button><button id="fmark" disabled>Mark in graph</button><button id="fcopy" disabled>Copy contradictions (CSV)</button></div>
+      <div class="fpair"><div><div id="ch-fpair"></div><div class="tablewrap"><table id="fcross" hidden></table></div></div><div class="tablewrap"><table id="fpmi"></table></div></div>
+      <p id="fcmsg" class="mono"></p><div class="tablewrap"><table id="fcon"></table></div></div>
+     <div class="card" style="grid-column:1/-1;overflow:visible"><h3>Strongest relationships (click a row)</h3><div class="tablewrap"><table id="fpairs"></table></div></div>
+     <div class="card" style="grid-column:1/-1"><h3>Bundle · <span id="fbundlename" class="mono"></span></h3><p class="hint" style="margin:0 0 6px">The strongest pair and the fields most related to it, over a sample of rows; categories are ordered by frequency.</p><svg id="fpar"></svg></div>
+     <div class="card" style="grid-column:1/-1"><h3>Fields</h3><div class="tablewrap"><table id="ffields"></table></div></div>
+    </div>
+   </div>
   </div>
  </section>
  <section class="view" data-v="Datasets">
@@ -197,7 +232,8 @@ G = spindle(T, 3)</textarea></label>
     <label class="fld">Method<select id="lmethod" aria-describedby="ldesc"></select></label>
     <p id="ldesc" class="hint" style="margin:0"></p>
     <div id="lparams" class="form">
-     <label data-p="input">Input features<select id="linput"><option value="auto">auto (field conjugates if exact, else graph structure)</option><option value="conjugates">field conjugates: all Galois images of x, y</option><option value="coefficients">field coefficients in the ℚ-basis</option><option value="coords">coordinates x, y</option><option value="structure">graph structure: hop distances to landmarks</option><option value="sketch">graph structure: random sketch of adjacency</option></select></label>
+     <div class="row3" data-p="fx" style="grid-template-columns:1fr 1fr"><label>X field<select id="lfx"></select></label><label>Y field<select id="lfy"></select></label></div><label data-p="jitter">Jitter within categories<input id="ljit" type="number" min="0" max="1" step="0.05"></label>
+     <label data-p="input">Input features<select id="linput"><option value="auto">auto (field conjugates if exact, else graph structure)</option><option value="conjugates">field conjugates: all Galois images of x, y</option><option value="coefficients">field coefficients in the ℚ-basis</option><option value="coords">coordinates x, y</option><option value="structure">graph structure: hop distances to landmarks</option><option value="sketch">graph structure: random sketch of adjacency</option><option value="attributes">vertex attributes: imported fields</option></select></label>
      <label data-p="std">Feature scaling<select id="lstd"><option value="auto">auto (z-scores for coefficients and graph sketches)</option><option value="on">z-scores</option><option value="off">centre only</option></select></label>
      <div class="row3">
       <label data-p="perplexity">Perplexity<input id="lperp" type="number" min="2" max="200" step="1"></label>
@@ -243,6 +279,7 @@ G = spindle(T, 3)</textarea></label>
  <tr><td><kbd>/</kbd></td><td>find a vertex (Enter for the next match)</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoom in, zoom out, fit</td></tr>
  <tr><td>arrow keys</td><td>pan</td></tr><tr><td><kbd>f</kbd> · <kbd>Esc</kbd></td><td>centre the pinned vertex · unpin</td></tr>
  <tr><th colspan="2">Directions view</th></tr><tr><td><kbd>←</kbd> <kbd>→</kbd> · <kbd>Space</kbd></td><td>previous / next pair · play or pause</td></tr>
+ <tr><th colspan="2">Data fields view</th></tr><tr><td>Analyse · Automagic</td><td>relationships between the fields of imported records or of the vertices; contradictions; suggested layout and colour</td></tr>
  <tr><th colspan="2">Layouts view</th></tr><tr><td>Method, input, parameters · Compute</td><td>PCA, MDS, spectral, diffusion maps, Isomap, LLE, t-SNE, UMAP, stress, Galois conjugates…</td></tr><tr><td>Quality tiles, Shepard diagram</td><td>how faithfully a layout keeps graph distances</td></tr>
  <tr><th colspan="2">Charts and tables</th></tr><tr><td><kbd>Tab</kbd> to a chart, then <kbd>←</kbd> <kbd>→</kbd></td><td>read values one by one</td></tr><tr><td>Table button</td><td>the chart's data as a table, with CSV copy</td></tr><tr><td>Column headers</td><td>click to sort</td></tr>
  <tr><th colspan="2">Everywhere</th></tr><tr><td><kbd>?</kbd></td><td>this help</td></tr><tr><td>Drop a file on the page</td><td>import it (CSV, JSON, GraphML, GML, Pajek, Matrix Market, DIMACS)</td></tr></table>
@@ -1476,7 +1513,7 @@ function build(parsed,spec,progress){
  const t=T[spec.edgeTable];if(!t)throw Error('Choose a table');
  const filt=compileFilter(spec.filter,t.columns);
  const rowOk=r=>!filt||filt(r);
- let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null;
+ let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null,chained=false;const chainMeta=new Map();
  const vid=k=>{let i=ids.get(k);if(i===undefined){i=ids.size;ids.set(k,i);nodeRow.push(-1);}return i;};
  const seen=new Set();let self=0,dup=0,missing=0,filtered=0;const bad=[];
  const link=(a,b)=>{if(a===b){self++;return;}const k=a<b?a*67108864+b:b*67108864+a;if(seen.has(k)){dup++;return;}seen.add(k);edges.push(a<b?[a,b]:[b,a]);};
@@ -1486,9 +1523,28 @@ function build(parsed,spec,progress){
   log.push(`${ids.size} vertices from table “${N.path}”${idc<0?' (row number is the id)':''}`);
  };
  if(spec.mode==='edges'||spec.mode==='adjacency'){
-  if(spec.nodeTable>=0)nodes(spec.nodeTable);
+  if(spec.nodeTable>=0&&!(spec.mode==='edges'&&isChained(spec,T)))nodes(spec.nodeTable);
   const before=ids.size;
-  if(spec.mode==='edges'){
+  const colsOf=role=>t.columns.map((c,i)=>R[spec.edgeTable][c]===role?i:-1).filter(i=>i>=0),SC=colsOf('source'),TC=colsOf('target');
+  chained=spec.mode==='edges'&&(SC.length>1||TC.length>1||spec.idMode==='field-value'||spec.idMode==='role-field-value');
+  if(chained){
+   /* multi-field chains: every row becomes a path src₁ → src₂ → … → dst₁ → … through the non-empty values of the chosen
+      fields (multi-hop), or one edge from the first source value to the first target value (single-hop) */
+   if(!SC.length||!TC.length)throw Error('Mark at least one source field and one target field');
+   const idm=spec.idMode==='value'||spec.idMode==='role-field-value'?spec.idMode:'field-value',multi=spec.chain!=='single',maxL=Math.max(2,Math.min(32,+spec.maxChain||10));
+   const nid=(ro,f,v)=>idm==='value'?v:idm==='field-value'?f+'='+v:ro+':'+f+'='+v;let rowsUsed=0,lenSum=0;
+   if(spec.nodeTable>=0)warn.push('the vertex table is not used with multi-field chains (vertices are field values)');
+   t.rows.forEach((r,k)=>{
+    if(!rowOk(r)){filtered++;return;}
+    const pcs=[];for(const c of SC){const v=keyOf(r[c]);if(v!==null)pcs.push(['src',c,v]);}const ns=pcs.length;for(const c of TC){const v=keyOf(r[c]);if(v!==null)pcs.push(['dst',c,v]);}
+    if(!ns||pcs.length===ns){missing++;if(bad.length<5)bad.push(k+1);return;}
+    const chain=multi?pcs.slice(0,maxL):[pcs[0],pcs[ns]];if(chain.length<2){missing++;return;}
+    let prev=-1;for(const[ro,c,v]of chain){const f=t.columns[c],i=vid(nid(ro,f,v));let m=chainMeta.get(i);if(!m){m={field:f,role:ro,value:v,rows:0};chainMeta.set(i,m);}m.rows++;if(prev>=0)link(prev,i);prev=i;}
+    rowsUsed++;lenSum+=chain.length;
+    if(edges.length>LIMIT.edges*4)throw Error('More than '+LIMIT.edges*4+' edges before reduction: add a filter or lower the maximum chain length');
+   });
+   log.push(`${rowsUsed} rows → ${multi?'chains':'edges'} through ${SC.map(c=>t.columns[c]).join(', ')} → ${TC.map(c=>t.columns[c]).join(', ')}${multi?`, average length ${(lenSum/Math.max(1,rowsUsed)).toFixed(2)} (at most ${maxL})`:''}; vertex ids are ${idm==='value'?'the values':idm==='field-value'?'field=value':'role:field=value'}`);
+  }else if(spec.mode==='edges'){
    const sc=colOf(spec.edgeTable,'source'),tc=colOf(spec.edgeTable,'target');
    if(sc<0||tc<0)throw Error('Mark one field as source and one as target');
    if(spec.nodeTable<0){ // integer ids: keep numeric order so vertex i is id i
@@ -1557,7 +1613,7 @@ function build(parsed,spec,progress){
  if(red.map){order=red.keep;edges=edges.filter(([a,b])=>red.map[a]>=0&&red.map[b]>=0).map(([a,b])=>[red.map[a],red.map[b]]);n=order.length;}
  // vertex records
  say('vertices');
- const names=[...ids.keys()],NT=nodeTab>=0?T[nodeTab]:null,role=r=>colOf(nodeTab,r);
+ const names=[...ids.keys()],NT=nodeTab>=0&&!chained?T[nodeTab]:null,role=r=>colOf(nodeTab,r);
  const lc=role('label'),ic=role('id'),gc=role('group'),xc=spec.mode==='points'?-1:role('x'),yc=spec.mode==='points'?-1:role('y'),skip=new Set([role('x'),role('y'),role('neighbors'),role('source'),role('target')]);
  const attrCols=!NT?[]:spec.mode==='matrix'?(NT.matrix&&NT.matrix.labelColumn?[0]:[]):NT.columns.map((c,i)=>i).filter(i=>!skip.has(i)&&NT.profile[i].type!=='empty').slice(0,16);
  const adj=Engine.adjacency(n,edges),feat=exactPts?null:sketch(n,adj),sp=spiral(n);
@@ -1569,6 +1625,7 @@ function build(parsed,spec,progress){
   const k=nodeRow[o],r=NT&&k>=0?NT.rows[k]:null,v={label:names[o]};
   if(r){if(lc>=0&&r[lc]!==null)v.label=String(r[lc]);else if(ic>=0&&r[ic]!==null)v.label=String(r[ic]);if(gc>=0)v.group=r[gc]===null?'':String(r[gc]);
    if(attrCols.length){v.attrs={};for(const c of attrCols){const x=r[c];if(x!==null&&x!==undefined)v.attrs[NT.columns[c]]=Array.isArray(x)?'['+x.length+']':x;}}}
+  const cm=chainMeta.get(o);if(cm){v.label=cm.value;v.group=cm.field;v.attrs={side:cm.role==='src'?'source':'target',rows:cm.rows};}
   if(exactPts){const p=exactPts.g.vertices[o];v.x=p.x;v.y=p.y;v.exact=p.exact;v.fieldVec=p.fieldVec;if(!r||lc<0&&ic<0)v.label='p'+((nodeRow[o]??o)+1);}
   else{
    let x=NaN,y=NaN;
@@ -1593,10 +1650,30 @@ function build(parsed,spec,progress){
   for(const[a,b]of edges){if(!P[a]||!P[b]){other++;continue;}const dx=F.sub(P[a][0],P[b][0]),dy=F.sub(P[a][1],P[b][1]);F.eq(F.add(F.mul(dx,dx),F.mul(dy,dy)),one)?unit++:other++;}
   unitInfo={unit,other};log.push(`exact check over ℚ(${gens.map(g=>'√'+g).join(', ')}): ${unit} edges have length exactly 1, ${other} do not`);
  }
- const groups=gc>=0?new Set(vertices.map(v=>v.group)).size:0;
+ const sem=chained?[]:semantics(vertices);if(sem.length)log.push('network semantics derived: '+sem.join(', '));
+ const groups=gc>=0||chained?new Set(vertices.map(v=>v.group)).size:0;
  const info={mode:spec.mode,source:parsed.format,vertices:n,edges:edges.length,hasCoords:!!hasCoords,exact:!!(exactPts||(unitInfo&&!unitInfo.other)),groups,unitInfo};
  log.unshift(`${parsed.format} → ${n} vertices, ${edges.length} edges (${spec.mode})`);
- return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:attrCols.map(c=>NT.columns[c]),groupField:gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
+ return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:[...(chained?['side','rows']:attrCols.map(c=>NT.columns[c])),...sem],groupField:chained?'field':gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
+}
+const isChained=(spec,T)=>{const t=T[spec.edgeTable];if(!t)return false;const R=spec.roles[spec.edgeTable]||{},n=r=>t.columns.filter(c=>R[c]===r).length;return n('source')>1||n('target')>1||spec.idMode==='field-value'||spec.idMode==='role-field-value';};
+/* network semantics (from Dabaru): device role class, vendor and alarm level from the usual inventory and syslog fields */
+const SEMF={role:W(['role','devicerole','function','functionclass','tier','devicetype','nodetype']),vendor:W(['vendor','manufacturer','make','hwvendor','platformvendor','chassisvendor','platform']),
+ severity:W(['severity','alarmseverity','sev','syslogseverity','loglevel','level','priority']),status:W(['status','state','health','operstatus','adminstatus'])};
+function semantics(vertices){
+ const keys=new Set();for(const v of vertices.slice(0,2000))if(v.attrs)for(const k in v.attrs)keys.add(k);
+ const find=w=>[...keys].find(k=>SEMF[w].has(norm(k))),fr=find('role'),fv=find('vendor'),fs=find('severity'),ft=find('status'),out=[];
+ if(!fr&&!fv&&!fs&&!ft)return out;
+ const roleOf=s=>/core|^cr-|edge|border|gw|gateway|pe\b/.test(s)?'core':/dist|agg|leaf|spine/.test(s)?'distribution':/access|^acc|^sw-/.test(s)?'access':/cpe|customer|^ce-/.test(s)?'customer':/firewall|^fw/.test(s)?'security':/server|compute|hypervisor|host/.test(s)?'server':'other';
+ const vendorOf=s=>{for(const[k,re]of[['Cisco',/cisco/],['Juniper',/juniper|jnpr/],['MikroTik',/mikrotik/],['Arista',/arista/],['Huawei',/huawei/],['Nokia',/nokia|alcatel/],['Dell',/dell/],['HPE',/\bhp|hewlett|aruba/],['Fortinet',/forti/],['Palo Alto',/palo/],['Ericsson',/ericsson/]])if(re.test(s))return k;return'other';};
+ let nr=0,nv=0,na=0;
+ for(const v of vertices){const a=v.attrs;if(!a)continue;
+  if(fr&&a[fr]!=null&&a[fr]!==''){a['net.role']=roleOf(String(a[fr]).toLowerCase());nr++;}
+  if(fv&&a[fv]!=null&&a[fv]!==''){a['net.vendor']=vendorOf(String(a[fv]).toLowerCase());nv++;}
+  let lvl=-1;if(fs&&a[fs]!=null&&a[fs]!==''){const x=Number(a[fs]);if(Number.isFinite(x))lvl=x<=2?2:x<=4?1:0;else{const t=String(a[fs]).toLowerCase();lvl=/crit|emerg|alert|major|fatal/.test(t)?2:/warn|minor|err/.test(t)?1:0;}}
+  if(ft&&a[ft]!=null&&a[ft]!==''){const t=String(a[ft]).toLowerCase();lvl=Math.max(lvl,/crit|down|fail|dead|unreach/.test(t)?2:/warn|degrad|flap/.test(t)?1:0);}
+  if(lvl>=0){a['net.alarm']=['ok','warning','critical'][lvl];na++;}}
+ if(nr)out.push('net.role');if(nv)out.push('net.vendor');if(na)out.push('net.alarm');return out;
 }
 /* a compact, transferable description of a parse for the UI */
 function summary(p){
@@ -1604,7 +1681,7 @@ function summary(p){
   tables:p.tables.map(t=>({index:t.index,path:t.path,rows:t.rows.length,columns:t.columns,profile:t.profile,matrix:!!t.matrix,
    preview:t.rows.slice(0,12).map(r=>r.map(v=>v===null||v===undefined?'':Array.isArray(v)?'['+v.slice(0,6).join(', ')+(v.length>6?', …':'')+']':String(v).slice(0,60)))}))};
 }
-return{parse,build,summary,sketch,fromEdges,inferField,compileFilter,reduce,unitEdges,estimateUnit,LIMIT,cell};
+return{parse,build,summary,sketch,isChained,semantics,fromEdges,inferField,compileFilter,reduce,unitEdges,estimateUnit,LIMIT,cell};
 })();
 
 /* Example files in many formats, generated from the built-in datasets, for the Import view. */
@@ -1620,6 +1697,18 @@ const list=[
   for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)rows.push([node('core',i),node('core',j),400,'fiber',(1+r()*3).toFixed(2)].join(','));
   for(let i=0;i<10;i++){rows.push([node('aggr',i),node('core',i%4),100,'fiber',(1+r()*4).toFixed(2)].join(','));rows.push([node('aggr',i),node('core',(i+1)%4),100,'fiber',(1+r()*4).toFixed(2)].join(','));}
   for(let i=0;i<30;i++){rows.push([node('edge',i),node('aggr',i%10),10,i%7?'fiber':'microwave',(2+r()*9).toFixed(2)].join(','));if(i%3===0)rows.push([node('edge',i),node('aggr',(i+3)%10),10,'copper',(2+r()*9).toFixed(2)].join(','));}
+  return rows.join('\n');}},
+ {name:'Network inventory links (CSV: several source fields → chains, roles, vendors, syslog severity)',file:'inventory-links.csv',make:()=>{
+  // a small three-tier network: each row is one link seen from the local device, with the local interface,
+  // device role, vendor, site, syslog severity and status: build chains host → interface → neighbour, or study the fields
+  let s=11;const r=()=>(s=(s*48271)%2147483647)/2147483647,pick=a=>a[Math.floor(r()*a.length)];
+  const sites=['osl','trd','bgo','svg'],region={osl:'east',trd:'mid',bgo:'west',svg:'west'},rows=['local_host,local_if,remote_host,medium,bandwidth_gbps,latency_ms,site,region,role,vendor,severity,status'];
+  const dev=[];sites.forEach((st,k)=>{dev.push({h:st+'-cr1',st,role:'core',v:'Cisco IOS-XR'});for(let i=1;i<=3;i++)dev.push({h:`${st}-ds${i}`,st,role:'distribution',v:pick(['Juniper MX','Arista'])});for(let i=1;i<=6;i++)dev.push({h:`${st}-ac${i}`,st,role:'access',v:pick(['Arista','MikroTik','Cisco IOS'])});});
+  const up=d=>dev.filter(x=>x.st===d.st&&x.role===(d.role==='access'?'distribution':'core'));
+  const line=(d,ifc,u,med,bw)=>rows.push([d.h,ifc,u.h,med,bw,(med==='fiber'?.3+r()*2:2+r()*8).toFixed(2),d.st,region[d.st],d.role,d.v,pick([6,6,6,5,5,4,3,2]),pick(['up','up','up','up','up','degraded','down'])].join(','));
+  for(const d of dev){if(d.role==='core'){for(const o of dev)if(o.role==='core'&&o.h>d.h)line(d,'Hu0/0/0/'+Math.floor(r()*8),o,'fiber',400);continue;}
+   for(const u of up(d)){const cu=d.role==='access'&&r()<.25;line(d,(d.role==='access'?'Gi0/':'Te0/0/')+Math.floor(r()*24),u,cu?'copper':'fiber',cu?1:d.role==='access'?10:100);}}
+  rows.push(['trd-ac4','Gi0/9','trd-ds2','copper',100,'7.10','trd','mid','access','MikroTik',3,'up'].join(','));
   return rows.join('\n');}},
  {name:'Petersen edge list (SNAP style, whitespace, # comments)',file:'petersen.txt',make:()=>{const g=abstract('Petersen');return'# Undirected graph: Petersen\n# Nodes: 10 Edges: 15\n# FromNodeId\tToNodeId\n'+g.edges.map(([a,b])=>a+'\t'+b).join('\n');}},
  {name:'Golomb graph (D3 / NetworkX node-link JSON)',file:'golomb.json',make:()=>{const g=exact('Golomb graph');return JSON.stringify({directed:false,multigraph:false,graph:{name:'Golomb'},nodes:g.vertices.map((v,i)=>({id:'g'+i,x:+v.x.toFixed(9),y:+v.y.toFixed(9),group:i<7?'hexagon':'triangle'})),links:g.edges.map(([a,b])=>({source:'g'+a,target:'g'+b,value:1}))},null,1);}},
@@ -1777,6 +1866,19 @@ function features(vertices,adj,src,gens){
   return{X,src,name:`${dim} Galois conjugate drawings stacked (${2*dim} dimensions)`,scale:false,names:[...Array(dim).keys()].flatMap(m=>['x '+conj(m),'y '+conj(m)])};
  }
  if(src==='coords')return{X:vertices.map(v=>Float64Array.of(v.x,v.y)),src,name:'vertex coordinates (2 dimensions)',scale:false,names:['x','y']};
+ if(src==='attributes'){
+  /* imported vertex fields: numbers z-scored (missing → mean), categories one-hot over their 6 most common values,
+     identifiers and near-constant fields left out */
+  const keys=new Set();for(const v of vertices)if(v.attrs)for(const k in v.attrs)keys.add(k);if(vertices.some(v=>v.group!==undefined&&v.group!==''))keys.add('\u0000group');
+  const get=k=>k==='\u0000group'?v=>v.group:v=>v.attrs?v.attrs[k]:undefined,cols=[],names=[];
+  for(const k of keys){const g=get(k),vals=vertices.map(g),filled=vals.filter(x=>x!==undefined&&x!==null&&x!=='');if(filled.length<n*.2)continue;
+   const nums=filled.map(Number).filter(Number.isFinite);const label=k==='\u0000group'?'group':k;
+   if(nums.length>=filled.length*.9){const m=nums.reduce((a,b)=>a+b,0)/nums.length,sd=Math.sqrt(nums.reduce((a,b)=>a+(b-m)**2,0)/nums.length)||1;if(sd<1e-12)continue;cols.push(vals.map(x=>{const y=Number(x);return x===undefined||x===null||x===''||!Number.isFinite(y)?0:(y-m)/sd;}));names.push(label);}
+   else{const f=new Map();for(const x of filled){const s=String(x);f.set(s,(f.get(s)||0)+1);}if(f.size<2||f.size>=filled.length*.9)continue;
+    for(const[c]of[...f.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)){cols.push(vals.map(x=>String(x)===c?1:0));names.push(label+'='+c);}}}
+  if(cols.length<2)throw Error('Vertex attributes give fewer than two usable features; choose another input');
+  return{X:Array.from({length:n},(_,i)=>Float64Array.from(cols,c=>c[i])),src,name:`vertex attributes (${cols.length} features: numbers z-scored, categories one-hot)`,scale:false,names};
+ }
  if(src==='sketch')return{X:Ingest.sketch(n,adj),src,name:'random sketch of adjacency rows (32 dimensions)',scale:true,names:Array.from({length:32},(_,i)=>'s'+(i+1))};
  const{rows,marks}=landmarkRows(n,adj,Math.min(n,32)),X=Array.from({length:n},(_,i)=>Float64Array.from(rows,r=>r[i]));
  return{X,src:'structure',name:`graph structure: hop distances to ${rows.length} farthest-point landmarks`,scale:false,names:marks.map(m=>'hops to '+(vertices[m].label||'v'+m))};
@@ -2189,6 +2291,221 @@ function align(P,R){
  const best=Math.max(v1,v2);return{pos:normalize(out),disparity:pp>0&&rr>0?Math.max(0,1-best*best/(pp*rr)):null,reflected:refl};
 }
 return{run,quality,align,landmarkRows,eigs,normalize,METHODS,lanczos,pca,features,adjacency,fitAB,knnFeatures,knnGraph,landmarkMDS,spectral};
+})();
+
+/* Field relationships for tabular data (from Dabaru's VIX engine, made exact and bias-aware).
+   Profiles every field, encodes it (quantile bins for numbers and times, top categories otherwise), and scores every pair
+   by normalised mutual information corrected for chance (shuffled baseline), weighted by coverage. Adds uncertainty
+   coefficients (does A determine B?), Spearman ρ for numeric pairs, split-half stability, PMI value pairs,
+   rule violations ("contradictions"), a greedy field bundle, plain-language insights and mapping suggestions.
+   Input: {columns:[name], rows:[[value]]}, values number | string | boolean | null. */
+const FieldML=(()=>{
+const DATE=/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+const LN2=Math.LN2,empty=v=>v===null||v===undefined||v===''||(typeof v==='number'&&!Number.isFinite(v));
+const asNum=v=>{if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;if(typeof v!=='string')return NaN;const s=v.trim();if(!s)return NaN;if(/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s))return Number(s);if(/^[+-]?\d+,\d+$/.test(s))return Number(s.replace(',','.'));return NaN;};
+const asTime=v=>typeof v==='string'&&DATE.test(v.trim())?Date.parse(v.trim().replace(' ','T')):NaN;
+const hash=i=>{let h=Math.imul(i^0x9e3779b9,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return(h^h>>>16)>>>0;};
+function sample(n,max){if(n<=max)return Int32Array.from({length:n},(_,i)=>i);const out=new Int32Array(max),step=n/max;for(let i=0;i<max;i++)out[i]=Math.floor(i*step);return out;}
+
+/* ── profile and encoder of one field ── */
+function encodeField(name,vals){
+ const R=vals.length;let filled=0,nums=0,times=0;const freq=new Map();
+ for(const v of vals){if(empty(v))continue;filled++;if(Number.isFinite(asNum(v)))nums++;else if(Number.isFinite(asTime(v)))times++;
+  if(freq.size<200000){const k=typeof v==='string'?v.trim():String(v);freq.set(k,(freq.get(k)||0)+1);}}
+ const distinct=freq.size,cov=filled/Math.max(1,R);
+ let type=!filled?'empty':nums>=filled*.9?'numeric':times+nums>=filled*.9&&times>0?'time':'categorical';
+ if(type==='categorical'&&distinct>=filled*.9&&distinct>30)type='id';
+ if(type==='numeric'&&distinct>=filled*.98&&distinct>1000&&[...freq.keys()].slice(0,200).every(k=>/^\d+$/.test(k)))type='id';
+ const codes=new Uint16Array(R);let labels=['missing'],K=1,stats=null;
+ if(type==='numeric'||type==='time'){
+  const f=type==='time'?v=>{const t=asTime(v);return Number.isFinite(t)?t:asNum(v);}:asNum;
+  const xs=[];for(const v of vals){if(empty(v))continue;const x=f(v);if(Number.isFinite(x))xs.push(x);}
+  xs.sort((a,b)=>a-b);const n=xs.length;
+  let mean=0;for(const x of xs)mean+=x/n;let m2=0;for(const x of xs)m2+=(x-mean)**2;
+  stats={min:xs[0],max:xs[n-1],mean,std:Math.sqrt(m2/Math.max(1,n-1)),q1:xs[Math.floor(.25*(n-1))],median:xs[Math.floor(.5*(n-1))],q3:xs[Math.floor(.75*(n-1))]};
+  const B=Math.min(16,distinct),edges=[];for(let b=1;b<B;b++){const e=xs[Math.min(n-1,Math.floor(b/B*n))];if(!edges.length||e>edges[edges.length-1])edges.push(e);}
+  const fmt=x=>type==='time'?new Date(x).toISOString().slice(0,16).replace('T',' '):Math.abs(x)>=1e4||Math.abs(x)<1e-3&&x!==0?x.toExponential(2):+x.toPrecision(4)+'';
+  labels=['missing'];for(let b=0;b<=edges.length;b++)labels.push(b===0?'< '+fmt(edges[0]??stats.max):b===edges.length?'≥ '+fmt(edges[b-1]):fmt(edges[b-1])+' … '+fmt(edges[b]));
+  if(!edges.length)labels=['missing',fmt(stats.min)];
+  K=labels.length;
+  for(let r=0;r<R;r++){const v=vals[r];if(empty(v))continue;const x=f(v);if(!Number.isFinite(x))continue;let lo=0,hi=edges.length;while(lo<hi){const mid=(lo+hi)>>1;if(x<edges[mid])hi=mid;else lo=mid+1;}codes[r]=1+lo;}
+  return{name,type,filled,coverage:cov,distinct,stats,codes,K,labels,num:f,top:[]};
+ }
+ const top=[...freq.entries()].sort((a,b)=>b[1]-a[1]),keep=top.slice(0,1022),map=new Map();keep.forEach(([k],i)=>map.set(k,i+1));
+ labels=['missing',...keep.map(([k])=>k)];const other=keep.length<top.length;if(other)labels.push('(other)');K=labels.length;
+ for(let r=0;r<R;r++){const v=vals[r];if(empty(v))continue;const k=typeof v==='string'?v.trim():String(v);codes[r]=map.get(k)||(other?K-1:0);}
+ return{name,type,filled,coverage:cov,distinct,stats:null,codes,K,labels,top:top.slice(0,6).map(([k,c])=>({v:k,c}))};
+}
+function entropy(counts,R){let H=0;for(const c of counts)if(c){const p=c/R;H-=p*Math.log2(p);}return H;}
+function roleHint(f){
+ if(f.type==='empty')return'empty';if(f.type==='id')return'identifier (label or vertex id)';if(f.type==='time')return'time (dimension)';
+ if(f.distinct<=2)return'binary flag (colour, filter)';
+ if(f.type==='numeric')return f.distinct<8?'level or enum (colour)':'measure (dimension, size)';
+ return f.distinct<=12?'category (colour)':f.distinct<=64?'category (group)':'high-cardinality text';
+}
+/* mutual information of two code columns over the given rows (B read through rowsB: a permutation gives the null) */
+function mutual(A,B,rows,buf,rowsB=rows){
+ // joint counts in a reused dense buffer; only the touched cells are visited and cleared
+ const KA=A.K,KB=B.K,R=rows.length,J=buf.J.length>=KA*KB?buf.J:(buf.J=new Int32Array(KA*KB)),T=buf.T.length>=R?buf.T:(buf.T=new Int32Array(R));
+ const ca=new Int32Array(KA),cb=new Int32Array(KB),a=A.codes,b=B.codes;let nt=0;
+ for(let t=0;t<R;t++){const x=a[rows[t]],y=b[rowsB[t]],k=x*KB+y;if(!J[k])T[nt++]=k;J[k]++;ca[x]++;cb[y]++;}
+ let mi=0;const nz=nt;for(let q=0;q<nt;q++){const k=T[q],c=J[k],x=(k/KB)|0,y=k-x*KB;mi+=c/R*Math.log2(c*R/(ca[x]*cb[y]));J[k]=0;}
+ return{mi,Ha:entropy(ca,R),Hb:entropy(cb,R)};
+}
+/* chance-corrected: subtract the mean mutual information of B shuffled against A (two fixed permutations). Sparse,
+   high-cardinality pairs have large raw MI even when independent; this removes it (a cheap adjusted MI) */
+function adjusted(A,B,rows,buf,perms){
+ const r=mutual(A,B,rows,buf);let base=0;for(const P of perms)base+=mutual(A,B,rows,buf,P).mi;base/=perms.length;
+ return{mi:Math.max(0,r.mi-base),raw:r.mi,base,Ha:r.Ha,Hb:r.Hb};
+}
+function shuffled(rows,seed){const P=Int32Array.from(rows);let s=seed>>>0||1;for(let i=P.length-1;i>0;i--){s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9>>>0;const j=s%(i+1);const t=P[i];P[i]=P[j];P[j]=t;}return P;}
+function spearman(A,B,rows){
+ const xs=[],ys=[];for(const r of rows){const x=A.codes[r],y=B.codes[r];if(!x||!y)continue;xs.push(A.raw[r]);ys.push(B.raw[r]);}
+ const n=xs.length;if(n<8)return null;
+ const rank=v=>{const o=[...v.keys()].sort((p,q)=>v[p]-v[q]),rk=new Float64Array(n);for(let i=0;i<n;){let j=i;while(j+1<n&&v[o[j+1]]===v[o[i]])j++;for(let t=i;t<=j;t++)rk[o[t]]=(i+j)/2;i=j+1;}return rk;};
+ const ra=rank(xs),rb=rank(ys),m=(n-1)/2;let s=0,p=0,q=0;for(let i=0;i<n;i++){const a=ra[i]-m,b=rb[i]-m;s+=a*b;p+=a*a;q+=b*b;}return p&&q?s/Math.sqrt(p*q):null;
+}
+
+/* ── full analysis ── */
+function analyze(table,opt={},progress){
+ const t0=Date.now(),R0=table.rows.length,rowsAll=sample(R0,opt.maxRows||20000),R=rowsAll.length,cols=table.columns;
+ const tick=m=>progress&&progress(m);
+ tick('profiling '+cols.length+' fields');
+ const F=cols.map((name,c)=>{const vals=new Array(R);for(let i=0;i<R;i++){const v=table.rows[rowsAll[i]][c];vals[i]=Array.isArray(v)?(v.length?v.join(','):null):v;}const f=encodeField(name,vals);f.col=c;
+  if(f.num){f.raw=new Float64Array(R);for(let i=0;i<R;i++){const x=empty(vals[i])?NaN:f.num(vals[i]);f.raw[i]=x;}}
+  const cnt=new Int32Array(f.K);for(const x of f.codes)cnt[x]++;f.H=entropy(cnt,R);f.hint=roleHint(f);return f;});
+ const idx=Int32Array.from({length:R},(_,i)=>i);
+ let use=F.filter(f=>f.type!=='empty'&&f.H>1e-9&&(opt.includeIds||f.type!=='id'));
+ if(opt.fields&&opt.fields.length){const want=new Set(opt.fields);use=F.filter(f=>want.has(f.name)&&f.type!=='empty');}
+ const cap=opt.maxFields||48;if(use.length>cap)use=use.sort((a,b)=>b.coverage*b.H-a.coverage*a.H).slice(0,cap).sort((a,b)=>a.col-b.col);
+ const N=use.length,M=new Float32Array(N*N),ST=new Float32Array(N*N),UA=new Float32Array(N*N),pairs=[],buf={J:new Int32Array(1),T:new Int32Array(1)};
+ const half=[[],[]];for(let i=0;i<R;i++)half[hash(i)&1].push(i);const H0=Int32Array.from(half[0]),H1=Int32Array.from(half[1]);
+ const PA=[shuffled(idx,11),shuffled(idx,23)],P0=[shuffled(H0,31)],P1=[shuffled(H1,47)];
+ // adjusted for chance in the AMI form (MI − E)/(max − E): 0 for independence, 1 for a perfect relationship
+ const adj=(mi,base,max)=>max-base>1e-12?Math.max(0,Math.min(1,mi/(max-base))):0,nmi=r=>r.Ha>0&&r.Hb>0?adj(r.mi,r.base,Math.sqrt(r.Ha*r.Hb)):0;
+ let done=0;const total=N*(N-1)/2;
+ for(let i=0;i<N;i++){M[i*N+i]=1;ST[i*N+i]=1;
+  for(let j=i+1;j<N;j++){
+   const A=use[i],B=use[j],r=adjusted(A,B,idx,buf,PA),cov=Math.sqrt(Math.max(1e-4,A.coverage)*Math.max(1e-4,B.coverage)),s=nmi(r)*cov;
+   const h0=nmi(adjusted(A,B,H0,buf,P0))*cov,h1=nmi(adjusted(A,B,H1,buf,P1))*cov,stab=Math.max(0,1-Math.abs(h0-h1)/Math.max(h0,h1,.05));
+   const uab=r.Hb>0?adj(r.mi,r.base,r.Hb):0,uba=r.Ha>0?adj(r.mi,r.base,r.Ha):0;
+   M[i*N+j]=M[j*N+i]=s;ST[i*N+j]=ST[j*N+i]=stab;UA[i*N+j]=uab;UA[j*N+i]=uba;
+   let both=0;for(let k=0;k<R;k++)if(A.codes[k]&&B.codes[k])both++;
+   const numA=A.type==='numeric'||A.type==='time',numB=B.type==='numeric'||B.type==='time',kind=numA&&numB?'num↔num':!numA&&!numB?'cat↔cat':'cat↔num';
+   pairs.push({a:A.name,b:B.name,i,j,score:s,nmi:nmi(r),mi:r.mi,coverage:both/R,stability:stab,aToB:uab,bToA:uba,kind,rho:kind==='num↔num'?spearman(A,B,idx):null});
+   if(++done%64===0)tick(`relationships ${done} of ${total}`);
+  }}
+ pairs.sort((p,q)=>q.score-p.score);
+ const influence=use.map((f,i)=>{let s=0;for(let j=0;j<N;j++)if(j!==i)s+=M[i*N+j];return{field:f.name,score:s};});
+ // seriation: order fields by the Fiedler vector of the similarity graph so related fields sit together
+ let order=use.map((_,i)=>i);
+ if(N>2&&typeof Embed!=='undefined'){try{const deg=new Float64Array(N);for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(i!==j)deg[i]+=M[i*N+j]+1e-6;
+  const s=Float64Array.from(deg,d=>1/Math.sqrt(d)),mul=v=>{const o=new Float64Array(N);for(let i=0;i<N;i++){let a=0;for(let j=0;j<N;j++)if(i!==j)a+=(M[i*N+j]+1e-6)*s[j]*v[j];o[i]=s[i]*a;}return o;};
+  const q0=Float64Array.from(deg,d=>Math.sqrt(d)),nq=Math.hypot(...q0);for(let i=0;i<N;i++)q0[i]/=nq;
+  const e=Embed.eigs(N,mul,1,{which:'LA',deflate:[q0]});if(e.vectors[0]){const f=Float64Array.from(e.vectors[0],(x,i)=>x*s[i]);order.sort((a,b)=>f[a]-f[b]);}}catch{}}
+ const profiles=F.map(f=>({name:f.name,type:f.type,coverage:f.coverage,distinct:f.distinct,entropy:f.H,hint:f.hint,stats:f.stats,top:f.top,used:use.includes(f)}));
+ const res={rows:R0,rowsUsed:R,fields:use.map(f=>f.name),matrix:M,stability:ST,uncertainty:UA,order,pairs:pairs.slice(0,400),influence,profiles,seconds:(Date.now()-t0)/1000};
+ res.insights=insights(res);res.suggest=suggest(res,use);
+ return{res,enc:{F,use,idx}};
+}
+function sentence(p){
+ const pct=x=>Math.round(x*100)+'%';
+ if(p.aToB>=.98&&p.bToA>=.98)return`${p.a} and ${p.b} are one-to-one: each value of one fixes the other`;
+ if(p.aToB>=.95)return`${p.a} determines ${p.b} (uncertainty coefficient ${p.aToB.toFixed(2)})`;
+ if(p.bToA>=.95)return`${p.b} determines ${p.a} (uncertainty coefficient ${p.bToA.toFixed(2)})`;
+ if(p.kind==='num↔num'&&p.rho!==null&&Math.abs(p.rho)>=.5)return`${p.a} and ${p.b} ${p.rho>0?'rise together':'move in opposite directions'} (Spearman ρ ${p.rho.toFixed(2)})`;
+ return`${p.a} and ${p.b} are associated (NMI ${p.nmi.toFixed(2)}, ${p.kind}, both present in ${pct(p.coverage)} of rows)`;
+}
+function insights(res,max=12){
+ const out=[],used=new Map();
+ for(const p of res.pairs){if(out.length>=max)break;if(p.score<.05)break;const u=(used.get(p.a)||0)+(used.get(p.b)||0);if(u>=3)continue;
+  out.push({a:p.a,b:p.b,score:p.score,stability:p.stability,text:sentence(p),caveat:p.stability<.7?'unstable between halves of the data: treat with care':p.coverage<.3?'few rows have both fields':''});
+  used.set(p.a,(used.get(p.a)||0)+1);used.set(p.b,(used.get(p.b)||0)+1);}
+ return out;
+}
+function suggest(res,use){
+ const inf=new Map(res.influence.map(x=>[x.field,x.score])),byName=new Map(use.map(f=>[f.name,f]));
+ const numeric=f=>(f.type==='numeric'||f.type==='time')&&f.distinct>4;
+ const xy=res.pairs.find(p=>numeric(byName.get(p.a))&&numeric(byName.get(p.b)));
+ const nums=use.filter(numeric).sort((a,b)=>(inf.get(b.name)||0)-(inf.get(a.name)||0));
+ const coord=/^(x|y|lat|lon|lng|latitude|longitude)$/i,x=xy?xy.a:nums[0]&&nums[0].name,y=xy?xy.b:nums[1]&&nums[1].name;
+ const colour=use.filter(f=>f.distinct>=2&&f.distinct<=12&&f.type!=='id'&&!coord.test(f.name)).sort((a,b)=>(inf.get(b.name)||0)-(inf.get(a.name)||0))[0];
+ const size=nums.find(f=>f.name!==x&&f.name!==y&&!coord.test(f.name));
+ return{x:x||null,y:y||null,colour:colour?colour.name:null,size:size?size.name:null};
+}
+/* greedy bundle: the strongest pair, then the field adding most relationship mass to the set (Dabaru), averaged */
+function bundle(res,max=6){
+ const N=res.fields.length,M=res.matrix;if(N<2)return res.fields.slice();
+ const p=res.pairs[0];const S=[p.i,p.j];
+ while(S.length<max){let best=-1,gain=.08;for(let i=0;i<N;i++){if(S.includes(i))continue;let s=0;for(const j of S)s+=M[i*N+j];s/=S.length;if(s>gain){gain=s;best=i;}}if(best<0)break;S.push(best);}
+ return S.map(i=>res.fields[i]);
+}
+
+/* ── one pair in detail: chart data, PMI value pairs, violations ── */
+function pairDetail(state,a,b,opt={}){
+ const{F,idx}=state,A=F.find(f=>f.name===a),B=F.find(f=>f.name===b);if(!A||!B)throw Error('Unknown field');
+ const numA=!!A.raw,numB=!!B.raw,R=idx.length,out={a,b,kind:numA&&numB?'num↔num':!numA&&!numB?'cat↔cat':'cat↔num'};
+ // chart data
+ if(numA&&numB){const pts=[];const step=Math.max(1,Math.floor(R/1500));for(let r=0;r<R;r+=step){const x=A.raw[r],y=B.raw[r];if(Number.isFinite(x)&&Number.isFinite(y))pts.push({x,y});}out.points=pts;}
+ else if(numA!==numB){const C=numA?B:A,X=numA?A:B,by=new Map();for(let r=0;r<R;r++){const c=C.codes[r],x=X.raw[r];if(!c||!Number.isFinite(x))continue;let l=by.get(c);if(!l)by.set(c,l=[]);l.push(x);}
+  out.cat=C.name;out.num=X.name;out.groups=[...by.entries()].sort((p,q)=>q[1].length-p[1].length).slice(0,14).map(([c,l])=>{l.sort((p,q)=>p-q);const q=f=>l[Math.min(l.length-1,Math.floor(f*(l.length-1)))];return{label:C.labels[c],n:l.length,q1:q(.25),median:q(.5),q3:q(.75)};});}
+ else{const ta=topCodes(A,R,10),tb=topCodes(B,R,10),cell=new Map();for(let r=0;r<R;r++){const x=A.codes[r],y=B.codes[r];if(!x||!y)continue;const k=x*65536+y;cell.set(k,(cell.get(k)||0)+1);}
+  out.rows=ta.map(c=>A.labels[c]);out.cols=tb.map(c=>B.labels[c]);out.counts=ta.map(x=>tb.map(y=>cell.get(x*65536+y)||0));}
+ // PMI of value pairs (bins for numbers)
+ const ca=new Int32Array(A.K),cb=new Int32Array(B.K),joint=new Map();let n=0;
+ for(let r=0;r<R;r++){const x=A.codes[r],y=B.codes[r];if(!x||!y)continue;ca[x]++;cb[y]++;n++;const k=x*65536+y;joint.set(k,(joint.get(k)||0)+1);}
+ const minC=Math.max(3,Math.ceil(n*.002)),list=[];
+ for(const[k,c]of joint){if(c<minC)continue;const x=Math.floor(k/65536),y=k%65536,e=ca[x]*cb[y]/n;list.push({va:A.labels[x],vb:B.labels[y],count:c,expected:e,pmi:Math.log2(c/e)});}
+ list.sort((p,q)=>q.pmi-p.pmi);out.over=list.slice(0,10);
+ // most strongly avoided combinations: frequent on both sides, rare together
+ const avoid=[];const ta=topCodes(A,R,12),tb=topCodes(B,R,12);for(const x of ta)for(const y of tb){const e=ca[x]*cb[y]/Math.max(1,n);if(e<5)continue;const c=joint.get(x*65536+y)||0;avoid.push({va:A.labels[x],vb:B.labels[y],count:c,expected:e,pmi:Math.log2((c+.5)/e)});}
+ avoid.sort((p,q)=>p.pmi-q.pmi);out.under=avoid.filter(x=>x.pmi<-1).slice(0,8);
+ out.n=n;return out;
+}
+function topCodes(f,R,k){const c=new Int32Array(f.K);for(let r=0;r<R;r++)c[f.codes[r]]++;return[...c.keys()].filter(x=>x&&c[x]).sort((p,q)=>c[q]-c[p]).slice(0,k);}
+/* rows that break the dominant pattern between two fields (Dabaru v18 contradictions, on the full table):
+   cat↔cat: value of B differs from the mode of B given A; cat→num: robust z (median, MAD per category) > 4;
+   num→cat: B differs from the mode within the quintile of A; num↔num: residual of a robust line > 5 MAD */
+function contradictions(table,a,b,limit=5000){
+ const ca=table.columns.indexOf(a),cb=table.columns.indexOf(b);if(ca<0||cb<0)throw Error('Unknown field');
+ const rows=table.rows,n=Math.min(rows.length,400000),val=(r,c)=>{const v=rows[r][c];return empty(v)?null:v;};
+ const numeric=c=>{let s=0,k=0;for(let r=0;r<n&&s<2000;r+=Math.max(1,Math.floor(n/2000))){const v=val(r,c);if(v===null)continue;s++;if(Number.isFinite(asNum(v)))k++;}return s>0&&k/s>=.8;};
+ const an=numeric(ca),bn=numeric(cb),out=[];let reason='';
+ const push=(r,x,y,exp,z)=>{if(out.length<limit)out.push({row:r,a:x,b:y,expected:exp,z});};let total=0;
+ const median=l=>{l.sort((p,q)=>p-q);const m=l.length>>1;return l.length&1?l[m]:(l[m-1]+l[m])/2;};
+ const scaleOf=(l,md)=>{const d=l.map(v=>Math.abs(v-md));const mad=median(d.slice())*1.4826;if(mad>0)return mad;const mean=d.reduce((s,x)=>s+x,0)/d.length*1.2533;return mean>0?mean:Math.abs(md)*1e-9+1e-12;};
+ if(!an&&!bn){
+  const m=new Map();for(let r=0;r<n;r++){const x=val(r,ca),y=val(r,cb);if(x===null||y===null)continue;const kx=String(x);let mm=m.get(kx);if(!mm)m.set(kx,mm=new Map());const ky=String(y);mm.set(ky,(mm.get(ky)||0)+1);}
+  const mode=new Map();for(const[k,mm]of m){let best=null,bc=-1,tot=0;for(const[v,c]of mm){tot+=c;if(c>bc){bc=c;best=v;}}if(bc/tot>=.6&&tot>=3)mode.set(k,best);}
+  for(let r=0;r<n;r++){const x=val(r,ca),y=val(r,cb);if(x===null||y===null)continue;const e=mode.get(String(x));if(e!==undefined&&String(y)!==e){total++;push(r,x,y,e,null);}}
+  reason=`${a} usually fixes ${b} (the most common ${b} covers at least 60% of each ${a} value); these rows disagree`;
+ }else if(!an&&bn||an&&!bn){
+  const[cc,nc,cn,nn]=an?[cb,ca,b,a]:[ca,cb,a,b];
+  const g=new Map();for(let r=0;r<n;r++){const x=val(r,cc),y=asNum(val(r,nc));if(x===null||!Number.isFinite(y))continue;const k=String(x);let l=g.get(k);if(!l)g.set(k,l=[]);if(l.length<5000)l.push(y);}
+  const st=new Map();for(const[k,l]of g){if(l.length<8)continue;const md=median(l.slice()),mad=scaleOf(l,md);st.set(k,{md,mad});}
+  for(let r=0;r<n;r++){const x=val(r,cc),y=asNum(val(r,nc));if(x===null||!Number.isFinite(y))continue;const s=st.get(String(x));if(!s)continue;const z=Math.abs(y-s.md)/s.mad;if(z>4){total++;push(r,an?y:x,an?x:y,`${nn} ≈ ${+s.md.toPrecision(4)} for ${cn} = ${x}`,+z.toFixed(1));}}
+  reason=`${nn} is far from its usual value for the row's ${cn} (robust z > 4: median and MAD per ${cn})`;
+ }else{
+  const xs=[],ys=[];const step=Math.max(1,Math.floor(n/20000));for(let r=0;r<n;r+=step){const x=asNum(val(r,ca)),y=asNum(val(r,cb));if(Number.isFinite(x)&&Number.isFinite(y)){xs.push(x);ys.push(y);}}
+  if(xs.length<20)return{reason:'too few rows with both numbers',total:0,rows:[]};
+  // Theil–Sen slope on a subsample: robust to the outliers being looked for
+  const m=Math.min(xs.length,400),sl=[];for(let i=0;i<m;i++)for(let j=i+1;j<m;j++){const dx=xs[j]-xs[i];if(dx)sl.push((ys[j]-ys[i])/dx);}
+  const slope=sl.length?median(sl):0,icpt=median(ys.map((y,i)=>y-slope*xs[i])),res=ys.map((y,i)=>y-icpt-slope*xs[i]),mad=scaleOf(res,0);
+  for(let r=0;r<n;r++){const x=asNum(val(r,ca)),y=asNum(val(r,cb));if(!Number.isFinite(x)||!Number.isFinite(y))continue;const z=Math.abs(y-icpt-slope*x)/mad;if(z>5){total++;push(r,x,y,`${b} ≈ ${+(icpt+slope*x).toPrecision(4)}`,+z.toFixed(1));}}
+  reason=`${b} is far from the robust line ${b} ≈ ${+icpt.toPrecision(4)} + ${+slope.toPrecision(4)}·${a} (residual > 5 MAD)`;
+ }
+ return{reason,total,rows:out,scanned:n};
+}
+/* rows for parallel coordinates of a bundle: numbers scaled to [0,1], categories by frequency rank */
+function parallel(state,fields,max=700){
+ const{F,idx}=state,use=fields.map(n=>F.find(f=>f.name===n)).filter(Boolean),R=idx.length,step=Math.max(1,Math.floor(R/max));
+ const axes=use.map(f=>{if(f.raw){const s=f.stats;return{name:f.name,kind:'num',lo:s.min,hi:s.max,labels:[f.type==='time'?new Date(s.min).toISOString().slice(0,10):+s.min.toPrecision(4)+'',f.type==='time'?new Date(s.max).toISOString().slice(0,10):+s.max.toPrecision(4)+'']};}
+  const tc=topCodes(f,R,16);return{name:f.name,kind:'cat',codes:tc,labels:tc.map(c=>f.labels[c])};});
+ const lines=[];
+ for(let r=0;r<R;r+=step){const pt=use.map((f,k)=>{const a=axes[k];if(a.kind==='num'){const x=f.raw[r];return Number.isFinite(x)?(a.hi>a.lo?(x-a.lo)/(a.hi-a.lo):.5):null;}const p=a.codes.indexOf(f.codes[r]);return p<0?null:a.codes.length>1?p/(a.codes.length-1):.5;});lines.push(pt);}
+ return{axes:axes.map(({codes,...a})=>a),lines};
+}
+return{analyze,pairDetail,contradictions,bundle,parallel,encodeField};
 })();
 
 const Dim=(()=>{
@@ -2960,6 +3277,22 @@ if(typeof document==='undefined')self.onmessage=({data})=>{
    if(r.gens){const F=FieldCore.create(r.gens),pts=r.graph.vertices.map(v=>v.exact?{x:F.parse(v.exact[0]),y:F.parse(v.exact[1])}:null);
     r.dirs=pts.every(Boolean)?edgeDirs(F,pts,r.graph.edges):[];}
    post('built',r);
+  }else if(data.cmd&&data.cmd.startsWith('fields.')){
+   /* persistent field-analysis worker: keeps the table and encoders between calls */
+   const reply=(type,v)=>self.postMessage({type,id:data.id,...v});
+   if(data.cmd==='fields.load'){
+    const src=data.source;let table;
+    if(src.text!==undefined){reply('progress',{m:'parsing'});const p=Ingest.parse(src.text,src.name,src.opt||{}),t=p.tables[src.table||0];if(!t)throw Error('No such table');table={columns:t.columns,rows:t.rows,path:t.path};}
+    else table={columns:src.columns,rows:src.rows,path:src.path||'vertices'};
+    const{res,enc}=FieldML.analyze(table,data.opt||{},m=>reply('progress',{m}));
+    self.FIELDS_STATE={table,enc};reply('fields',{res,path:table.path});
+   }else{
+    const st=self.FIELDS_STATE;if(!st)throw Error('Analyse the fields first');
+    if(data.cmd==='fields.pair')reply('pair',{detail:FieldML.pairDetail(st.enc,data.a,data.b)});
+    else if(data.cmd==='fields.contra')reply('contra',{out:FieldML.contradictions(st.table,data.a,data.b)});
+    else if(data.cmd==='fields.parallel')reply('parallel',{par:FieldML.parallel(st.enc,data.fields)});
+    else if(data.cmd==='fields.rows'){const c=st.table.columns,rows=data.rows.map(r=>st.table.rows[r]);reply('rows',{columns:c,rows});}
+   }
   }else if(data.cmd==='project'){
    const gens=data.gens||null,v=data.verts,e=data.edges;
    for(const key of data.keys){
@@ -3021,7 +3354,7 @@ if(typeof document==='undefined')self.onmessage=({data})=>{
    }
    post('done',{});
   }
- }catch(e){post('error',{m:e.message});}
+ }catch(e){self.postMessage({type:'error',id:data.id,m:e.message});}
 };
 </script>
 <script>const PROJ=(()=>{
@@ -3728,7 +4061,7 @@ function setGraph(g){
  const circle=g.vertices.map((_,i)=>({x:Math.cos(2*Math.PI*i/n),y:Math.sin(2*Math.PI*i/n)}));
  S.layouts={geometric:Embed.normalize(g.vertices.map(v=>({x:v.x,y:-v.y}))),circular:circle,
   spindle:g.vertices.map((v,i)=>{const a=v.moser?i*2.399:i/n*2*Math.PI,r=v.moser?.4:1;return{x:r*Math.cos(a),y:r*Math.sin(a)};})};
- S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.alignKey=null;S.lmorph=null;S.lcache={};
+ S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.mark=null;S.markVer=(S.markVer||0)+1;S.alignKey=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
  projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Layouts')layoutsTab();
@@ -3760,6 +4093,7 @@ function vertexColors(m){
  const n=S.g.vertices.length,scale=(lo,hi,title)=>{S.legend={ramp:true,lo,hi,title};};S.legend=null;
  if(m==='exact'&&S.coloring){S.legend={cat:true,title:'solver colouring',items:[...new Set(S.coloring)].sort((a,b)=>a-b).slice(0,24).map(c=>['c'+(c+1),cat(c)])};return S.coloring.map(c=>cat(c));}
  if(m==='degree'){const d=S.adj.map(a=>a.length),mx=Math.max(1,maxOf(d)),mn=minOf(d);scale(I(mn),I(mx),'degree (√ scale)');return d.map(x=>ramp(Math.sqrt((x-mn)/Math.max(1,mx-mn))));}
+ if(m==='mark'){const M=S.mark;if(!M||!M.set.size){S.legend={note:'Nothing is marked yet: mark vertices from the Data fields view (pair focus or contradictions)'};return S.g.vertices.map(()=>NONE);}S.legend={cat:true,title:M.title,items:[[M.label+' ('+I(M.set.size)+')','#ffd183'],['other vertices','#2c4556']]};return Array.from({length:n},(_,i)=>M.set.has(i)?'#ffd183':'#2c4556');}
  if(m==='distort'){const key=S.proj,d=distortColors(key);if(!d){S.legend={note:key==='force'?'The live force layout keeps moving: compute Force in the Layouts view to score it':'Distortion appears once '+projLabel(key)+' is scored (Layouts view)'};return S.g.vertices.map(()=>NONE);}scale(d.lo,d.hi,'distortion of '+projLabel(key)+' (mean |αℓ−d|/d within 2 hops, 5th–95th percentile)');return d.cols;}
  if(m==='comp'){const c=Engine.components(n,S.adj).comp;S.legend={cat:true,title:'component',items:[...new Set(c)].slice(0,12).map(k=>['#'+(k+1),cat(k)])};return c.map(c=>cat(c));}
  if(m==='bfs'){if(S.pin<0){S.legend={note:'Pin a vertex (click it) to colour by distance from it'};return S.g.vertices.map(()=>NONE);}const d=new Int32Array(n).fill(-1),s=S.pin;const q=[s];d[s]=0;for(let z=0;z<q.length;z++)for(const j of S.adj[q[z]])if(d[j]<0){d[j]=d[q[z]]+1;q.push(j);}const mx=Math.max(1,maxOf(d));scale('0',I(mx),'hops from '+(S.g.vertices[s].label??'v'+s));return Array.from(d,x=>x<0?NONE:ramp(x/mx));}
@@ -3775,7 +4109,7 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):'');
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'');
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
  const cols=vertexColors(m),groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();
@@ -4207,7 +4541,7 @@ function inspect(){
   if(d.type==='progress')return $('#imsum').textContent=d.m;
   if(d.type==='error'){IM.sum=null;$('#imsum').textContent='Could not read '+IM.name+': '+d.m;status('Import failed: '+d.m);toast('Could not read '+IM.name+': '+d.m,'error');renderImport();show('Import');return;}
   IM.sum=d.summary;const g=d.summary.guess;
-  IM.spec={mode:g.mode,edgeTable:g.edgeTable,nodeTable:g.nodeTable,roles:g.roles.map(r=>({...r})),filter:'',unit:'1',tol:'1e-6',exact:'auto',threshold:0,kcore:0,largest:false,cap:LIMIT};
+  IM.spec={mode:g.mode,edgeTable:g.edgeTable,nodeTable:g.nodeTable,roles:g.roles.map(r=>({...r})),filter:'',unit:'1',tol:'1e-6',exact:'auto',threshold:0,kcore:0,largest:false,cap:LIMIT,chain:'multi',idMode:'auto',maxChain:10};
   IM.table=g.edgeTable;
   $('#imsum').textContent=`${IM.name} · ${bytes(IM.text.length)} · ${d.summary.format}${d.summary.detail?' · '+d.summary.detail:''} · read in ${d.seconds.toFixed(2)} s`;
   renderImport();if(IM.auto)ingest();else show('Import');
@@ -4218,6 +4552,9 @@ function mapping(){
  const sp=IM.spec,T=IM.sum.tables,e=T[sp.edgeTable];if(!e)return['Choose the records table',false];
  if(sp.mode==='edges'){
   const a=roleCol(sp.edgeTable,'source'),b=roleCol(sp.edgeTable,'target');if(!a||!b)return[`Mark one field of “${e.path}” as edge source and one as edge target`,false];
+  const R=sp.roles[sp.edgeTable],SF=e.columns.filter(c=>R[c]==='source'),TF=e.columns.filter(c=>R[c]==='target');
+  if(SF.length>1||TF.length>1||sp.idMode==='field-value'||sp.idMode==='role-field-value'){const id=sp.idMode==='value'?'the values':sp.idMode==='role-field-value'?'role:field=value':'field=value';
+   return[`Chains from “${e.path}”: ${SF.join(' → ')} → ${TF.join(' → ')} · ${sp.chain==='single'?'one edge per row (first source value → first target value)':'each row becomes a path through its non-empty values, at most '+sp.maxChain+' long'} · vertex ids are ${id}`,true];}
   let t=`Edges from “${e.path}”: ${a} — ${b}`;
   if(sp.nodeTable>=0){const N=T[sp.nodeTable],x=roleCol(sp.nodeTable,'x'),y=roleCol(sp.nodeTable,'y');t+=` · vertices from “${N.path}” keyed by ${roleCol(sp.nodeTable,'id')||'row number'}`;if(x&&y)t+=` · positions (${x}, ${y})`;}
   else t+=' · vertices are the distinct endpoint values';
@@ -4235,11 +4572,12 @@ function readSpec(){
  const sp=IM.spec;if(!sp)return;
  sp.mode=$('#immode').value;sp.edgeTable=+$('#imedge').value;sp.nodeTable=+$('#imnode').value;sp.filter=$('#imfilter').value;
  sp.unit=$('#imunit').value.trim()||'1';sp.tol=$('#imtol').value.trim()||'1e-6';sp.exact=$('#imexact').value;sp.threshold=+$('#imthr').value||0;
+ sp.chain=$('#imchain').value;sp.idMode=$('#imidmode').value;sp.maxChain=Math.max(2,Math.min(32,+$('#immaxchain').value||10));
  sp.kcore=Math.max(0,+$('#imkcore').value||0);sp.largest=$('#imlargest').checked;sp.cap=Math.max(1,Math.min(LIMIT,+$('#imcap').value||LIMIT));
 }
 function setRole(ti,name,role){
  const sp=IM.spec,R=sp.roles[ti];
- if(role){for(const k in R)if(R[k]===role&&k!==name)delete R[k];R[name]=role;}else delete R[name];
+ if(role){if(role!=='source'&&role!=='target')for(const k in R)if(R[k]===role&&k!==name)delete R[k];R[name]=role;}else delete R[name];
  const has=r=>Object.values(R).includes(r);
  if(has('source')&&has('target')){sp.mode='edges';sp.edgeTable=ti;if(sp.nodeTable===ti&&!has('id'))sp.nodeTable=-1;}
  else if(has('neighbors')){sp.mode='adjacency';sp.edgeTable=ti;}
@@ -4256,15 +4594,23 @@ function renderImport(){
  fillSelect($('#imnode'),[[-1,'none: vertices are the endpoint values'],...names.map((x,i)=>[i,x])],sp.nodeTable);
  $('#immode').value=sp.mode;
  for(const e of document.querySelectorAll('#imwork [data-mode]'))e.hidden=!e.dataset.mode.split(' ').includes(sp.mode);
- $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
+ $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imchain').value=sp.chain||'multi';$('#imidmode').value=sp.idMode||'auto';$('#immaxchain').value=sp.maxChain||10;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
  const notes=s.notes&&s.notes.length?' · '+s.notes.join(' · '):'';$('#imnotes').textContent=notes.slice(3,400);
  fieldTable();previewTable();checkImport();
 }
+/* what a field is likely good for (Dabaru's role hints, on the import profile) */
+function useHint(f,rows){
+ if(f.type==='empty')return'—';if(f.type==='list')return'neighbour list';if(f.type==='exact')return'exact coordinate';
+ if(f.distinct>=f.filled*.95&&f.filled>30)return'identifier';if(f.distinct<=2)return'flag';
+ if(f.type==='int'||f.type==='float')return f.distinct<8?'level (colour)':'measure (size, axis)';
+ return f.distinct<=12?'category (colour)':f.distinct<=64?'category (group)':f.distinct>=rows*.3?'endpoint or label':'text';
+}
 function fieldTable(){
  const t=$('#imfields'),T=IM.sum.tables[IM.table],R=IM.spec.roles[IM.table];t.replaceChildren();
- const h=el('tr',undefined,t);['field','type','filled','distinct','range / samples','role'].forEach(x=>el('th',x,h));
+ const h=el('tr',undefined,t);['field','type','filled','distinct','suggested use','range / samples','role'].forEach(x=>el('th',x,h));
  for(const f of T.profile){
   const r=el('tr',undefined,t);el('td',f.name,r);el('td',f.type,r);el('td',f.filled===T.rows?'all':f.filled.toLocaleString('en'),r);el('td',f.distinct.toLocaleString('en')+(f.capped?'+':''),r);
+  el('td',useHint(f,T.rows),r).className='hint';
   el('td',f.min!==null&&(f.type==='int'||f.type==='float')?`${+f.min.toPrecision(6)} … ${+f.max.toPrecision(6)}`:f.samples.join(' · '),r);
   const sel=el('select',undefined,el('td',undefined,r));sel.setAttribute('aria-label','Role of '+f.name);for(const[v,l]of ROLES)el('option',l,sel).value=v;sel.value=R[f.name]||'';sel.onchange=()=>setRole(IM.table,f.name,sel.value);
   if(R[f.name])r.classList.add('mapped');
@@ -4308,7 +4654,7 @@ function ingest(){
  $('#impasteparse').onclick=()=>{const t=$('#impaste').value;if(t.trim())openText(t,$('#impastename').value.trim()||'pasted.txt',{auto:true,stay:true});};
  $('#imtable').onchange=e=>{IM.table=+e.target.value;fieldTable();previewTable();};
  for(const id of['#immode','#imedge','#imnode'])$(id).onchange=()=>{readSpec();if(id==='#imedge')IM.table=IM.spec.edgeTable;renderImport();};
- for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
+ for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap','#imchain','#imidmode','#immaxchain'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
  for(const id of['#imdelim','#imhead','#imdec'])$(id).onchange=()=>{const v=x=>$(x).value;IM.opt={delimiter:v('#imdelim')==='auto'?undefined:v('#imdelim'),header:v('#imhead')==='auto'?undefined:v('#imhead')==='yes',decimalComma:v('#imdec')==='auto'?undefined:v('#imdec')==='yes',format:'delimited'};IM.auto=false;inspect();};
  $('#imbuild').onclick=ingest;
  let depth=0;const files=e=>[...(e.dataTransfer?.types||[])].includes('Files');
@@ -4337,13 +4683,13 @@ function fieldLab(){
 }
 
 /* ── wiring ── */
-const TABS=['Graph','Directions','Analysis','Import','Datasets','Proof','Layouts','Field lab','Code map'];
+const TABS=['Graph','Directions','Analysis','Import','Data fields','Datasets','Proof','Layouts','Field lab','Code map'];
 function show(tab){
  if(tab==='Gallery')tab='Layouts';if(!TABS.includes(tab))tab='Graph';S.tab=tab;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.v===tab));
  [...$('#tabs').children].forEach(b=>{const on=b.textContent===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
  try{if(location.hash.slice(1)!==encodeURIComponent(tab))history.replaceState(null,'','#'+encodeURIComponent(tab));}catch{}
- if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
+ if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Data fields')fieldsTab();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
 }
 TABS.forEach((t,i)=>{const b=el('button',t,$('#tabs'));b.type='button';b.id='tab-'+i;b.setAttribute('role','tab');
  const v=document.querySelector(`.view[data-v="${t}"]`);if(v){v.id='view-'+i;v.setAttribute('role','tabpanel');v.setAttribute('aria-labelledby',b.id);b.setAttribute('aria-controls',v.id);}
@@ -4435,7 +4781,7 @@ function loop(t){
  }catch(e){if(!S.loopErr){S.loopErr=true;console.error(e);toast('Drawing failed: '+e.message+'. Switching to the 2D canvas.','error');glFailed=true;}}
  requestAnimationFrame(loop);
 }
-let resizeT=0;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{S.edgeLayer=null;if(S.tab==='Layouts'){gallery();drawPreview();}if(S.tab==='Code map')drawCode();},150);});
+let resizeT=0;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{S.edgeLayer=null;if(S.tab==='Layouts'){gallery();drawPreview();}if(S.tab==='Data fields'&&FD.res){drawHeat();drawParallel();}if(S.tab==='Code map')drawCode();},150);});
 makeCharts();
 
 /* ── layouts: catalogue, computation, quality and the Layouts view ── */
@@ -4449,6 +4795,7 @@ const PROJ_BASE=[
  ['shell','Degree shells','Graph layouts','Concentric shells grouped by vertex degree'],
  ['tree','BFS tree','Graph layouts','Layered breadth-first spanning forest'],
  ['hyperbolic','Poincaré tree','Graph layouts','BFS hierarchy placed in a Poincaré disk (not a fitted hyperbolic model)'],
+ ['fields','Field dimensions','Data fields','X and Y from vertex fields: numbers scaled (log when they span decades), categories as bands by frequency'],
  ['pca','PCA','Linear methods','Exact principal components: eigendecomposition of the feature covariance'],
  ['random','Random projection','Linear methods','Seeded Gaussian projection onto an orthonormal pair of directions'],
  ['mds','Classical MDS','Distance methods','Torgerson MDS of all-pairs hop distances; landmark MDS above 2,500 vertices'],
@@ -4468,13 +4815,13 @@ const PROJ_BASE=[
  ['hilbert','Hilbert curve','Space-filling','Degree-ordered Hilbert space-filling curve'],
 ].map(([key,label,group,desc])=>({key,label,group,desc}));
 let PROJECTIONS=PROJ_BASE;
-const MAIN_THREAD=new Set(['geometric','circular','spindle']);
+const MAIN_THREAD=new Set(['geometric','circular','spindle','fields']);
 /* hard limits (exact pairwise work) and the lower limits used by "compute all" */
 const PLIMIT={fr:1600};for(const[k,m]of Object.entries(Embed.METHODS))PLIMIT[k]=m.limit;
 PLIMIT.force=60000;const AUTO={...PLIMIT,force:20000,tsne:5000,umap:15000,diffusion:30000,isomap:6000,stress:2000,kamada:800,sammon:1200,kernel:2000,lle:1200};
-const PARAMS={pca:['input','std'],random:['input','std','seed'],sammon:['input','std'],kernel:['input','std','sigma'],lle:['input','std','k'],isomap:['input','std','k','landmarks'],
+const PARAMS={fields:['fx','fy','jitter'],pca:['input','std'],random:['input','std','seed'],sammon:['input','std'],kernel:['input','std','sigma'],lle:['input','std','k'],isomap:['input','std','k','landmarks'],
  tsne:['input','std','perplexity','seed'],umap:['input','std','k','minDist','epochs','seed'],diffusion:['input','std','k','t'],mds:['landmarks'],landmark:['landmarks']};
-const LOPT={input:['src','auto'],std:['standardize','auto'],perplexity:['perplexity',30],k:['k',''],minDist:['minDist',.1],epochs:['epochs',''],landmarks:['landmarks',''],sigma:['sigma',1],t:['t',1],seed:['seed',1]};
+const LOPT={fx:['fx',''],fy:['fy',''],jitter:['jitter',.3],input:['src','auto'],std:['standardize','auto'],perplexity:['perplexity',30],k:['k',''],minDist:['minDist',.1],epochs:['epochs',''],landmarks:['landmarks',''],sigma:['sigma',1],t:['t',1],seed:['seed',1]};
 S.lopt=Object.fromEntries(Object.values(LOPT));S.linfo={};S.lkey='pca';S.lcmp='';S.lcolor='graph';S.lcache={};S.lhover=-1;
 const projLabel=k=>(PROJECTIONS.find(p=>p.key===k)||{label:k}).label;
 function exactGens(){const v=S.g&&S.g.vertices[0];return S.F&&S.F.k&&!S.abstract&&v&&v.exact&&v.fieldVec&&v.fieldVec.length===2*S.F.dim?S.F.gens:null;}
@@ -4495,12 +4842,12 @@ function projList(){
  if(!PROJECTIONS.some(p=>p.key===S.lkey))S.lkey='pca';$('#lmethod').value=S.lkey;
 }
 /* options that matter for one method; the signature decides whether a cached layout is still current */
-function optFor(key){const o={};for(const p of PARAMS[key]||[]){const[name]=LOPT[p],v=S.lopt[name];if(v===''||v===null||v===undefined)continue;o[name]=typeof v==='string'&&['src','standardize'].includes(name)?v:+v;}return o;}
+function optFor(key){const o={};for(const p of PARAMS[key]||[]){const[name]=LOPT[p],v=S.lopt[name];if(v===''||v===null||v===undefined)continue;o[name]=typeof v==='string'&&['src','standardize','fx','fy'].includes(name)?v:+v;}return o;}
 const optSig=key=>key+JSON.stringify(optFor(key));
 function projectMsg(keys){const opts={};for(const k of keys)opts[k]=optFor(k);return{cmd:'project',keys,verts:S.g.vertices,edges:S.g.edges,gens:exactGens(),opts};}
 /* every layout is rotated or reflected onto one reference (the coordinates when the graph has them, otherwise the
    first data-driven layout), so switching layouts morphs instead of spinning, and thumbnails share an orientation */
-const NO_ALIGN=new Set(['circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
+const NO_ALIGN=new Set(['fields','circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
 const hasCoords=()=>!S.abstract||!!(S.g&&S.g.info&&S.g.info.hasCoords);
 function alignLayout(key,pos,info){
  if(!S.alignKey&&hasCoords())S.alignKey='geometric';
@@ -4523,6 +4870,7 @@ function selectProj(key){
  if(!PROJECTIONS.some(p=>p.key===key))key='geometric';
  S.proj=key;$('#proj').value=key;
  if(tooHeavy(key)){$('#pdesc').textContent=projLabel(key)+': limited to '+I(PLIMIT[key])+' vertices; showing the previous layout';return;}
+ if(key==='fields'&&!S.layouts.fields)mainThreadLayout('fields');
  if(key==='force'||S.layouts[key]){projDesc();if(key==='force')$('#pdesc').textContent='Force (live): springs settle while you watch; the Layouts view computes a settled copy';return;}
  $('#pdesc').textContent=projLabel(key)+': computing…';const gen=S.gen;
  job('project',projectMsg([key]),d=>{
@@ -4542,9 +4890,44 @@ function projDesc(){
  if(L&&L.quality&&Number.isFinite(L.quality.spearman))bits.push('ρ '+L.quality.spearman.toFixed(2));
  $('#pdesc').textContent=bits.join(' · ');
 }
+/* every per-vertex quantity the page knows: graph invariants, colour class, coordinates and imported fields */
+function vertexFields(){
+ const g=S.g,n=g.vertices.length,out=[{name:'degree',get:i=>S.adj[i].length}];
+ if(S.stats.coreNumbers)out.push({name:'core number',get:i=>S.stats.coreNumbers[i]});
+ if(S.stats.localClustering)out.push({name:'local clustering',get:i=>{const x=S.stats.localClustering[i];return Number.isFinite(x)?x:null;}});
+ {let comp=null;out.push({name:'component',get:i=>{if(!comp)comp=Engine.components(n,S.adj).comp;return comp[i];}});}
+ out.push({name:'colour class',get:i=>(S.coloring||S.color)[i]+1});
+ if(hasCoords())out.push({name:'x',get:i=>g.vertices[i].x},{name:'y',get:i=>g.vertices[i].y});
+ if(S.meta.groupField)out.push({name:S.meta.groupField,get:i=>g.vertices[i].group});
+ const keys=new Set();for(let i=0;i<Math.min(n,5000);i++){const a=g.vertices[i].attrs;if(a)for(const k in a)if(k!==S.meta.groupField)keys.add(k);}
+ for(const k of keys)out.push({name:k,get:i=>{const a=g.vertices[i].attrs;return a?a[k]:undefined;}});
+ return out;
+}
+const hashU=(i,s)=>{let h=Math.imul(i^Math.imul(s,0x9e3779b1),0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296;};
+/* one layout axis from a field: numbers to [−1, 1] (log scale when positive and spanning three decades or more),
+   categories to frequency-ranked bands with deterministic jitter, missing values to a strip outside the range */
+function fieldAxis(f,n,jit,seed){
+ const vals=Array.from({length:n},(_,i)=>f.get(i)),ok=v=>v!==undefined&&v!==null&&v!=='',filled=vals.filter(ok),nums=filled.map(Number).filter(Number.isFinite),out=new Float64Array(n);
+ if(!filled.length){for(let i=0;i<n;i++)out[i]=(hashU(i,seed)-.5)*2;return{a:out,desc:f.name+' (empty: spread)'};}
+ if(nums.length>=filled.length*.9){
+  let lo=Math.min(...nums),hi=Math.max(...nums);const log=lo>0&&hi/lo>=1000,tr=log?Math.log10:x=>x;lo=tr(lo);hi=tr(hi);const span=hi-lo||1,distinct=new Set(nums).size,jj=distinct<=12?jit*.5/Math.max(1,distinct-1):jit*.02;
+  for(let i=0;i<n;i++){const x=Number(vals[i]);out[i]=ok(vals[i])&&Number.isFinite(x)?(tr(x)-lo)/span*2-1+(hashU(i,seed)-.5)*2*jj*2:-1.2+(hashU(i,seed)-.5)*.08;}
+  return{a:out,desc:`${f.name} (${log?'log scale':'linear'}${nums.length<n?', missing at the edge':''})`};}
+ const freq=new Map();for(const v of filled){const k=String(v);freq.set(k,(freq.get(k)||0)+1);}
+ const cats=[...freq.entries()].sort((a,b)=>b[1]-a[1]).slice(0,40).map(([k])=>k),pos=new Map(cats.map((k,i)=>[k,i])),B=cats.length+(freq.size>40?1:0),w=2/Math.max(1,B);
+ for(let i=0;i<n;i++){const v=vals[i];const b=!ok(v)?-1:pos.has(String(v))?pos.get(String(v)):B-1;out[i]=b<0?-1.2+(hashU(i,seed)-.5)*.08:-1+w*(b+.5)+(hashU(i,seed)-.5)*w*jit;}
+ return{a:out,desc:`${f.name} (${cats.length}${freq.size>40?'+other':''} categories by frequency)`};
+}
+function fieldDims(){
+ const F=vertexFields(),n=S.g.vertices.length,jit=Math.max(0,Math.min(1,+S.lopt.jitter||0)),by=k=>F.find(f=>f.name===k);
+ const fx=by(S.lopt.fx)||F[0],fy=by(S.lopt.fy)||null;
+ const X=fieldAxis(fx,n,jit,1),Y=fy?fieldAxis(fy,n,jit,2):{a:Float64Array.from({length:n},(_,i)=>(hashU(i,7)-.5)*2*Math.max(.15,jit)),desc:'jitter'};
+ return{pos:Embed.normalize(Array.from({length:n},(_,i)=>({x:X.a[i],y:-Y.a[i]}))),desc:`x: ${X.desc} · y: ${Y.desc}`};
+}
 function mainThreadLayout(key){
- const t0=performance.now();
- S.linfo[key]={info:{seconds:(performance.now()-t0)/1000,input:key==='geometric'?'vertex coordinates':'vertex order'},quality:null,sig:optSig(key)};S.layoutTime[key]=S.linfo[key].info.seconds;
+ const t0=performance.now();let input=key==='geometric'?'vertex coordinates':'vertex order';
+ if(key==='fields'){const d=fieldDims(),old=S.layouts.fields;if(old&&S.lkey==='fields'&&S.tab==='Layouts'&&!reduceMotion.matches)S.lmorph={from:old,t0:performance.now()};S.layouts.fields=d.pos;input=d.desc;if(S.proj==='fields')S.glDirty=true;}
+ S.linfo[key]={info:{seconds:(performance.now()-t0)/1000,input},quality:null,sig:optSig(key)};S.layoutTime[key]=S.linfo[key].info.seconds;
  thumb(key);ensureQuality();
 }
 /* quality of layouts made in the page (geometric, circle, gadget, force) is scored in a worker */
@@ -4564,6 +4947,8 @@ function layoutParams(){
  const p=PROJECTIONS.find(p=>p.key===key)||{desc:''},lim=PLIMIT[key],m=Embed.METHODS[key];
  $('#ldesc').textContent=p.desc+(lim&&lim<Infinity?` · up to ${I(lim)} vertices`:'')+(m&&m.input==='either'?' · uses graph neighbourhoods when the input is the graph structure':'');
  $('#lrun').disabled=!!(lim&&n>lim);$('#lmsg').textContent=lim&&n>lim?`This graph has ${I(n)} vertices; ${p.label} works on up to ${I(lim)}.`:'';
+ if(show.has('fx')){const F=vertexFields().map(f=>f.name);for(const[id,blank]of[['#lfx',null],['#lfy','jitter only']]){const sel=$(id),v=S.lopt[id==='#lfx'?'fx':'fy'];sel.replaceChildren();if(blank)el('option',blank,sel).value='';for(const f of F)el('option',f,sel).value=f;sel.value=F.includes(v)?v:blank?'':F[0];S.lopt[id==='#lfx'?'fx':'fy']=sel.value;}}
+ const hasAttr=S.g&&S.g.vertices.some(v=>v.attrs&&Object.keys(v.attrs).length);{const o=[...$('#linput').options].find(o=>o.value==='attributes');if(o)o.disabled=!hasAttr;}if(!hasAttr&&S.lopt.src==='attributes'){S.lopt.src='auto';$('#linput').value='auto';}
  const ex=!!exactGens();for(const o of $('#linput').options)if(['conjugates','coefficients'].includes(o.value))o.disabled=!ex;
  if(!ex&&['conjugates','coefficients'].includes(S.lopt.src)){S.lopt.src='auto';$('#linput').value='auto';}
 }
@@ -4737,6 +5122,7 @@ $('#lcmp').onchange=e=>{S.lcmp=e.target.value;layoutTable();drawPreview();layout
 $('#lcolor').onchange=e=>{S.lcolor=e.target.value;drawPreview();};
 for(const[p,[name]]of Object.entries(LOPT)){const inp=$(`#lctl [data-p="${p}"] input, #lctl [data-p="${p}"] select`);if(!inp)continue;inp.value=S.lopt[name];
  inp.addEventListener('change',()=>{let v=inp.value.trim();if(inp.type==='number'&&v!==''){const x=+v;if(!Number.isFinite(x)){inp.value=S.lopt[name];return;}const lo=inp.min!==''?+inp.min:-Infinity,hi=inp.max!==''?+inp.max:Infinity;v=String(Math.min(hi,Math.max(lo,x)));inp.value=v;}S.lopt[name]=v;drawPreview();});}
+$('#lfy').onchange=e=>{S.lopt.fy=e.target.value;drawPreview();};
 $('#lrun').onclick=computeLayout;$('#lstop').onclick=()=>{jobs.lrun?.stop();$('#lprog').hidden=true;$('#lrun').disabled=false;$('#lstop').disabled=true;$('#lmsg').textContent='Stopped';};
 $('#luse').onclick=()=>{S.autoProj=false;const k=S.lkey;if(S.layouts[k]&&S.linfo[k]&&S.linfo[k].sig!==optSig(k)&&!MAIN_THREAD.has(k))delete S.layouts[k];selectProj(k);show('Graph');};
 $('#renderall').onclick=renderAll;
@@ -4754,6 +5140,212 @@ $('#lcopy').onclick=()=>{const P=S.layouts[S.lkey];if(!P)return toast('Compute t
  const leave=()=>{tip.hidden=true;if(S.lhover>=0){S.lhover=-1;drawPreview();}};
  const click=()=>{if(S.lhover>=0){S.pin=S.lhover;S.inspected=-2;toast(`Pinned ${S.g.vertices[S.lhover].label||'v'+S.lhover}; it is highlighted in the Graph view`);}};
  [$('#lcv'),$('#lcv2')].forEach((cv,pane)=>{cv.addEventListener('pointermove',e=>hover(pane,e));cv.addEventListener('pointerleave',leave);cv.addEventListener('click',click);});}
+
+/* ── Data fields: how the fields of a table relate (Dabaru's VIX, exact and bias-corrected) ── */
+const FD={res:null,sel:null,source:'',contra:null,lens:'score',sort:{k:'score',dir:-1},pairDetail:null,gen:-1};
+const FW={w:null,seq:0,wait:new Map()};
+JOBNAME.fields='field analysis';
+function fwReset(msg){if(FW.w)FW.w.terminate();FW.w=null;for(const p of FW.wait.values())p.rej(Error(msg));FW.wait.clear();delete jobs.fields;jobsChanged();}
+/* one long-lived worker keeps the parsed table, so pair details and contradictions answer at once */
+function fcall(cmd,payload,onProgress){
+ if(!FW.w){try{FW.w=new Worker(LIBURL);}catch(e){return Promise.reject(Error('cannot start a background worker: '+e.message));}
+  FW.w.onmessage=({data})=>{const p=FW.wait.get(data.id);if(!p)return;if(data.type==='progress'){p.prog&&p.prog(data.m);return;}FW.wait.delete(data.id);if(!FW.wait.size){delete jobs.fields;jobsChanged();}data.type==='error'?p.rej(Error(data.m)):p.res(data);};
+  FW.w.onerror=e=>{e.preventDefault();fwReset('the field worker stopped ('+(e.message||'possibly out of memory')+')');FD.res=null;};}
+ const id=++FW.seq;jobs.fields={stop:()=>{fwReset('stopped');FD.res=null;fmsg('Stopped');}};jobsChanged();
+ return new Promise((res,rej)=>{FW.wait.set(id,{res,rej,prog:onProgress});FW.w.postMessage({...payload,cmd,id});});
+}
+const fmsg=m=>$('#fmsg').textContent=m;
+function fieldSources(){
+ const out=[];if(IM.sum)IM.sum.tables.forEach((t,i)=>out.push(['im:'+i,`Imported records · ${t.path} · ${I(t.rows)} rows · ${t.columns.length} fields`]));
+ if(S.g)out.push(['v',`Vertices of the graph · ${I(S.g.vertices.length)} · imported fields, degree, core number, clustering, component, colour`]);return out;
+}
+function fieldsTab(){
+ const sel=$('#fsrc'),cur=sel.value,opts=fieldSources();fillSelect(sel,opts,opts.some(([v])=>v===cur)?cur:IM.sum&&S.meta.title===IM.name?'im:'+IM.spec.edgeTable:'v');
+ if(!FD.res){$('#fbody').hidden=true;$('#fempty').hidden=false;}else if(FD.gen!==S.gen&&FD.source==='v')fmsg('The graph changed since this analysis: press Analyse to refresh');
+ if(FD.res)drawHeat();
+}
+async function analyseFields(){
+ if(!$('#fsrc').value)fieldsTab();const src=$('#fsrc').value,scope=$('#fscope').value;if(!src)return toast('Load a graph or import a file first','warn');
+ let source;
+ if(src.startsWith('im:')){if(!IM.sum)return toast('Import a file first','warn');source={text:IM.text,name:IM.name,opt:IM.opt,table:+src.slice(3)};}
+ else{const F=vertexFields(),n=S.g.vertices.length;source={path:'vertices',columns:F.map(f=>f.name),rows:Array.from({length:n},(_,i)=>F.map(f=>{const v=f.get(i);return v===undefined?null:v;}))};}
+ $('#frun').disabled=$('#fauto').disabled=true;fmsg('Analysing…');const t0=performance.now();
+ try{
+  const d=await fcall('fields.load',{source,opt:{includeIds:scope==='ids',maxFields:scope==='all'?96:48}},m=>fmsg('Analysing… '+m));
+  FD.res=d.res;FD.source=src;FD.gen=S.gen;FD.sel=null;FD.contra=null;FD.path=d.path;
+  const r=FD.res;fmsg(`${I(r.rowsUsed)} of ${I(r.rows)} rows · ${r.fields.length} fields · ${I(r.fields.length*(r.fields.length-1)/2)} pairs · ${Charts.fmt((performance.now()-t0)/1000,'s')}`);
+  $('#fbody').hidden=false;$('#fempty').hidden=true;renderFields();
+  if(r.pairs.length)await selectPair(r.pairs[0].a,r.pairs[0].b);
+  return r;
+ }catch(e){fmsg('Analysis failed: '+e.message);if(e.message!=='stopped')toast('Field analysis: '+e.message,'error');}
+ finally{$('#frun').disabled=$('#fauto').disabled=false;}
+}
+function renderFields(){
+ const r=FD.res,t=$('#ftiles');t.replaceChildren();
+ const tile=(v,k,tip)=>{const d=el('div',v,t);el('small',k,d);if(tip)d.title=tip;};
+ tile(I(r.rows),'rows'+(r.rowsUsed<r.rows?` (sample ${I(r.rowsUsed)})`:''));tile(`${r.fields.length} / ${r.profiles.length}`,'fields scored','Identifiers, empty and constant fields are left out unless you include them');
+ const top=r.pairs[0];tile(top?top.score.toFixed(2):'—','strongest relationship','Normalised mutual information adjusted for chance, weighted by coverage');
+ tile(r.pairs.filter(p=>p.aToB>=.95||p.bToA>=.95).length,'functional dependencies','Pairs where one field fixes the other (uncertainty coefficient ≥ 0.95)');
+ tile(Charts.fmt(r.seconds,'s'),'time');
+ suggestions();drawHeat();pairTable();fieldTable2();insightList();bundleView();
+}
+const vfield=name=>vertexFields().find(f=>f.name===name);
+function colourBy(name){
+ const opt=[...$('#cmode').options].find(o=>o.value==='attr:'+name||o.value==='num:'+name);
+ if(opt){$('#cmode').value=opt.value;S.colorCache=null;toast('Graph coloured by '+name);return true;}
+ if(name==='degree'||name==='core number'||name==='local clustering'||name==='component'){$('#cmode').value={degree:'degree','core number':'core','local clustering':'clustering',component:'comp'}[name];S.colorCache=null;toast('Graph coloured by '+name);return true;}
+ toast(name+' is not a vertex field of this graph, so it cannot colour vertices','warn');return false;
+}
+function layoutBy(x,y){
+ if(!vfield(x)||y&&!vfield(y))return toast('Both fields must be vertex fields of the graph to lay it out by them','warn');
+ S.lopt.fx=x;S.lopt.fy=y||'';delete S.layouts.fields;S.autoProj=false;mainThreadLayout('fields');selectProj('fields');toast(`Layout: ${x} across${y?', '+y+' up':''}`);
+}
+function suggestions(){
+ const sg=FD.res.suggest,box=$('#fsuggest');box.replaceChildren();el('b','Suggested mapping ',box);
+ const parts=[['X',sg.x],['Y',sg.y],['colour',sg.colour],['size',sg.size]].filter(([,v])=>v);
+ if(!parts.length){box.append('none: no field qualifies');return;}
+ box.append(parts.map(([k,v])=>`${k} = ${v}`).join(' · ')+' ');
+ const canXY=sg.x&&vfield(sg.x)&&(!sg.y||vfield(sg.y));
+ if(canXY){const b=el('button','Lay out by '+sg.x+(sg.y?' × '+sg.y:''),box);b.onclick=()=>{layoutBy(sg.x,sg.y);show('Graph');};}
+ if(sg.colour&&vfield(sg.colour)){const b=el('button','Colour by '+sg.colour,box);b.onclick=()=>colourBy(sg.colour);}
+ if(!canXY&&FD.source!=='v')el('span',' · these are record fields; analyse the graph’s vertices to map them onto the layout',box).className='hint';
+}
+/* relationship matrix: fields in spectral order so related fields sit together; one-hue ramp, light = strong */
+function lensValue(i,j){const r=FD.res,N=r.fields.length;return FD.lens==='stability'?r.stability[i*N+j]:FD.lens==='determines'?r.uncertainty[i*N+j]:r.matrix[i*N+j];}
+function drawHeat(){
+ const cv=$('#fheat');if(!cv||!FD.res||S.tab!=='Data fields')return;const r=FD.res,N=r.fields.length,ord=r.order;
+ const host=cv.parentElement,Wd=host.clientWidth||600,lab=Math.min(170,Math.max(70,Wd*.28)),cell=Math.max(6,Math.min(26,Math.floor((Wd-lab-10)/Math.max(1,N)))),top=Math.min(120,lab*.75),H=top+cell*N+6;
+ cv.style.height=H+'px';const{c,w}=fit(cv);c.clearRect(0,0,w,H);c.font='11px ui-monospace,Menlo,monospace';c.textBaseline='middle';
+ const cut=(s,px)=>{s=String(s);while(s.length>3&&c.measureText(s).width>px)s=s.slice(0,-2);return s===String(s)?s:s+'…';};
+ for(let a=0;a<N;a++){const i=ord[a];c.fillStyle=FD.sel&&(r.fields[i]===FD.sel.a||r.fields[i]===FD.sel.b)?'#ffd183':'#8ea6b8';c.textAlign='right';c.fillText(cut(r.fields[i],lab-8),lab-6,top+a*cell+cell/2);
+  c.save();c.translate(lab+a*cell+cell/2,top-6);c.rotate(-Math.PI/3);c.textAlign='left';c.fillText(cut(r.fields[i],top*1.1),0,0);c.restore();}
+ for(let a=0;a<N;a++)for(let b=0;b<N;b++){const i=ord[a],j=ord[b];const x=lab+b*cell,y=top+a*cell;
+  if(i===j){c.fillStyle='#16293a';c.fillRect(x+.5,y+.5,cell-1,cell-1);continue;}
+  const v=Math.max(0,Math.min(1,lensValue(i,j)));c.fillStyle=v<.02?'#0f1f2c':ramp(Math.pow(v,.6));c.fillRect(x+.5,y+.5,cell-1,cell-1);}
+ if(FD.sel){const ia=r.fields.indexOf(FD.sel.a),ib=r.fields.indexOf(FD.sel.b),pa=ord.indexOf(ia),pb=ord.indexOf(ib);if(pa>=0&&pb>=0){c.strokeStyle='#ffd183';c.lineWidth=2;for(const[p,q]of[[pa,pb],[pb,pa]])c.strokeRect(lab+q*cell+1,top+p*cell+1,cell-2,cell-2);}}
+ cv.__heat={lab,top,cell,N};
+ const lg=$('#fheatlegend');lg.replaceChildren();el('span',FD.lens==='stability'?'stability 0':FD.lens==='determines'?'row determines column 0':'relationship 0',lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,#0f1f2c,${[.1,.3,.55,.8,1].map(ramp).join(',')})`;el('span','1',lg);
+}
+function heatHit(e){const cv=$('#fheat'),G=cv.__heat;if(!G||!FD.res)return null;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,col=Math.floor((x-G.lab)/G.cell),row=Math.floor((y-G.top)/G.cell);if(col<0||row<0||col>=G.N||row>=G.N)return null;const o=FD.res.order;return{i:o[row],j:o[col],x,y};}
+function pairOf(a,b){return FD.res.pairs.find(p=>p.a===a&&p.b===b||p.a===b&&p.b===a);}
+function pairTable(){
+ const t=$('#fpairs');t.replaceChildren();const r=FD.res,cols=[['a','Field A'],['b','Field B'],['kind','kind'],['score','score','num'],['aToB','A → B','num'],['bToA','B → A','num'],['rho','ρ','num'],['stability','stability','num'],['coverage','both present','num']];
+ const hr=el('tr',undefined,el('thead',undefined,t));
+ for(const[k,l,cls]of cols){const th=el('th',undefined,hr);if(cls)th.className=cls;const b=el('button',l+(FD.sort.k===k?FD.sort.dir<0?' ▾':' ▴':''),th);b.className='sortbtn';b.onclick=()=>{FD.sort.dir=FD.sort.k===k?-FD.sort.dir:k==='a'||k==='b'||k==='kind'?1:-1;FD.sort.k=k;pairTable();};
+  th.title={score:'Normalised mutual information adjusted for chance (shuffled baseline) × coverage',aToB:'Uncertainty coefficient U(B|A): share of B’s entropy explained by A; 1 = A determines B',bToA:'U(A|B)',rho:'Spearman rank correlation (numeric pairs)',stability:'Agreement of the score between two random halves of the rows',coverage:'Rows where both fields have a value'}[k]||'';}
+ const k=FD.sort.k,d=FD.sort.dir,rows=[...r.pairs].sort((p,q)=>{const x=p[k],y=q[k];if(typeof x==='string')return d*x.localeCompare(y);const fx=Number.isFinite(x),fy=Number.isFinite(y);return fx&&fy?d*(x-y):fx?-1:fy?1:0;}).slice(0,120);
+ const tb=el('tbody',undefined,t);
+ for(const p of rows){const tr=el('tr',undefined,tb);tr.tabIndex=0;if(FD.sel&&pairOf(FD.sel.a,FD.sel.b)===p)tr.className='sel';
+  el('td',p.a,tr);el('td',p.b,tr);el('td',p.kind,tr);
+  for(const[key,kind]of[['score'],['aToB'],['bToA'],['rho'],['stability'],['coverage','pct']]){const v=p[key],td=el('td',Number.isFinite(v)?kind==='pct'?Math.round(v*100)+'%':v.toFixed(2):'',tr);td.className='num';if((key==='aToB'||key==='bToA')&&v>=.95)td.style.color='#ffd183';}
+  const go=()=>selectPair(p.a,p.b);tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};}
+}
+function fieldTable2(){
+ const t=$('#ffields');t.replaceChildren();const r=FD.res,inf=new Map(r.influence.map(x=>[x.field,x.score]));
+ const h=el('tr',undefined,el('thead',undefined,t));['field','type','suggested use','coverage','distinct','entropy (bits)','influence','range or top values',''].forEach((x,i)=>{const th=el('th',x,h);if(i>=3&&i<=6)th.className='num';});
+ const tb=el('tbody',undefined,t);
+ for(const p of r.profiles){const tr=el('tr',undefined,tb);if(!p.used)tr.style.opacity=.55;
+  el('td',p.name,tr);el('td',p.type,tr);el('td',p.hint,tr);
+  for(const v of[Math.round(p.coverage*100)+'%',I(p.distinct),p.entropy.toFixed(2),inf.has(p.name)?inf.get(p.name).toFixed(2):'—']){const td=el('td',v,tr);td.className='num';}
+  el('td',p.stats?(p.type==='time'?`${new Date(p.stats.min).toISOString().slice(0,10)} … ${new Date(p.stats.max).toISOString().slice(0,10)}`:`${Charts.fmt(p.stats.min)} … ${Charts.fmt(p.stats.max)} · median ${Charts.fmt(p.stats.median)}`):p.top.map(x=>`${String(x.v).slice(0,24)} (${I(x.c)})`).join(' · '),tr);
+  const td=el('td',undefined,tr);if(vfield(p.name)&&p.type!=='id'&&p.distinct>1){const b=el('button','Colour',td);b.onclick=()=>colourBy(p.name);}}
+}
+function insightList(){
+ const ol=$('#finsights');ol.replaceChildren();const L=FD.res.insights;if(!L.length){el('li','No relationship stands out (all scores below 0.05).',ol);return;}
+ for(const x of L){const li=el('li',undefined,ol);const b=el('button',x.text,li);b.className='linkbtn';b.onclick=()=>selectPair(x.a,x.b);if(x.caveat){el('span',' · '+x.caveat,li).className='hint';}}
+}
+async function bundleView(){
+ const fields=FieldML.bundle(FD.res,6);$('#fbundlename').textContent=fields.join(' · ');
+ try{const d=await fcall('fields.parallel',{fields});FD.par=d.par;drawParallel();}catch(e){$('#fpar').replaceChildren();}
+}
+function drawParallel(){
+ const svg=$('#fpar'),P=FD.par;svg.replaceChildren();if(!P||!P.axes.length)return;
+ const W=svg.parentElement.clientWidth||700,H=300,m={l:30,r:30,t:34,b:22},A=P.axes.length,NS='http://www.w3.org/2000/svg';
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
+ const X=k=>m.l+(A>1?k*(W-m.l-m.r)/(A-1):(W-m.l-m.r)/2),Y=v=>m.t+(1-v)*(H-m.t-m.b),mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).append(e);return e;};
+ let d='';for(const L of P.lines){let pen=false;L.forEach((v,k)=>{if(v===null){pen=false;return;}d+=(pen?'L':'M')+X(k).toFixed(1)+','+Y(v).toFixed(1);pen=true;});}
+ mk('path',{d,fill:'none',stroke:PAL[0],'stroke-opacity':Math.max(.05,Math.min(.3,30/P.lines.length)),'stroke-width':1});
+ P.axes.forEach((a,k)=>{const x=X(k);mk('line',{x1:x,x2:x,y1:m.t,y2:H-m.b,stroke:'#4a6275','stroke-width':1});
+  const t=mk('text',{x,y:14,'text-anchor':k===0?'start':k===A-1?'end':'middle',class:'chart-axis'});t.textContent=a.name.slice(0,22)+(a.kind==='cat'?' (by frequency)':'');
+  const labs=a.kind==='num'?[[0,a.labels[0]],[1,a.labels[1]]]:a.labels.map((l,i)=>[a.labels.length>1?i/(a.labels.length-1):.5,l]).filter((_,i,arr)=>arr.length<=8||i%Math.ceil(arr.length/8)===0);
+  for(const[v,l]of labs){const s=mk('text',{x:x+(k===A-1?-4:4),y:Y(v)+3,'text-anchor':k===A-1?'end':'start',class:'chart-tick'});s.textContent=String(l).slice(0,14);}});
+ svg.setAttribute('aria-label',`Parallel coordinates of ${P.lines.length} sampled rows over ${P.axes.map(a=>a.name).join(', ')}`);
+}
+async function selectPair(a,b){
+ FD.sel={a,b};FD.contra=null;const p=pairOf(a,b);drawHeat();pairTable();
+ $('#fpairtitle').textContent=`${a} ↔ ${b}`;$('#fpairsub').textContent=p?`${p.kind} · score ${p.score.toFixed(3)} · ${a} → ${b} ${p.aToB.toFixed(2)} · ${b} → ${a} ${p.bToA.toFixed(2)}${p.rho!==null&&p.rho!==undefined?' · ρ '+p.rho.toFixed(2):''} · stability ${p.stability.toFixed(2)}`:'';
+ $('#fcmsg').textContent='';$('#fcon').replaceChildren();$('#fcopy').disabled=$('#fmark').disabled=true;
+ const both=vfield(a)&&vfield(b);$('#fmap').disabled=!both;$('#fmap').title=both?'':'Both fields must be vertex fields of the graph';
+ try{const d=await fcall('fields.pair',{a,b});if(!FD.sel||FD.sel.a!==a||FD.sel.b!==b)return;FD.pairDetail=d.detail;pairView(d.detail);}catch(e){fmsg('Pair detail failed: '+e.message);}
+}
+function pairView(D){
+ const ct=$('#fcross');ct.replaceChildren();ct.hidden=true;$('#ch-fpair').hidden=false;
+ if(D.points){CH.fpair.setOptions({kind:'dots',x:{title:D.a,kind:undefined},y:{title:D.b,kind:undefined}});CH.fpair.setTitle(`${D.b} against ${D.a}`);CH.fpair.set({series:[{name:'rows',color:PAL[0],points:D.points}],summary:`${I(D.points.length)} sampled rows`,note:D.points.length>=1500?'A sample of 1,500 rows':''});}
+ else if(D.groups){CH.fpair.setOptions({kind:'columns',x:{title:D.cat},y:{title:'median '+D.num,kind:undefined}});CH.fpair.setTitle(`${D.num} by ${D.cat}`);
+  CH.fpair.set({categories:D.groups.map(g=>String(g.label).slice(0,18)),categoryLabel:D.cat,series:[{name:'median',color:PAL[0],points:D.groups.map(g=>({y:g.median,extra:`${I(g.n)} rows · quartiles ${Charts.fmt(g.q1)} … ${Charts.fmt(g.q3)}`}))}],summary:`median ${D.num} for the ${D.groups.length} most common ${D.cat} values`,note:'Hover a column for its quartiles and row count'});}
+ else{$('#ch-fpair').hidden=true;ct.hidden=false;const mx=Math.max(1,...D.counts.flat()),cap=el('caption',`Rows by ${D.a} (rows) and ${D.b} (columns), 10 most common values each`,ct);cap.className='hint';
+  const h=el('tr',undefined,ct);el('th','',h);for(const c of D.cols)el('th',String(c).slice(0,16),h).className='num';
+  D.rows.forEach((rw,i)=>{const tr=el('tr',undefined,ct);el('th',String(rw).slice(0,20),tr);D.counts[i].forEach(v=>{const td=el('td',v?I(v):'',tr);td.className='num';if(v){const t=v/mx;td.style.background=ramp(.15+.85*Math.pow(t,.6));td.style.color=t>.45?'#06222a':'#dce9f2';}});});}
+ const pm=$('#fpmi');pm.replaceChildren();
+ const sec=(title,list,note)=>{if(!list.length)return;const h=el('tr',undefined,pm);const th=el('th',title,h);th.colSpan=5;th.className='grouprow';th.title=note;
+  const hh=el('tr',undefined,pm);[D.a,D.b,'rows','expected','PMI'].forEach((x,i)=>{const t=el('th',x,hh);if(i>=2)t.className='num';});
+  for(const x of list){const tr=el('tr',undefined,pm);el('td',String(x.va).slice(0,28),tr);el('td',String(x.vb).slice(0,28),tr);for(const v of[I(x.count),x.expected.toFixed(1),x.pmi.toFixed(2)]){const td=el('td',v,tr);td.className='num';}}};
+ sec('Seen together more than chance',D.over,'Pointwise mutual information log₂(observed / expected) for value pairs with at least a few rows');
+ sec('Seen together less than chance',D.under,'Common values on both sides that rarely or never co-occur');
+ if(!D.over.length&&!D.under.length)el('caption','No value pair stands out',pm).className='hint';
+}
+async function contradictionsFor(){
+ if(!FD.sel)return;const{a,b}=FD.sel;$('#fcmsg').textContent='Scanning every row…';
+ try{const d=await fcall('fields.contra',{a,b});const o=d.out;FD.contra=o;
+  $('#fcmsg').textContent=`${I(o.total)} of ${I(o.scanned||0)} rows break the pattern${o.total>o.rows.length?` (first ${I(o.rows.length)} kept)`:''} · ${o.reason}`;
+  const t=$('#fcon');t.replaceChildren();if(!o.rows.length)return;
+  const h=el('tr',undefined,t);['row',a,b,'expected','z'].forEach((x,i)=>{const th=el('th',x,h);if(i===0||i===4)th.className='num';});
+  for(const r of o.rows.slice(0,60)){const tr=el('tr',undefined,t);const c0=el('td',I(r.row+1),tr);c0.className='num';el('td',typeof r.a==='number'?Charts.fmt(r.a):String(r.a).slice(0,30),tr);el('td',typeof r.b==='number'?Charts.fmt(r.b):String(r.b).slice(0,30),tr);el('td',r.expected,tr);const z=el('td',r.z??'',tr);z.className='num';}
+  $('#fcopy').disabled=$('#fmark').disabled=false;
+ }catch(e){$('#fcmsg').textContent='Failed: '+e.message;}
+}
+/* vertices behind contradiction rows. Vertex table: the row is the vertex. Imported records: fetch the full rows, then
+   a node-table graph matches the vertex carrying all of the row's values; an edge or chain graph marks the row's endpoints */
+async function markContradictions(){
+ const o=FD.contra;if(!o||!FD.sel)return;const{a,b}=FD.sel,set=new Set(),vs=S.g.vertices;
+ if(FD.source==='v'){if(FD.gen!==S.gen)return toast('The graph changed since the analysis: analyse again','warn');for(const r of o.rows)set.add(r.row);}
+ else{
+  if(!IM.sum||S.meta.title!==IM.name)return toast('The current graph was not built from these records','warn');
+  const d=await fcall('fields.rows',{rows:o.rows.map(r=>r.row)}),C=d.columns,ti=+FD.source.slice(3),roles=IM.spec.roles[ti]||{};
+  const key=(f,v)=>f+'\u0001'+String(v).trim(),idx=new Map(),add=(k,i)=>{let l=idx.get(k);if(!l)idx.set(k,l=[]);l.push(i);},lab=new Map();
+  vs.forEach((v,i)=>{if(S.meta.groupField==='field'&&v.group!==undefined)add(key(v.group,v.label),i);if(v.attrs)for(const f of C)if(v.attrs[f]!==undefined&&v.attrs[f]!==null)add(key(f,v.attrs[f]),i);if(S.meta.groupField&&C.includes(S.meta.groupField)&&v.group!==undefined)add(key(S.meta.groupField,v.group),i);const L=String(v.label);if(!lab.has(L))lab.set(L,[]);lab.get(L).push(i);});
+  const attrCols=C.filter(f=>vs.some(v=>v.attrs&&f in v.attrs)),nodeTable=attrCols.length>=2&&S.meta.groupField!=='field',ends=C.filter(c=>roles[c]==='source'||roles[c]==='target');
+  for(const row of d.rows){
+   if(nodeTable){let cand=null;row.forEach((v,ci)=>{if(v===null||v===undefined||!attrCols.includes(C[ci]))return;const l=new Set(idx.get(key(C[ci],v))||[]);cand=cand?new Set([...cand].filter(x=>l.has(x))):l;});if(cand)for(const x of cand)set.add(x);}
+   else row.forEach((v,ci)=>{if(v===null||v===undefined)return;for(const x of idx.get(key(C[ci],v))||[])set.add(x);if(ends.includes(C[ci]))for(const x of lab.get(String(v).trim())||[])set.add(x);});
+  }
+ }
+ if(!set.size)return toast('None of these rows maps to a vertex of the current graph','warn');
+ S.mark={set,title:'contradictions',label:`${a} ↔ ${b}`};S.markVer=(S.markVer||0)+1;S.colorCache=null;$('#cmode').value='mark';toast(`Marked ${I(set.size)} vertices; the Graph view highlights them`);
+}
+async function automagic(){
+ const r=FD.res&&(FD.source===$('#fsrc').value)?FD.res:await analyseFields();if(!r||!r.pairs.length)return;
+ const p=r.pairs[0];await selectPair(p.a,p.b);
+ const sg=r.suggest;
+ if(sg.x&&vfield(sg.x)&&(!sg.y||vfield(sg.y)))layoutBy(sg.x,sg.y);else if(vfield(p.a)&&vfield(p.b))layoutBy(p.a,p.b);
+ if(sg.colour&&vfield(sg.colour))colourBy(sg.colour);
+ await contradictionsFor();if(FD.contra&&FD.contra.total)await markContradictions();
+ toast(`Strongest relationship: ${p.a} ↔ ${p.b} (${p.score.toFixed(2)})`);
+}
+/* wiring */
+CH.fpair=new Charts.Chart($('#ch-fpair'),{title:'Pair',kind:'dots',height:260,x:{title:''},y:{title:''}});
+$('#frun').onclick=analyseFields;$('#fauto').onclick=automagic;
+$('#flens').onchange=e=>{FD.lens=e.target.value;drawHeat();};
+$('#fcontra').onclick=contradictionsFor;$('#fmark').onclick=markContradictions;
+$('#fmap').onclick=()=>{if(FD.sel){layoutBy(FD.sel.a,FD.sel.b);show('Graph');}};
+$('#fcolour').onclick=()=>{if(FD.sel)colourBy(FD.sel.a)||colourBy(FD.sel.b);};
+$('#fcopy').onclick=()=>{const o=FD.contra;if(!o)return;const{a,b}=FD.sel,q=s=>/[",\n]/.test(String(s))?'"'+String(s).replace(/"/g,'""')+'"':String(s);copy(`row,${q(a)},${q(b)},expected,z\n`+o.rows.map(r=>[r.row+1,q(r.a),q(r.b),q(r.expected),r.z??''].join(',')).join('\n'),'Contradictions CSV');};
+{const cv=$('#fheat'),tip=$('#fheattip');
+ cv.addEventListener('pointermove',e=>{const h=heatHit(e);if(!h||h.i===h.j){tip.hidden=true;return;}const r=FD.res,N=r.fields.length,A=r.fields[h.i],B=r.fields[h.j];
+  tip.hidden=false;tip.textContent=`${A} ↔ ${B}\nscore ${r.matrix[h.i*N+h.j].toFixed(3)} · stability ${r.stability[h.i*N+h.j].toFixed(2)}\n${A} → ${B} ${r.uncertainty[h.i*N+h.j].toFixed(2)} · ${B} → ${A} ${r.uncertainty[h.j*N+h.i].toFixed(2)}\nclick for details`;
+  tip.style.left=Math.min(h.x+14,cv.clientWidth-220)+'px';tip.style.top=(h.y+12)+'px';});
+ cv.addEventListener('pointerleave',()=>tip.hidden=true);
+ cv.addEventListener('click',e=>{const h=heatHit(e);if(h&&h.i!==h.j)selectPair(FD.res.fields[h.i],FD.res.fields[h.j]);});}
 
 /* ── code map: static function / call analysis of any JS sources ── */
 const Code={files:{},fns:[],sel:null,nodes:[]};

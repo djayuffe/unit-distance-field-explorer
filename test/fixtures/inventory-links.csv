@@ -1,0 +1,92 @@
+local_host,local_if,remote_host,medium,bandwidth_gbps,latency_ms,site,region,role,vendor,severity,status
+osl-cr1,Hu0/0/0/4,trd-cr1,fiber,400,2.27,osl,east,core,Cisco IOS-XR,5,up
+osl-cr1,Hu0/0/0/5,svg-cr1,fiber,400,1.81,osl,east,core,Cisco IOS-XR,5,up
+osl-ds1,Te0/0/9,osl-cr1,fiber,100,1.30,osl,east,distribution,Juniper MX,3,up
+osl-ds2,Te0/0/11,osl-cr1,fiber,100,1.47,osl,east,distribution,Arista,2,down
+osl-ds3,Te0/0/18,osl-cr1,fiber,100,1.04,osl,east,distribution,Arista,6,up
+osl-ac1,Gi0/12,osl-ds1,fiber,10,2.30,osl,east,access,Cisco IOS,2,up
+osl-ac1,Gi0/16,osl-ds2,fiber,10,1.67,osl,east,access,Cisco IOS,6,degraded
+osl-ac1,Gi0/22,osl-ds3,fiber,10,2.02,osl,east,access,Cisco IOS,5,up
+osl-ac2,Gi0/8,osl-ds1,copper,1,5.32,osl,east,access,MikroTik,6,degraded
+osl-ac2,Gi0/6,osl-ds2,copper,1,2.80,osl,east,access,MikroTik,3,up
+osl-ac2,Gi0/5,osl-ds3,fiber,10,1.45,osl,east,access,MikroTik,3,up
+osl-ac3,Gi0/11,osl-ds1,fiber,10,1.62,osl,east,access,Arista,3,degraded
+osl-ac3,Gi0/20,osl-ds2,fiber,10,2.28,osl,east,access,Arista,6,down
+osl-ac3,Gi0/1,osl-ds3,fiber,10,0.56,osl,east,access,Arista,2,up
+osl-ac4,Gi0/23,osl-ds1,fiber,10,1.17,osl,east,access,MikroTik,2,up
+osl-ac4,Gi0/2,osl-ds2,copper,1,4.64,osl,east,access,MikroTik,6,up
+osl-ac4,Gi0/6,osl-ds3,fiber,10,0.87,osl,east,access,MikroTik,6,up
+osl-ac5,Gi0/16,osl-ds1,fiber,10,1.67,osl,east,access,MikroTik,6,up
+osl-ac5,Gi0/0,osl-ds2,fiber,10,0.83,osl,east,access,MikroTik,6,up
+osl-ac5,Gi0/6,osl-ds3,copper,1,6.95,osl,east,access,MikroTik,5,up
+osl-ac6,Gi0/14,osl-ds1,fiber,10,1.55,osl,east,access,Cisco IOS,5,degraded
+osl-ac6,Gi0/0,osl-ds2,fiber,10,1.54,osl,east,access,Cisco IOS,4,up
+osl-ac6,Gi0/16,osl-ds3,copper,1,6.88,osl,east,access,Cisco IOS,6,up
+trd-ds1,Te0/0/14,trd-cr1,fiber,100,0.62,trd,mid,distribution,Juniper MX,6,up
+trd-ds2,Te0/0/0,trd-cr1,fiber,100,1.12,trd,mid,distribution,Arista,4,degraded
+trd-ds3,Te0/0/16,trd-cr1,fiber,100,1.52,trd,mid,distribution,Juniper MX,5,down
+trd-ac1,Gi0/8,trd-ds1,fiber,10,0.48,trd,mid,access,MikroTik,5,up
+trd-ac1,Gi0/19,trd-ds2,fiber,10,1.94,trd,mid,access,MikroTik,3,up
+trd-ac1,Gi0/15,trd-ds3,fiber,10,0.45,trd,mid,access,MikroTik,6,up
+trd-ac2,Gi0/23,trd-ds1,fiber,10,1.77,trd,mid,access,Cisco IOS,6,up
+trd-ac2,Gi0/11,trd-ds2,fiber,10,1.86,trd,mid,access,Cisco IOS,3,up
+trd-ac2,Gi0/23,trd-ds3,copper,1,5.92,trd,mid,access,Cisco IOS,5,up
+trd-ac3,Gi0/7,trd-ds1,fiber,10,1.90,trd,mid,access,MikroTik,4,degraded
+trd-ac3,Gi0/7,trd-ds2,fiber,10,1.84,trd,mid,access,MikroTik,5,up
+trd-ac3,Gi0/11,trd-ds3,fiber,10,1.26,trd,mid,access,MikroTik,3,degraded
+trd-ac4,Gi0/1,trd-ds1,fiber,10,0.45,trd,mid,access,MikroTik,6,up
+trd-ac4,Gi0/3,trd-ds2,fiber,10,0.47,trd,mid,access,MikroTik,2,up
+trd-ac4,Gi0/12,trd-ds3,fiber,10,0.77,trd,mid,access,MikroTik,2,up
+trd-ac5,Gi0/8,trd-ds1,fiber,10,1.83,trd,mid,access,MikroTik,6,up
+trd-ac5,Gi0/0,trd-ds2,copper,1,8.66,trd,mid,access,MikroTik,5,degraded
+trd-ac5,Gi0/3,trd-ds3,copper,1,8.24,trd,mid,access,MikroTik,5,up
+trd-ac6,Gi0/23,trd-ds1,fiber,10,1.94,trd,mid,access,Cisco IOS,6,degraded
+trd-ac6,Gi0/4,trd-ds2,fiber,10,0.92,trd,mid,access,Cisco IOS,3,degraded
+trd-ac6,Gi0/6,trd-ds3,fiber,10,1.67,trd,mid,access,Cisco IOS,6,up
+bgo-cr1,Hu0/0/0/2,osl-cr1,fiber,400,1.83,bgo,west,core,Cisco IOS-XR,6,up
+bgo-cr1,Hu0/0/0/6,trd-cr1,fiber,400,0.48,bgo,west,core,Cisco IOS-XR,4,degraded
+bgo-cr1,Hu0/0/0/3,svg-cr1,fiber,400,0.87,bgo,west,core,Cisco IOS-XR,6,up
+bgo-ds1,Te0/0/7,bgo-cr1,fiber,100,1.78,bgo,west,distribution,Arista,6,up
+bgo-ds2,Te0/0/6,bgo-cr1,fiber,100,1.66,bgo,west,distribution,Arista,6,up
+bgo-ds3,Te0/0/23,bgo-cr1,fiber,100,0.31,bgo,west,distribution,Juniper MX,5,up
+bgo-ac1,Gi0/13,bgo-ds1,copper,1,8.32,bgo,west,access,Cisco IOS,3,up
+bgo-ac1,Gi0/12,bgo-ds2,copper,1,9.83,bgo,west,access,Cisco IOS,5,up
+bgo-ac1,Gi0/16,bgo-ds3,fiber,10,0.80,bgo,west,access,Cisco IOS,4,up
+bgo-ac2,Gi0/2,bgo-ds1,copper,1,4.74,bgo,west,access,Cisco IOS,5,up
+bgo-ac2,Gi0/22,bgo-ds2,copper,1,4.25,bgo,west,access,Cisco IOS,4,down
+bgo-ac2,Gi0/5,bgo-ds3,fiber,10,1.16,bgo,west,access,Cisco IOS,5,down
+bgo-ac3,Gi0/11,bgo-ds1,copper,1,5.31,bgo,west,access,Arista,3,up
+bgo-ac3,Gi0/6,bgo-ds2,copper,1,6.17,bgo,west,access,Arista,6,up
+bgo-ac3,Gi0/4,bgo-ds3,fiber,10,1.81,bgo,west,access,Arista,2,up
+bgo-ac4,Gi0/11,bgo-ds1,fiber,10,0.62,bgo,west,access,Cisco IOS,5,up
+bgo-ac4,Gi0/10,bgo-ds2,fiber,10,2.00,bgo,west,access,Cisco IOS,4,up
+bgo-ac4,Gi0/23,bgo-ds3,fiber,10,2.30,bgo,west,access,Cisco IOS,6,up
+bgo-ac5,Gi0/14,bgo-ds1,copper,1,2.78,bgo,west,access,MikroTik,5,up
+bgo-ac5,Gi0/2,bgo-ds2,fiber,10,1.04,bgo,west,access,MikroTik,6,up
+bgo-ac5,Gi0/6,bgo-ds3,fiber,10,2.23,bgo,west,access,MikroTik,4,up
+bgo-ac6,Gi0/3,bgo-ds1,fiber,10,0.67,bgo,west,access,Cisco IOS,6,up
+bgo-ac6,Gi0/8,bgo-ds2,fiber,10,1.28,bgo,west,access,Cisco IOS,6,up
+bgo-ac6,Gi0/5,bgo-ds3,copper,1,6.89,bgo,west,access,Cisco IOS,6,degraded
+svg-cr1,Hu0/0/0/2,trd-cr1,fiber,400,0.90,svg,west,core,Cisco IOS-XR,6,down
+svg-ds1,Te0/0/4,svg-cr1,fiber,100,0.37,svg,west,distribution,Juniper MX,6,up
+svg-ds2,Te0/0/9,svg-cr1,fiber,100,1.27,svg,west,distribution,Arista,6,up
+svg-ds3,Te0/0/0,svg-cr1,fiber,100,0.46,svg,west,distribution,Juniper MX,6,down
+svg-ac1,Gi0/12,svg-ds1,fiber,10,2.22,svg,west,access,Arista,6,up
+svg-ac1,Gi0/2,svg-ds2,fiber,10,2.07,svg,west,access,Arista,5,up
+svg-ac1,Gi0/15,svg-ds3,fiber,10,2.28,svg,west,access,Arista,3,up
+svg-ac2,Gi0/18,svg-ds1,copper,1,8.65,svg,west,access,MikroTik,6,degraded
+svg-ac2,Gi0/13,svg-ds2,fiber,10,1.45,svg,west,access,MikroTik,5,up
+svg-ac2,Gi0/22,svg-ds3,copper,1,9.97,svg,west,access,MikroTik,4,up
+svg-ac3,Gi0/15,svg-ds1,fiber,10,2.29,svg,west,access,MikroTik,5,up
+svg-ac3,Gi0/14,svg-ds2,fiber,10,0.95,svg,west,access,MikroTik,5,degraded
+svg-ac3,Gi0/13,svg-ds3,fiber,10,2.22,svg,west,access,MikroTik,6,up
+svg-ac4,Gi0/10,svg-ds1,copper,1,5.71,svg,west,access,MikroTik,5,up
+svg-ac4,Gi0/22,svg-ds2,fiber,10,0.55,svg,west,access,MikroTik,6,up
+svg-ac4,Gi0/6,svg-ds3,fiber,10,2.15,svg,west,access,MikroTik,4,up
+svg-ac5,Gi0/6,svg-ds1,fiber,10,1.53,svg,west,access,MikroTik,5,down
+svg-ac5,Gi0/15,svg-ds2,fiber,10,2.26,svg,west,access,MikroTik,5,down
+svg-ac5,Gi0/6,svg-ds3,copper,1,6.34,svg,west,access,MikroTik,4,up
+svg-ac6,Gi0/18,svg-ds1,fiber,10,0.94,svg,west,access,Cisco IOS,4,down
+svg-ac6,Gi0/16,svg-ds2,fiber,10,1.86,svg,west,access,Cisco IOS,6,down
+svg-ac6,Gi0/23,svg-ds3,fiber,10,0.39,svg,west,access,Cisco IOS,6,up
+trd-ac4,Gi0/9,trd-ds2,copper,100,7.10,trd,mid,access,MikroTik,3,up

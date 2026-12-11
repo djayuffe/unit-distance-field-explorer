@@ -412,7 +412,7 @@ function build(parsed,spec,progress){
  const t=T[spec.edgeTable];if(!t)throw Error('Choose a table');
  const filt=compileFilter(spec.filter,t.columns);
  const rowOk=r=>!filt||filt(r);
- let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null;
+ let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null,chained=false;const chainMeta=new Map();
  const vid=k=>{let i=ids.get(k);if(i===undefined){i=ids.size;ids.set(k,i);nodeRow.push(-1);}return i;};
  const seen=new Set();let self=0,dup=0,missing=0,filtered=0;const bad=[];
  const link=(a,b)=>{if(a===b){self++;return;}const k=a<b?a*67108864+b:b*67108864+a;if(seen.has(k)){dup++;return;}seen.add(k);edges.push(a<b?[a,b]:[b,a]);};
@@ -422,9 +422,28 @@ function build(parsed,spec,progress){
   log.push(`${ids.size} vertices from table “${N.path}”${idc<0?' (row number is the id)':''}`);
  };
  if(spec.mode==='edges'||spec.mode==='adjacency'){
-  if(spec.nodeTable>=0)nodes(spec.nodeTable);
+  if(spec.nodeTable>=0&&!(spec.mode==='edges'&&isChained(spec,T)))nodes(spec.nodeTable);
   const before=ids.size;
-  if(spec.mode==='edges'){
+  const colsOf=role=>t.columns.map((c,i)=>R[spec.edgeTable][c]===role?i:-1).filter(i=>i>=0),SC=colsOf('source'),TC=colsOf('target');
+  chained=spec.mode==='edges'&&(SC.length>1||TC.length>1||spec.idMode==='field-value'||spec.idMode==='role-field-value');
+  if(chained){
+   /* multi-field chains: every row becomes a path src₁ → src₂ → … → dst₁ → … through the non-empty values of the chosen
+      fields (multi-hop), or one edge from the first source value to the first target value (single-hop) */
+   if(!SC.length||!TC.length)throw Error('Mark at least one source field and one target field');
+   const idm=spec.idMode==='value'||spec.idMode==='role-field-value'?spec.idMode:'field-value',multi=spec.chain!=='single',maxL=Math.max(2,Math.min(32,+spec.maxChain||10));
+   const nid=(ro,f,v)=>idm==='value'?v:idm==='field-value'?f+'='+v:ro+':'+f+'='+v;let rowsUsed=0,lenSum=0;
+   if(spec.nodeTable>=0)warn.push('the vertex table is not used with multi-field chains (vertices are field values)');
+   t.rows.forEach((r,k)=>{
+    if(!rowOk(r)){filtered++;return;}
+    const pcs=[];for(const c of SC){const v=keyOf(r[c]);if(v!==null)pcs.push(['src',c,v]);}const ns=pcs.length;for(const c of TC){const v=keyOf(r[c]);if(v!==null)pcs.push(['dst',c,v]);}
+    if(!ns||pcs.length===ns){missing++;if(bad.length<5)bad.push(k+1);return;}
+    const chain=multi?pcs.slice(0,maxL):[pcs[0],pcs[ns]];if(chain.length<2){missing++;return;}
+    let prev=-1;for(const[ro,c,v]of chain){const f=t.columns[c],i=vid(nid(ro,f,v));let m=chainMeta.get(i);if(!m){m={field:f,role:ro,value:v,rows:0};chainMeta.set(i,m);}m.rows++;if(prev>=0)link(prev,i);prev=i;}
+    rowsUsed++;lenSum+=chain.length;
+    if(edges.length>LIMIT.edges*4)throw Error('More than '+LIMIT.edges*4+' edges before reduction: add a filter or lower the maximum chain length');
+   });
+   log.push(`${rowsUsed} rows → ${multi?'chains':'edges'} through ${SC.map(c=>t.columns[c]).join(', ')} → ${TC.map(c=>t.columns[c]).join(', ')}${multi?`, average length ${(lenSum/Math.max(1,rowsUsed)).toFixed(2)} (at most ${maxL})`:''}; vertex ids are ${idm==='value'?'the values':idm==='field-value'?'field=value':'role:field=value'}`);
+  }else if(spec.mode==='edges'){
    const sc=colOf(spec.edgeTable,'source'),tc=colOf(spec.edgeTable,'target');
    if(sc<0||tc<0)throw Error('Mark one field as source and one as target');
    if(spec.nodeTable<0){ // integer ids: keep numeric order so vertex i is id i
@@ -493,7 +512,7 @@ function build(parsed,spec,progress){
  if(red.map){order=red.keep;edges=edges.filter(([a,b])=>red.map[a]>=0&&red.map[b]>=0).map(([a,b])=>[red.map[a],red.map[b]]);n=order.length;}
  // vertex records
  say('vertices');
- const names=[...ids.keys()],NT=nodeTab>=0?T[nodeTab]:null,role=r=>colOf(nodeTab,r);
+ const names=[...ids.keys()],NT=nodeTab>=0&&!chained?T[nodeTab]:null,role=r=>colOf(nodeTab,r);
  const lc=role('label'),ic=role('id'),gc=role('group'),xc=spec.mode==='points'?-1:role('x'),yc=spec.mode==='points'?-1:role('y'),skip=new Set([role('x'),role('y'),role('neighbors'),role('source'),role('target')]);
  const attrCols=!NT?[]:spec.mode==='matrix'?(NT.matrix&&NT.matrix.labelColumn?[0]:[]):NT.columns.map((c,i)=>i).filter(i=>!skip.has(i)&&NT.profile[i].type!=='empty').slice(0,16);
  const adj=Engine.adjacency(n,edges),feat=exactPts?null:sketch(n,adj),sp=spiral(n);
@@ -505,6 +524,7 @@ function build(parsed,spec,progress){
   const k=nodeRow[o],r=NT&&k>=0?NT.rows[k]:null,v={label:names[o]};
   if(r){if(lc>=0&&r[lc]!==null)v.label=String(r[lc]);else if(ic>=0&&r[ic]!==null)v.label=String(r[ic]);if(gc>=0)v.group=r[gc]===null?'':String(r[gc]);
    if(attrCols.length){v.attrs={};for(const c of attrCols){const x=r[c];if(x!==null&&x!==undefined)v.attrs[NT.columns[c]]=Array.isArray(x)?'['+x.length+']':x;}}}
+  const cm=chainMeta.get(o);if(cm){v.label=cm.value;v.group=cm.field;v.attrs={side:cm.role==='src'?'source':'target',rows:cm.rows};}
   if(exactPts){const p=exactPts.g.vertices[o];v.x=p.x;v.y=p.y;v.exact=p.exact;v.fieldVec=p.fieldVec;if(!r||lc<0&&ic<0)v.label='p'+((nodeRow[o]??o)+1);}
   else{
    let x=NaN,y=NaN;
@@ -529,10 +549,30 @@ function build(parsed,spec,progress){
   for(const[a,b]of edges){if(!P[a]||!P[b]){other++;continue;}const dx=F.sub(P[a][0],P[b][0]),dy=F.sub(P[a][1],P[b][1]);F.eq(F.add(F.mul(dx,dx),F.mul(dy,dy)),one)?unit++:other++;}
   unitInfo={unit,other};log.push(`exact check over ℚ(${gens.map(g=>'√'+g).join(', ')}): ${unit} edges have length exactly 1, ${other} do not`);
  }
- const groups=gc>=0?new Set(vertices.map(v=>v.group)).size:0;
+ const sem=chained?[]:semantics(vertices);if(sem.length)log.push('network semantics derived: '+sem.join(', '));
+ const groups=gc>=0||chained?new Set(vertices.map(v=>v.group)).size:0;
  const info={mode:spec.mode,source:parsed.format,vertices:n,edges:edges.length,hasCoords:!!hasCoords,exact:!!(exactPts||(unitInfo&&!unitInfo.other)),groups,unitInfo};
  log.unshift(`${parsed.format} → ${n} vertices, ${edges.length} edges (${spec.mode})`);
- return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:attrCols.map(c=>NT.columns[c]),groupField:gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
+ return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:[...(chained?['side','rows']:attrCols.map(c=>NT.columns[c])),...sem],groupField:chained?'field':gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
+}
+const isChained=(spec,T)=>{const t=T[spec.edgeTable];if(!t)return false;const R=spec.roles[spec.edgeTable]||{},n=r=>t.columns.filter(c=>R[c]===r).length;return n('source')>1||n('target')>1||spec.idMode==='field-value'||spec.idMode==='role-field-value';};
+/* network semantics (from Dabaru): device role class, vendor and alarm level from the usual inventory and syslog fields */
+const SEMF={role:W(['role','devicerole','function','functionclass','tier','devicetype','nodetype']),vendor:W(['vendor','manufacturer','make','hwvendor','platformvendor','chassisvendor','platform']),
+ severity:W(['severity','alarmseverity','sev','syslogseverity','loglevel','level','priority']),status:W(['status','state','health','operstatus','adminstatus'])};
+function semantics(vertices){
+ const keys=new Set();for(const v of vertices.slice(0,2000))if(v.attrs)for(const k in v.attrs)keys.add(k);
+ const find=w=>[...keys].find(k=>SEMF[w].has(norm(k))),fr=find('role'),fv=find('vendor'),fs=find('severity'),ft=find('status'),out=[];
+ if(!fr&&!fv&&!fs&&!ft)return out;
+ const roleOf=s=>/core|^cr-|edge|border|gw|gateway|pe\b/.test(s)?'core':/dist|agg|leaf|spine/.test(s)?'distribution':/access|^acc|^sw-/.test(s)?'access':/cpe|customer|^ce-/.test(s)?'customer':/firewall|^fw/.test(s)?'security':/server|compute|hypervisor|host/.test(s)?'server':'other';
+ const vendorOf=s=>{for(const[k,re]of[['Cisco',/cisco/],['Juniper',/juniper|jnpr/],['MikroTik',/mikrotik/],['Arista',/arista/],['Huawei',/huawei/],['Nokia',/nokia|alcatel/],['Dell',/dell/],['HPE',/\bhp|hewlett|aruba/],['Fortinet',/forti/],['Palo Alto',/palo/],['Ericsson',/ericsson/]])if(re.test(s))return k;return'other';};
+ let nr=0,nv=0,na=0;
+ for(const v of vertices){const a=v.attrs;if(!a)continue;
+  if(fr&&a[fr]!=null&&a[fr]!==''){a['net.role']=roleOf(String(a[fr]).toLowerCase());nr++;}
+  if(fv&&a[fv]!=null&&a[fv]!==''){a['net.vendor']=vendorOf(String(a[fv]).toLowerCase());nv++;}
+  let lvl=-1;if(fs&&a[fs]!=null&&a[fs]!==''){const x=Number(a[fs]);if(Number.isFinite(x))lvl=x<=2?2:x<=4?1:0;else{const t=String(a[fs]).toLowerCase();lvl=/crit|emerg|alert|major|fatal/.test(t)?2:/warn|minor|err/.test(t)?1:0;}}
+  if(ft&&a[ft]!=null&&a[ft]!==''){const t=String(a[ft]).toLowerCase();lvl=Math.max(lvl,/crit|down|fail|dead|unreach/.test(t)?2:/warn|degrad|flap/.test(t)?1:0);}
+  if(lvl>=0){a['net.alarm']=['ok','warning','critical'][lvl];na++;}}
+ if(nr)out.push('net.role');if(nv)out.push('net.vendor');if(na)out.push('net.alarm');return out;
 }
 /* a compact, transferable description of a parse for the UI */
 function summary(p){
@@ -540,5 +580,5 @@ function summary(p){
   tables:p.tables.map(t=>({index:t.index,path:t.path,rows:t.rows.length,columns:t.columns,profile:t.profile,matrix:!!t.matrix,
    preview:t.rows.slice(0,12).map(r=>r.map(v=>v===null||v===undefined?'':Array.isArray(v)?'['+v.slice(0,6).join(', ')+(v.length>6?', …':'')+']':String(v).slice(0,60)))}))};
 }
-return{parse,build,summary,sketch,fromEdges,inferField,compileFilter,reduce,unitEdges,estimateUnit,LIMIT,cell};
+return{parse,build,summary,sketch,isChained,semantics,fromEdges,inferField,compileFilter,reduce,unitEdges,estimateUnit,LIMIT,cell};
 })();

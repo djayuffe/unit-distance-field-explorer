@@ -135,6 +135,19 @@ function features(vertices,adj,src,gens){
   return{X,src,name:`${dim} Galois conjugate drawings stacked (${2*dim} dimensions)`,scale:false,names:[...Array(dim).keys()].flatMap(m=>['x '+conj(m),'y '+conj(m)])};
  }
  if(src==='coords')return{X:vertices.map(v=>Float64Array.of(v.x,v.y)),src,name:'vertex coordinates (2 dimensions)',scale:false,names:['x','y']};
+ if(src==='attributes'){
+  /* imported vertex fields: numbers z-scored (missing → mean), categories one-hot over their 6 most common values,
+     identifiers and near-constant fields left out */
+  const keys=new Set();for(const v of vertices)if(v.attrs)for(const k in v.attrs)keys.add(k);if(vertices.some(v=>v.group!==undefined&&v.group!==''))keys.add('\u0000group');
+  const get=k=>k==='\u0000group'?v=>v.group:v=>v.attrs?v.attrs[k]:undefined,cols=[],names=[];
+  for(const k of keys){const g=get(k),vals=vertices.map(g),filled=vals.filter(x=>x!==undefined&&x!==null&&x!=='');if(filled.length<n*.2)continue;
+   const nums=filled.map(Number).filter(Number.isFinite);const label=k==='\u0000group'?'group':k;
+   if(nums.length>=filled.length*.9){const m=nums.reduce((a,b)=>a+b,0)/nums.length,sd=Math.sqrt(nums.reduce((a,b)=>a+(b-m)**2,0)/nums.length)||1;if(sd<1e-12)continue;cols.push(vals.map(x=>{const y=Number(x);return x===undefined||x===null||x===''||!Number.isFinite(y)?0:(y-m)/sd;}));names.push(label);}
+   else{const f=new Map();for(const x of filled){const s=String(x);f.set(s,(f.get(s)||0)+1);}if(f.size<2||f.size>=filled.length*.9)continue;
+    for(const[c]of[...f.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)){cols.push(vals.map(x=>String(x)===c?1:0));names.push(label+'='+c);}}}
+  if(cols.length<2)throw Error('Vertex attributes give fewer than two usable features; choose another input');
+  return{X:Array.from({length:n},(_,i)=>Float64Array.from(cols,c=>c[i])),src,name:`vertex attributes (${cols.length} features: numbers z-scored, categories one-hot)`,scale:false,names};
+ }
  if(src==='sketch')return{X:Ingest.sketch(n,adj),src,name:'random sketch of adjacency rows (32 dimensions)',scale:true,names:Array.from({length:32},(_,i)=>'s'+(i+1))};
  const{rows,marks}=landmarkRows(n,adj,Math.min(n,32)),X=Array.from({length:n},(_,i)=>Float64Array.from(rows,r=>r[i]));
  return{X,src:'structure',name:`graph structure: hop distances to ${rows.length} farthest-point landmarks`,scale:false,names:marks.map(m=>'hops to '+(vertices[m].label||'v'+m))};

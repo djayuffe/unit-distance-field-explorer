@@ -1,7 +1,7 @@
 // Imports every example file (also written to fixtures/) and checks vertex/edge counts.
 import fs from 'fs';import{load}from './lib.mjs';
 const M=load(),fx=new URL('./fixtures/',import.meta.url);
-const expect={'links.csv':[44,66],'petersen.txt':[10,15],'golomb.json':[10,18],'moser.cyjs':[7,11],'degrey-Sa.csv':[397,1974],'degrey-W.csv':[301,1230],'kneser62-matrix.csv':[15,45],'heawood.graphml':[14,21],'grotzsch.gml':[11,20],'petersen-adjacency.json':[10,15],'chvatal.ndjson':[12,24],'routes.geojson':[18,20],'clebsch.net':[16,40],'dodecahedron.mtx':[20,30],'moser-export.json':[7,11]};
+const expect={'links.csv':[44,66],'inventory-links.csv':[40,90],'petersen.txt':[10,15],'golomb.json':[10,18],'moser.cyjs':[7,11],'degrey-Sa.csv':[397,1974],'degrey-W.csv':[301,1230],'kneser62-matrix.csv':[15,45],'heawood.graphml':[14,21],'grotzsch.gml':[11,20],'petersen-adjacency.json':[10,15],'chvatal.ndjson':[12,24],'routes.geojson':[18,20],'clebsch.net':[16,40],'dodecahedron.mtx':[20,30],'moser-export.json':[7,11]};
 let bad=0;
 for(const s of M.Samples.list){
  const{file,text}=M.Samples.get(s.name);fs.writeFileSync(new URL(file,fx),text);
