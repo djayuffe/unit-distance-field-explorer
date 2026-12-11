@@ -44,15 +44,21 @@ if(typeof document==='undefined')self.onmessage=({data})=>{
     r.dirs=pts.every(Boolean)?edgeDirs(F,pts,r.graph.edges):[];}
    post('built',r);
   }else if(data.cmd==='project'){
+   const gens=data.gens||null,v=data.verts,e=data.edges;
    for(const key of data.keys){
+    const t=Date.now();let last=0;
     try{
-     const v=data.verts,e=data.edges,algo={spectral:Dim.spectralLayout,mds:Dim.mdsLayout,pca:Dim.pcaLayout,fr:Dim.forceLayout};
-     const raw=algo[key]?algo[key](v,e):PM.extraProjection(key,v,e);
-     const pos=Dim.normalizeLayout(raw);
-     if(pos.length!==v.length||pos.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))throw Error('invalid coordinates');
-     post('layout',{key,pos,variance:key==='pca'?Dim.pcaLayout._lastVar:null});
-    }catch(e){post('layout',{key,error:e.message});}
+     let res;
+     const opt={...(data.opt||{}),...(data.opts&&data.opts[key]||{}),gens};
+     if(Embed.METHODS[key]||/^galois\d+$/.test(key))res=Embed.run(key,v,e,opt,f=>{const now=Date.now();if(now-last>250){last=now;post('progress',{key,f});}});
+     else{let raw;if(key==='force'){const l=new Dim.LiveForce(v,e),n=v.length,steps=n>20000?40:n>3000?150:600;for(let s=0;s<steps;s+=10){l.step(10);post('progress',{key,f:s/steps});}raw=l.getPositions();}else raw=key==='fr'?Dim.forceLayout(v,e):PM.extraProjection(key,v,e);if(!raw||raw.length!==v.length)throw Error('no layout produced');res={pos:Embed.normalize(raw),info:{input:'graph structure'}};}
+     res.info.seconds=(Date.now()-t)/1000;
+     post('layout',{key,pos:res.pos,info:res.info,quality:Embed.quality(res.pos,e)});
+    }catch(err){post('layout',{key,error:err.message});}
    }
+   post('done',{});
+  }else if(data.cmd==='quality'){
+   for(const it of data.items){try{post('quality',{key:it.key,quality:Embed.quality(it.pos,data.edges)});}catch(err){post('quality',{key:it.key,quality:null});}}
    post('done',{});
   }else if(data.cmd==='solve'){
    if(data.k){const r=colour(n,adj,data.k,data.ms,{proof:data.proof});post('solved',r);return;}

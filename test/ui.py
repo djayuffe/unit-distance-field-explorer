@@ -44,5 +44,5 @@ with sync_playwright() as p:
     # proof: run 12 s then stop
     pg.click('#tabs >> text="Proof"'); pg.click('#prove'); pg.wait_for_timeout(14000); print('jobs',txt('#jobs')); pg.screenshot(path=str(OUT)+'/p2.png'); pg.click('#proofstop'); pg.wait_for_timeout(300); print('proof',txt('#proof')[-140:])
     # gallery compute all
-    pg.click('#tabs >> text="Gallery"'); pg.click('#renderall'); wait("/Done|Stopped/.test(document.querySelector('#galmsg').textContent)",200000); print('gallery',txt('#galmsg')); pg.screenshot(path=str(OUT)+'/gal3.png')
+    pg.click('#tabs >> text="Layouts"'); pg.click('#renderall'); wait("/Done|Stopped|Every/.test(document.querySelector('#galmsg').textContent)",200000); print('gallery',txt('#galmsg')); pg.screenshot(path=str(OUT)+'/gal3.png')
     print('ERR',errs[:20]); b.close()

@@ -18,11 +18,12 @@ function fmt(v,kind){
  const a=Math.abs(v);if(a>=1e4)return cf.format(v);if(a===0)return'0';if(Number.isInteger(v))return nf.format(v);if(a>=100)return nf.format(+v.toFixed(1));if(a>=1)return String(+v.toFixed(3));return String(+v.toPrecision(3));
 }
 function tick(v,step,kind,log){
+ if(!log&&step&&Math.abs(v)<step*1e-6)v=0; // no "-0.0" from floating-point drift
  if(kind==='pct')return log?+(v*100).toPrecision(2)+'%':(v*100).toFixed(step*100<1?1:0)+'%';
  if(kind==='s')return log||v===0&&!step?fmt(v,'s'):v===0?'0':step>=1?nf.format(v)+' s':step>=.1?v.toFixed(1)+' s':Math.round(v*1000)+' ms';
  const a=Math.abs(v);if(a>=1e4)return cf.format(v);
  if(log)return a>=1?nf.format(v):String(+v.toPrecision(2));
- const d=Math.max(0,Math.min(8,-Math.floor(Math.log10(step)+1e-9)));return v.toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
+ const d=Math.max(0,Math.min(8,-Math.floor(Math.log10(step)+1e-9)));if(v===0)return d?(0).toFixed(d):'0';return v.toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
 }
 function linear(lo,hi,n=5){
  if(!(hi>lo)){const c=lo||0;lo=c-(Math.abs(c)||1)*.5;hi=c+(Math.abs(c)||1)*.5;if(c>=0&&lo<0)lo=0;}

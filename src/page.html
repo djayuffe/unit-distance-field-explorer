@@ -86,6 +86,10 @@ tr.sel td{background:#123040}tbody tr[tabindex]{cursor:pointer}tbody tr[tabindex
 #gallery button{position:relative}#gallery button[aria-pressed=true]{border-color:var(--acc)}#gallery button.skip canvas{opacity:.15}#gallery span{display:flex;flex-direction:column;gap:1px;text-align:left}#gallery small{color:var(--mut);font-size:10px}
 .hint{color:var(--mut);font-size:11px;margin:6px 0 0}
 .toolcard{display:flex;flex-direction:column;gap:8px}.toolrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.toolname{width:72px;color:var(--mut);font-size:11px}.inl{display:inline-flex;gap:5px;align-items:center;color:var(--mut);font-size:11px}#solvemsg,#boundmsg{color:var(--ink)}
+.lgrid{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:12px}.lprev{display:flex;flex-direction:column;gap:8px}.lstage{position:relative;flex:1;min-height:320px}#lcv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#ltip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:6px 8px;white-space:pre;z-index:2}#ltiles{margin:0}#ltiles div{font-size:17px;cursor:help}
+#lctl .form label,#lctl label.fld{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:11px}#lctl input,#lctl select{width:100%;min-width:0}#linfo th{width:46%;white-space:nowrap}#linfo td{font-variant-numeric:tabular-nums}
+@media(max-width:760px){.lgrid{grid-template-columns:1fr}.lstage{min-height:300px;aspect-ratio:1}}
 @media(max-width:760px){aside{order:2}main{order:1}#gsearch{width:110px}#inspector{top:auto;bottom:10px;max-height:45%}.chart-tools{margin-left:0}}
 @media(max-width:760px){.cards>.card{grid-column:1/-1!important}.row3{grid-template-columns:1fr 1fr}#imsample{flex:1 1 100%}body{height:auto;overflow:auto}#shell{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line)}.view{min-height:70dvh}#tiles{margin-left:0}}
 </style>
@@ -185,7 +189,38 @@ G = spindle(T, 3)</textarea></label>
   <div class="card" id="ch-proof" style="margin:10px 0"></div>
   <p style="color:var(--mut)">Construction: A. de Grey, “The chromatic number of the plane is at least 5”, arXiv:1804.02385. The solver is this page's own CDCL; it does not log a DRAT proof for this run.</p>
  </div></div></section>
- <section class="view" data-v="Gallery"><div class="bar"><button class="pri" id="renderall">Compute all projections</button><progress id="galprog" hidden></progress><span id="galmsg" role="status"></span></div><div class="scroll"><div id="gallery"></div></div></section>
+ <section class="view" data-v="Layouts"><div class="scroll">
+  <div class="lgrid">
+   <div class="card toolcard" id="lctl">
+    <h3>Embedding</h3>
+    <label class="fld">Method<select id="lmethod" aria-describedby="ldesc"></select></label>
+    <p id="ldesc" class="hint" style="margin:0"></p>
+    <div id="lparams" class="form">
+     <label data-p="input">Input features<select id="linput"><option value="auto">auto (field conjugates if exact, else graph structure)</option><option value="conjugates">field conjugates: all Galois images of x, y</option><option value="coefficients">field coefficients in the ℚ-basis</option><option value="coords">coordinates x, y</option><option value="structure">graph structure: hop distances to landmarks</option><option value="sketch">graph structure: random sketch of adjacency</option></select></label>
+     <label data-p="std">Feature scaling<select id="lstd"><option value="auto">auto (z-scores for coefficients and graph sketches)</option><option value="on">z-scores</option><option value="off">centre only</option></select></label>
+     <div class="row3">
+      <label data-p="perplexity">Perplexity<input id="lperp" type="number" min="2" max="200" step="1"></label>
+      <label data-p="k">Neighbours k<input id="lk" type="number" min="2" max="200" step="1" placeholder="auto"></label>
+      <label data-p="minDist">min_dist<input id="lmd" type="number" min="0" max="1" step="0.05"></label>
+      <label data-p="epochs">Epochs<input id="lep" type="number" min="10" max="5000" step="10" placeholder="auto"></label>
+      <label data-p="landmarks">Landmarks<input id="llm" type="number" min="3" max="1000" step="1" placeholder="auto"></label>
+      <label data-p="sigma">Kernel width ×<input id="lsig" type="number" min="0.05" max="20" step="0.05"></label>
+      <label data-p="t">Diffusion time t<input id="lt" type="number" min="0" max="50" step="0.5"></label>
+      <label data-p="seed">Seed<input id="lseed" type="number" min="0" max="999999" step="1"></label>
+     </div>
+    </div>
+    <div class="row"><button class="pri" id="lrun">Compute</button><button id="lstop" disabled>Stop</button><button id="luse" title="Use this layout in the Graph view">Show in Graph view</button><button id="lcopy" title="Copy id, label, x, y of every vertex as CSV">Copy coordinates</button></div>
+    <progress id="lprog" hidden max="1" value="0" style="width:100%"></progress><p id="lmsg" class="mono" role="status" style="margin:0"></p>
+    <table id="linfo"></table>
+   </div>
+   <div class="card lprev"><h3 id="lprevtitle">Preview</h3><div class="stats" id="ltiles"></div><div class="lstage"><canvas id="lcv" aria-label="Layout preview: hover a vertex for its label, click to pin it"></canvas><div id="ltip" class="mono" hidden></div></div></div>
+  </div>
+  <div class="cards wide" style="margin-top:12px">
+   <div class="card" id="ch-shepard"></div><div class="card" id="ch-scree"></div><div class="card" id="ch-trace"></div><div class="card" id="ch-load"></div>
+   <div class="card" style="grid-column:1/-1;overflow:visible"><h3>Computed layouts, scored against the graph (click a row to preview)</h3><div class="tablewrap"><table id="ltab"></table></div></div>
+   <div class="card" style="grid-column:1/-1"><div class="row"><h3 style="margin:0">Gallery</h3><button class="pri" id="renderall">Compute all that suit this size</button><progress id="galprog" hidden></progress><span id="galmsg" class="mono" role="status"></span></div><p class="hint">Click to preview above · double-click to show in the Graph view.</p><div id="gallery" style="margin-top:8px"></div></div>
+  </div>
+ </div></section>
  <section class="view" data-v="Field lab"><div class="scroll"><div class="cards">
   <div class="card" style="grid-column:1/-1"><h3>Exact calculator</h3><div class="row"><input id="expr" style="flex:1" value="(√3+√11)/(2+√3)" spellcheck="false" aria-label="Expression"></div><table id="calc"></table></div>
   <div class="card"><h3>Extension tower</h3><table id="tower"></table></div>
@@ -203,6 +238,7 @@ G = spindle(T, 3)</textarea></label>
  <tr><td><kbd>/</kbd></td><td>find a vertex (Enter for the next match)</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoom in, zoom out, fit</td></tr>
  <tr><td>arrow keys</td><td>pan</td></tr><tr><td><kbd>f</kbd> · <kbd>Esc</kbd></td><td>centre the pinned vertex · unpin</td></tr>
  <tr><th colspan="2">Directions view</th></tr><tr><td><kbd>←</kbd> <kbd>→</kbd> · <kbd>Space</kbd></td><td>previous / next pair · play or pause</td></tr>
+ <tr><th colspan="2">Layouts view</th></tr><tr><td>Method, input, parameters · Compute</td><td>PCA, MDS, spectral, diffusion maps, Isomap, LLE, t-SNE, UMAP, stress, Galois conjugates…</td></tr><tr><td>Quality tiles, Shepard diagram</td><td>how faithfully a layout keeps graph distances</td></tr>
  <tr><th colspan="2">Charts and tables</th></tr><tr><td><kbd>Tab</kbd> to a chart, then <kbd>←</kbd> <kbd>→</kbd></td><td>read values one by one</td></tr><tr><td>Table button</td><td>the chart's data as a table, with CSV copy</td></tr><tr><td>Column headers</td><td>click to sort</td></tr>
  <tr><th colspan="2">Everywhere</th></tr><tr><td><kbd>?</kbd></td><td>this help</td></tr><tr><td>Drop a file on the page</td><td>import it (CSV, JSON, GraphML, GML, Pajek, Matrix Market, DIMACS)</td></tr></table>
  <p class="hint">Large graphs (over 2,000 vertices) are drawn with WebGL; the View menu switches renderer, vertex size, edge opacity and labels. Background work shows at the top; Stop all cancels it.</p>

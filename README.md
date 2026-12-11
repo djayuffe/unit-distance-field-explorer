@@ -19,7 +19,16 @@ Open `index.html` in a browser. Nothing else is needed: no server, no network, n
   - the importer builds an edge list (with an optional vertex table), adjacency lists, an adjacency matrix, or a unit-distance graph from points. Exact coordinates such as `(√33−3)/6` are read exactly and the number field is inferred;
   - row filters such as `bandwidth_gbps >= 100 and medium != copper`;
   - inputs that are too large are reduced by k-core, largest component or a breadth-first sample, up to 60,000 vertices and 600,000 edges.
-- **Graph view.** WebGL2 renderer above 2,000 vertices: positions sit in a float texture, so all edges are drawn in one call and only redrawn when something changes. The page falls back to a cached 2D canvas when WebGL2 is missing or runs in software. Pan, zoom (wheel, pinch, buttons, keys), find a vertex, and a details panel for the pinned vertex with clickable neighbours. Colour by DSATUR or solver colouring, degree, core number, local clustering, component, distance or any imported field, with a legend. Edges can be coloured by direction. View settings cover vertex size, edge opacity, labels and renderer. Export to PNG or SVG. 26 layouts, with projections that are too slow for the size skipped.
+- **Graph view.** WebGL2 renderer above 2,000 vertices: positions sit in a float texture, so all edges are drawn in one call and only redrawn when something changes. The page falls back to a cached 2D canvas when WebGL2 is missing or runs in software. Pan, zoom (wheel, pinch, buttons, keys), find a vertex, and a details panel for the pinned vertex with clickable neighbours. Colour by DSATUR or solver colouring, degree, core number, local clustering, component, distance or any imported field, with a legend. Edges can be coloured by direction. View settings cover vertex size, edge opacity, labels and renderer. Export to PNG or SVG. 26 layouts, plus one exact drawing per Galois conjugate of the field.
+- **Layouts and dimensionality reduction** (`src/embed.js`, Layouts tab). Every method is deterministic (seeded) and runs in a worker with progress:
+  - linear: exact PCA (eigendecomposition of the feature covariance, with scree and loadings) and seeded random projection;
+  - distance: classical MDS, landmark MDS (de Silva–Tenenbaum, farthest-point landmarks), SMACOF stress majorisation, Kamada–Kawai with damped Newton steps, Sammon mapping. The iterative ones never increase their objective;
+  - spectral: Laplacian eigenmaps, diffusion maps and kernel PCA. Small problems are decomposed exactly, large ones with Lanczos plus Chebyshev filtering and deflated restarts, so symmetric graphs (Petersen, grids, rotational constructions) keep both axes;
+  - manifold learning: Isomap (kNN geodesics), LLE (shift-invert), exact t-SNE (perplexity calibration, early exaggeration, gains) and UMAP (fuzzy kNN graph, a and b fitted to min_dist, negative sampling);
+  - input features: the Galois conjugates of the exact coordinates (Minkowski embedding), field coefficients, plain coordinates, hop distances to landmarks, or a random sketch of the adjacency;
+  - Galois conjugates: applying √g ↦ −√g gives another exact unit-distance drawing of the same graph, since |σ(u) − σ(v)|² = σ(1) = 1;
+  - quality against the graph for every layout: neighbour recall, Spearman ρ between hop and layout distance, normalised stress, edge-length variation, a Shepard diagram, and a sortable comparison table;
+  - sizes: spectral, landmark MDS, PCA and UMAP handle 60,000 vertices; exact pairwise methods have stated limits.
 - **Charts** (SVG, own component): degree distribution (histogram or log–log tail), colour class sizes, adjacency spectrum (sorted or density), distance distribution, core decomposition, clustering by degree, component sizes, benchmark time against size, and live SAT progress during the proof. Axes use linear or log scales with formatted ticks and reference lines. Hover a chart, or move through it with the keyboard, for exact values. Each chart has a table view with CSV copy. The categorical palette is checked for colour-blind separation on the dark surface.
 - **Interface.** Tabs with keyboard and URL support, toasts for results and errors, an indicator for background work with Stop all, sortable and filterable tables, a help dialog (`?`), and a mobile layout.
 
@@ -40,6 +49,7 @@ node test/ingest.mjs                    # all 15 example formats, expected verte
 node test/datasets.mjs                  # every dataset, de Grey counts, χ with the page's SAT solver
 python3 test/chi_check.py               # cross-checks each exact χ with python-sat (pip install python-sat)
 node test/bounds.mjs                    # ϑ and χf on known graphs, writes CNF + DRAT proofs
+node test/embed.mjs                     # PCA exactness, eigenvalue multiplicities, grid layouts, monotone optimisers, conjugate drawings
 python3 test/drat_check.py              # independent RUP check of those proofs
 python3 test/generate_big.py            # large inputs for scaling (written to test/out/)
 python3 test/browser.py test/out/big_ba.txt test/out/big_lattice.csv   # end-to-end in headless Chromium (playwright)
@@ -52,7 +62,8 @@ python3 test/proof.py                   # runs the Proof tab, about 2 minutes
 index.html        built app (open this)
 build.py          build script
 src/              engine and UI: core (field arithmetic), engine (graphs, colouring, invariants), construct,
-                  sat, bounds, datasets, ingest, samples, workers, app, codemap, page.html (template)
+                  sat, bounds, datasets, ingest, samples, embed (dimensionality reduction), workers,
+                  charts, glgraph, app, layouts (Layouts view), codemap, page.html (template)
 original/         the original Q(√2,√3,√5,√11) explorer this grew out of; layout and shader code is reused
 test/             tests and fixtures
 ```

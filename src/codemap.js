@@ -29,7 +29,7 @@ const FEATURES=[
  ['Colouring','greedyColor canColor _cycleColoringMode _getDispColor','Analysis'],
  ['Graph invariants','computeDiameter computeClique computeClusteringCoeff computeOddGirth computeGirth estimateIndependence _computeComponents','Analysis'],
  ['Lovász estimate','lovaszTheta','Analysis'],
- ['Projections','spectralLayout mdsLayout pcaLayout normalizeLayout extraProjection manifold neighborEmbedding relax eigen','Gallery'],
+ ['Projections (original source; the page uses its own Embed engine)','spectralLayout mdsLayout pcaLayout normalizeLayout extraProjection manifold neighborEmbedding relax eigen','Layouts'],
  ['Force simulation','LiveForce step forceLayout','Graph'],
  ['GPU effects','init draw upload attributes begin finish','Directions'],
  ['Details panel / instruments','createDetails drawInstruments','Analysis'],

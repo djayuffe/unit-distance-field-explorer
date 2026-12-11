@@ -3,7 +3,6 @@ const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef'
 const RAMP=[[23,87,172],[37,125,224],[81,156,237],[157,200,247],[204,227,253]]; // one-hue sequential ramp, dark → light
 const ramp=t=>{t=Math.max(0,Math.min(1,Number.isFinite(t)?t:0))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(t)),f=t-i,a=RAMP[i],b=RAMP[i+1];return`rgb(${a.map((x,k)=>Math.round(x+(b[k]-x)*f)).join(',')})`;};
 const N=v=>Charts.fmt(v),I=v=>Number(v).toLocaleString('en');
-const PROJECTIONS=[...PROJ.PROJECTIONS,{key:'fr',label:'Fruchterman–Reingold',group:'Graph layouts',desc:'Annealed spring embedder (forceLayout)'}];
 const ORIGINAL=JSON.parse($('#tsdata').textContent);
 const lines=a=>a.map(x=>({t:x}));
 const PRESETS={
@@ -103,8 +102,6 @@ function build(){
  });
 }
 const LIMIT=Ingest.LIMIT.vertices;
-/* largest vertex count each projection handles in reasonable time (measured); the rest are linear */
-const PLIMIT={random:5000,mds:2500,landmark:1600,fr:1600,diffusion:1000,isomap:800,sammon:800,stress:800,kamada:800,kernel:800,lle:800,tsne:800,umap:800};
 
 /* ── graph state and history ── */
 function showGraph(g,ctx={}){
@@ -127,12 +124,12 @@ function setGraph(g){
  if($('#cmode').value==='exact')$('#cmode').value='dsatur';
  colourOptions();
  const circle=g.vertices.map((_,i)=>({x:Math.cos(2*Math.PI*i/n),y:Math.sin(2*Math.PI*i/n)}));
- S.layouts={geometric:Dim.normalizeLayout(g.vertices.map(v=>({x:v.x,y:-v.y}))),circular:circle,
+ S.layouts={geometric:Embed.normalize(g.vertices.map(v=>({x:v.x,y:-v.y}))),circular:circle,
   spindle:g.vertices.map((v,i)=>{const a=v.moser?i*2.399:i/n*2*Math.PI,r=v.moser?.4:1;return{x:r*Math.cos(a),y:r*Math.sin(a)};})};
- S.pos=S.layouts.geometric.map(p=>({...p}));S.variance=null;
+ S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lprevP=null;
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
- tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);
+ projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Layouts')layoutsTab();
  job('stats',{cmd:'stats',n,edges:g.edges,budget:n>20000?8000:6000},d=>{if(d.type==='stat'){S.stats[d.k]=d.v;if(['clique','alpha','coreNumbers','localClustering'].includes(d.k))S.colorCache=null;if(S.tab==='Analysis'||d.k==='alpha')analysis();if(d.k==='components'||d.k==='degeneracy')tiles();if(d.k==='coreNumbers'||d.k==='localClustering')S.inspected=-2;}else if(d.type==='error')toast('Invariants: '+d.m,'warn');});
 }
 const upperBound=()=>{const k=c=>c&&c.length?maxOf(c)+1:0,d=k(S.color);return S.coloring?Math.min(d,k(S.coloring)):d;};
@@ -142,21 +139,6 @@ function tiles(){
  for(const[k,v]of[['vertices',I(n)],[S.abstract?'edges':'unit edges',I(m)],third,[S.exact?'χ(G) proven':'χ(G) ≤',S.exact?S.exact.chi:upperBound()]]){const d=el('div',v,t);el('small',k,d);}
 }
 const tooHeavy=k=>S.g&&S.g.vertices.length>(PLIMIT[k]||Infinity);
-function selectProj(key){
- S.proj=key;$('#proj').value=key;const p=PROJECTIONS.find(p=>p.key===key);$('#pdesc').textContent=key==='geometric'&&S.abstract?(S.g.info&&S.g.info.hasCoords?'Imported coordinates':'Placeholder spiral: this graph has no coordinates (try Force, Spectral or PCA)'):p.desc;
- if(tooHeavy(key)){$('#pdesc').textContent=p.label+': not computed above '+PLIMIT[key]+' vertices (too slow); showing the previous layout';return;}
- if(key==='force'||S.layouts[key]){if(key==='pca'&&S.variance)showVariance();return;}
- $('#pdesc').textContent=p.label+': computing…';const gen=S.gen;
- job('project',{cmd:'project',keys:[key],verts:S.g.vertices,edges:S.g.edges},d=>{
-  if(gen!==S.gen)return;
-  if(d.type==='error')return $('#pdesc').textContent=p.label+': '+d.m;
-  if(d.type!=='layout')return;
-  if(d.error)return $('#pdesc').textContent=p.label+': '+d.error;
-  S.layouts[d.key]=d.pos;if(d.variance)S.variance=d.variance;
-  if(S.proj===d.key){$('#pdesc').textContent=p.desc;if(d.variance)showVariance();}
- },180000);
-}
-const showVariance=()=>$('#pdesc').textContent=`PCA variance: PC1 ${S.variance.pc1}% · PC2 ${S.variance.pc2}% · PC3 ${S.variance.pc3}%`;
 const activeV=()=>S.pin>=0?S.pin:S.hover;
 function colourOptions(){
  const sel=$('#cmode');for(const o of[...sel.querySelectorAll('[data-attr]')])o.remove();
@@ -246,7 +228,7 @@ function viewArrays(w,h){const n=S.pos.length,s=Math.min(w,h)*.45*S.view.s,ox=w/
 function drawGraph(t){
  const{c,w,h}=fit($('#gc'));c.clearRect(0,0,w,h);if(!S.g||!w)return;
  let target=S.layouts[S.proj];const n=S.pos.length,E=S.g.edges,m=E.length;
- if(S.proj==='force'){if(!S.live)S.live=new Dim.LiveForce(S.g.vertices,S.g.edges);S.live.step(n>3000?1:3);target=Dim.normalizeLayout(S.live.getPositions());}
+ if(S.proj==='force'){if(!S.live)S.live=new Dim.LiveForce(S.g.vertices,S.g.edges);S.live.step(n>3000?1:3);target=Embed.normalize(S.live.getPositions());}
  let moved=0;
  if(target&&n===target.length)for(let i=0;i<n;i++){const p=S.pos[i],dx=(target[i].x-p.x)*.14,dy=(target[i].y-p.y)*.14;p.x+=dx;p.y+=dy;const d=Math.abs(dx)+Math.abs(dy);if(d>moved)moved=d;}
  const V=viewArrays(w,h),{X,Y}=V,still=S.proj==='force'?!!S.live.settled:moved*V.s<.05;
@@ -605,33 +587,6 @@ function proveDeGrey(){
  });
  $('#proofstop').onclick=()=>{jobs.proof?.stop();live.remove();end();const li=el('li',undefined,box);li.className='bad';el('span','■',li).className='mark';li.append('Stopped by you');};
 }
-/* ── gallery ── */
-function thumb(key){
- const b=$(`#gallery [data-key="${key}"]`);if(!b)return;const cv=b.querySelector('canvas'),st=b.querySelector('.gstate');b.setAttribute('aria-pressed',String(S.proj===key));
- if(tooHeavy(key)){st.textContent='needs ≤ '+I(PLIMIT[key])+' vertices';b.classList.add('skip');return;}
- b.classList.remove('skip');if(!S.layouts[key]){st.textContent=S.layoutErr?.[key]||'not computed';return;}
- st.textContent=S.layoutTime?.[key]!==undefined?Charts.fmt(S.layoutTime[key],'s'):'ready';
- const{c,w}=fit(cv);if(!w)return;c.clearRect(0,0,w,w);
- const P=S.layouts[key].map(p=>({x:w/2+p.x*w*.45,y:w/2+p.y*w*.45})),E=S.g.edges,stp=Math.ceil(E.length/20000);c.strokeStyle='#7fb4cc';c.globalAlpha=Math.min(.5,.16*stp);c.lineWidth=.6;c.beginPath();for(let k=0;k<E.length;k+=stp){const[i,j]=E[k];c.moveTo(P[i].x,P[i].y);c.lineTo(P[j].x,P[j].y);}c.stroke();c.globalAlpha=1;
- const{cols}=colours();P.forEach((p,i)=>{c.fillStyle=cols[i];c.fillRect(p.x-1.2,p.y-1.2,2.4,2.4);});
-}
-function gallery(){
- const g=$('#gallery');if(!g.children.length)for(const p of PROJECTIONS){const b=el('button',undefined,g);b.dataset.key=p.key;b.title=p.desc;el('canvas',undefined,b);const cap=el('span',undefined,b);el('b',p.label,cap);el('small','',cap).className='gstate';b.onclick=()=>{S.autoProj=false;selectProj(p.key);show('Graph');};}
- if(S.tab==='Gallery')PROJECTIONS.forEach(p=>thumb(p.key));
-}
-function renderAll(){
- const t0=performance.now(),l=new Dim.LiveForce(S.g.vertices,S.g.edges);l.step(S.g.vertices.length>3000?40:600);S.layouts.force=Dim.normalizeLayout(l.getPositions());(S.layoutTime||(S.layoutTime={})).force=(performance.now()-t0)/1000;thumb('force');
- const keys=PROJECTIONS.map(p=>p.key).filter(k=>!S.layouts[k]&&!tooHeavy(k)),gen=S.gen,total=keys.length,bar=$('#galprog');let done=0,last=performance.now();
- if(!total){$('#galmsg').textContent='All projections that fit this graph size are computed.';return;}
- $('#galmsg').textContent=`Computing ${total} projections…`;bar.hidden=false;bar.max=total;bar.value=0;$('#renderall').disabled=true;
- for(const k of keys){const st=$(`#gallery [data-key="${k}"] .gstate`);if(st)st.textContent='queued';}
- job('gallery',{cmd:'project',keys,verts:S.g.vertices,edges:S.g.edges},d=>{
-  if(gen!==S.gen)return;
-  if(d.type==='layout'){done++;bar.value=done;const now=performance.now();(S.layoutTime||(S.layoutTime={}))[d.key]=(now-last)/1000;last=now;
-   if(d.error)(S.layoutErr||(S.layoutErr={}))[d.key]='failed: '+d.error;else S.layouts[d.key]=d.pos;thumb(d.key);$('#galmsg').textContent=`${done} of ${total} computed`;}
-  if(d.type==='done'||d.type==='error'){bar.hidden=true;$('#renderall').disabled=false;if(d.type==='error')$('#galmsg').textContent='Stopped: '+d.m;else $('#galmsg').textContent=`Done in ${Charts.fmt((performance.now()-t0)/1000,'s')}`+(PROJECTIONS.some(p=>tooHeavy(p.key))?` · ${PROJECTIONS.filter(p=>tooHeavy(p.key)).length} skipped for size`:'');}
- },600000);
-}
 /* ── import ── */
 const IM={text:'',name:'',opt:{},sum:null,spec:null,table:0,auto:false,stay:false};
 const ROLES=[['','—'],['id','vertex id'],['source','edge source'],['target','edge target'],['x','x / longitude'],['y','y / latitude'],['label','label'],['group','group (colour)'],['weight','weight'],['neighbors','neighbour list']];
@@ -779,20 +734,19 @@ function fieldLab(){
 }
 
 /* ── wiring ── */
-const TABS=['Graph','Directions','Analysis','Import','Datasets','Proof','Gallery','Field lab','Code map'];
+const TABS=['Graph','Directions','Analysis','Import','Datasets','Proof','Layouts','Field lab','Code map'];
 function show(tab){
- if(!TABS.includes(tab))tab='Graph';S.tab=tab;
+ if(tab==='Gallery')tab='Layouts';if(!TABS.includes(tab))tab='Graph';S.tab=tab;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.v===tab));
  [...$('#tabs').children].forEach(b=>{const on=b.textContent===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
  try{if(location.hash.slice(1)!==encodeURIComponent(tab))history.replaceState(null,'','#'+encodeURIComponent(tab));}catch{}
- if(tab==='Analysis')analysis();if(tab==='Gallery')gallery();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
+ if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
 }
 TABS.forEach((t,i)=>{const b=el('button',t,$('#tabs'));b.type='button';b.id='tab-'+i;b.setAttribute('role','tab');
  const v=document.querySelector(`.view[data-v="${t}"]`);if(v){v.id='view-'+i;v.setAttribute('role','tabpanel');v.setAttribute('aria-labelledby',b.id);b.setAttribute('aria-controls',v.id);}
  b.onclick=()=>show(t);
  b.onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1,Home:-99,End:99}[e.key];if(!k)return;e.preventDefault();const j=k===-99?0:k===99?TABS.length-1:(i+k+TABS.length)%TABS.length;show(TABS[j]);$('#tab-'+j).focus();};});
 addEventListener('hashchange',()=>{const t=decodeURIComponent(location.hash.slice(1));if(TABS.includes(t)&&t!==S.tab)show(t);});
-{const groups={};for(const p of PROJECTIONS){let g=groups[p.group];if(!g){g=groups[p.group]=el('optgroup',undefined,$('#proj'));g.label=p.group;}el('option',p.label,g).value=p.key;}}
 {const ph=el('option','Custom or imported graph',$('#preset'));ph.value='';ph.disabled=true;
  const add=(label,names)=>{const g=el('optgroup',undefined,$('#preset'));g.label=label;names.forEach(k=>el('option',k,g));};
  add('Parameter presets',Object.keys(PRESETS));for(const group of new Set(Datasets.all.map(d=>d.group)))add(group,Datasets.all.filter(d=>d.group===group).map(d=>d.name));}
@@ -806,7 +760,7 @@ $('#csv').onclick=()=>{const q=s=>/[",\n]/.test(s)?'"'+String(s).replace(/"/g,'"
 $('#dimacs').onclick=()=>copy(`p edge ${S.g.vertices.length} ${S.g.edges.length}\n`+S.g.edges.map(([a,b])=>`e ${a+1} ${b+1}`).join('\n'),'DIMACS');
 $('#back').onclick=back;$('#vq').oninput=()=>vertexTable();
 $('#proj').onchange=e=>{S.autoProj=false;selectProj(e.target.value);};
-$('#cmode').onchange=()=>{S.colorCache=null;if(S.tab==='Gallery')gallery();};
+$('#cmode').onchange=()=>{S.colorCache=null;if(S.tab==='Layouts'){gallery();drawPreview();}};
 $('#emode').onchange=e=>{S.emode=e.target.value;S.edgeLayer=null;S.colorCache=null;};
 $('#fx').onchange=e=>{S.fx=e.target.checked;};
 $('#vsize').oninput=e=>{S.vsize=+e.target.value;$('#vsizeval').textContent=S.vsize.toFixed(1)+'×';};
@@ -826,7 +780,6 @@ $('#plasma').onclick=e=>{S.plasma=!S.plasma;e.target.classList.toggle('on',S.pla
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 $('#play').onclick=e=>{S.play=!S.play;e.target.textContent=S.play?'Pause':'Play';};
 $('#solve').onclick=()=>solve(0);
-$('#renderall').onclick=renderAll;
 $('#run').onclick=()=>runScript();$('#ksolve').onclick=()=>solve(Math.max(1,+$('#kk').value||4));$('#forced').onclick=forced;$('#critical').onclick=critical;
 document.querySelectorAll('[data-bound]').forEach(b=>b.onclick=()=>bound(b.dataset.bound));
 $('#stop').onclick=()=>{jobs.solve?.stop();jobs.bound?.stop();$('#solvemsg').textContent=$('#boundmsg').textContent='Stopped';};
@@ -879,5 +832,5 @@ function loop(t){
  }catch(e){if(!S.loopErr){S.loopErr=true;console.error(e);toast('Drawing failed: '+e.message+'. Switching to the 2D canvas.','error');glFailed=true;}}
  requestAnimationFrame(loop);
 }
-let resizeT=0;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{S.edgeLayer=null;if(S.tab==='Gallery')gallery();if(S.tab==='Code map')drawCode();},150);});
+let resizeT=0;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{S.edgeLayer=null;if(S.tab==='Layouts'){gallery();drawPreview();}if(S.tab==='Code map')drawCode();},150);});
 makeCharts();
