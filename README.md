@@ -23,6 +23,13 @@ Open `index.html` in a browser. Nothing else is needed: no server, no network, n
   - a suggested use for every field (identifier, category for colour, measure for size or axis, flag);
   - inputs that are too large are reduced by k-core, largest component or a breadth-first sample, up to 60,000 vertices and 600,000 edges.
 - **Graph view.** WebGL2 renderer above 2,000 vertices: positions sit in a float texture, so all edges are drawn in one call and only redrawn when something changes. The page falls back to a cached 2D canvas when WebGL2 is missing or runs in software. Pan, zoom (wheel, pinch, buttons, keys), find a vertex, and a details panel for the pinned vertex with clickable neighbours. Colour by DSATUR or solver colouring, degree, core number, local clustering, component, distance or any imported field, with a legend. Edges can be coloured by direction. View settings cover vertex size, edge opacity, labels and renderer. Export to PNG or SVG. 26 layouts, plus one exact drawing per Galois conjugate of the field.
+- **Graph view interaction** (`src/graphux.js`):
+  - selection: Shift-drag or Select mode draws a box, Shift- or Ctrl-click toggles a vertex; the selection bar adds neighbours, inverts, isolates the induced subgraph (Back returns), marks, or copies labels; unselected vertices and edges fade;
+  - focus: fade everything beyond 1, 2 or 3 hops of the pinned vertex;
+  - vertex size by degree, core number, clustering, layout distortion or any numeric field (robust range, square-root scale), in both the 2D and WebGL renderers;
+  - minimap with the visible region when zoomed or panned; click or drag it to move;
+  - view links that reopen a dataset with its layout, colouring, edges, size and pinned vertex; display and layout settings are kept per browser;
+  - the spectrum (and the Hoffman bound) is computed automatically for graphs up to 3,000 vertices; unexpected errors show as a notice.
 - **Layouts and dimensionality reduction** (`src/embed.js`, Layouts tab). Every method is deterministic (seeded) and runs in a worker with progress:
   - linear: exact PCA (eigendecomposition of the feature covariance, with scree and loadings) and seeded random projection;
   - distance: classical MDS, landmark MDS (de Silva–Tenenbaum, farthest-point landmarks), SMACOF stress majorisation, Kamada–Kawai with damped Newton steps, Sammon mapping. The iterative ones never increase their objective;

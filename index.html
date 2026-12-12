@@ -73,6 +73,9 @@ progress{accent-color:var(--acc);height:8px;width:160px}
 .ins-head{display:flex;align-items:center;gap:8px}.ins-head b{flex:1;overflow-wrap:anywhere;font-size:13px}.ins-head button{padding:0 7px}.ins-sub{color:var(--mut);font-size:11px;margin-top:4px}.ins-nb{display:flex;flex-wrap:wrap;gap:4px}.ins-nb button{padding:1px 6px;font-size:11px}.ins-nb span{font-size:11px;color:var(--mut)}
 #inspector th{width:45%}#inv th,#ftab th{white-space:nowrap}.legend-dir{display:inline-flex;gap:5px;align-items:center}
 #legend .rampbar{display:inline-block;width:90px;height:8px;border-radius:4px;vertical-align:middle}
+.selbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:#04090fe6;border:1px solid #6b5a33;border-radius:8px;padding:6px 8px;z-index:3;font-size:12px}
+.selbar button{padding:3px 8px;font-size:11px}#mini{position:absolute;inset:auto 10px 10px auto;width:150px;height:150px;background:#04090fd9;border:1px solid var(--line);border-radius:6px;cursor:pointer;z-index:2;touch-action:none}
+#selmode.on{background:#3a3220;border-color:#ffd183;color:#ffd183}@media(max-width:760px){#mini{width:104px;height:104px}}
 #dtip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:7px 9px;white-space:pre;font:11px ui-monospace,monospace;z-index:2}
 /* tables */
 .sortbtn{background:none;border:0;padding:0;color:var(--mut);font:inherit;cursor:pointer;text-align:left}.sortbtn:hover{color:var(--ink)}
@@ -131,15 +134,18 @@ G = spindle(T, 3)</textarea></label>
   <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="mark">Highlight: marked vertices</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
    <input id="gsearch" type="search" placeholder="Find vertex  /" aria-label="Find a vertex by label, id or field value"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
+   <button id="selmode" type="button" aria-pressed="false" title="Select mode: drag a box to select vertices (or hold Shift while dragging; Shift- or Ctrl-click toggles one) · S">Select</button>
    <details class="viewset"><summary>View ▾</summary><div class="pop">
     <label>Vertex size <span id="vsizeval">1.0×</span><input id="vsize" type="range" min="0.4" max="4" step="0.1" value="1"></label>
     <label>Edge opacity <span id="ealphaval">100%</span><input id="ealpha" type="range" min="0" max="3" step="0.05" value="1"></label>
     <label>Labels<select id="labels"><option value="auto">auto (up to 40 vertices)</option><option value="on">on (up to 1,500 in view)</option><option value="off">off</option></select></label>
     <label>Renderer<select id="renderer"><option value="auto">auto (WebGL above 2,000 vertices)</option><option value="webgl">WebGL always</option><option value="canvas">2D canvas</option></select></label>
+    <label>Vertex size by<select id="sizeby"><option value="uniform">uniform</option></select></label>
+    <label>Focus<select id="focusk"><option value="0">off</option><option value="1">1 hop around the pinned vertex</option><option value="2">2 hops around the pinned vertex</option><option value="3">3 hops around the pinned vertex</option></select></label>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fx" checked> Particles along edges</label>
-    <button id="exportpng" type="button">Export image (PNG)…</button><button id="exportsvg" type="button">Export SVG…</button>
+    <button id="copylink" type="button" title="A link that reopens this dataset with the same layout, colouring, edges, size and pinned vertex">Copy link to this view</button><button id="exportpng" type="button">Export image (PNG)…</button><button id="exportsvg" type="button">Export SVG…</button>
    </div></details><span id="pdesc"></span></div>
-  <div class="stage"><canvas id="gg" aria-hidden="true"></canvas><canvas id="gc" aria-label="Graph: drag to pan, scroll or pinch to zoom, click a vertex to pin it"></canvas><div id="tip" class="mono"></div><div id="legend" class="mono" hidden></div><div id="graphtitle" class="mono"></div><div id="inspector" hidden aria-live="polite"></div></div>
+  <div class="stage"><canvas id="gg" aria-hidden="true"></canvas><canvas id="gc" aria-label="Graph: drag to pan, scroll or pinch to zoom, click a vertex to pin it"></canvas><div id="tip" class="mono"></div><div id="selbar" class="selbar" role="toolbar" aria-label="Selection" hidden></div><canvas id="mini" hidden aria-label="Overview: click or drag to move the view"></canvas><div id="legend" class="mono" hidden></div><div id="graphtitle" class="mono"></div><div id="inspector" hidden aria-live="polite"></div></div>
  </section>
  <section class="view" data-v="Directions">
   <div class="bar"><button id="prev" aria-label="Previous pair">←</button><button id="play">Pause</button><button id="next" aria-label="Next pair">→</button><span id="pairn"></span><button id="plasma" class="on" aria-pressed="true">Plasma (GPU)</button></div>
@@ -275,6 +281,7 @@ G = spindle(T, 3)</textarea></label>
 <div id="toasts" aria-live="polite"></div>
 <dialog id="help" aria-labelledby="helptitle"><h2 id="helptitle">Help</h2>
  <table><tr><th colspan="2">Graph view</th></tr>
+ <tr><td>Shift-drag · Select then drag</td><td>select the vertices in a box</td></tr><tr><td>Shift- or Ctrl-click</td><td>add or remove one vertex from the selection</td></tr><tr><td>N · I · S · Esc</td><td>add neighbours · isolate the selection · select mode · clear the selection</td></tr>
  <tr><td>Drag · scroll or pinch · double-click</td><td>pan · zoom · zoom in</td></tr><tr><td>Click a vertex</td><td>pin it and open its details</td></tr>
  <tr><td><kbd>/</kbd></td><td>find a vertex (Enter for the next match)</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoom in, zoom out, fit</td></tr>
  <tr><td>arrow keys</td><td>pan</td></tr><tr><td><kbd>f</kbd> · <kbd>Esc</kbd></td><td>centre the pinned vertex · unpin</td></tr>
@@ -3878,11 +3885,11 @@ void main(){int i=int(idx+.5);vec2 p=texelFetch(pos,ivec2(i%tw,i/tw),0).xy;gl_Po
 const FS=`#version 300 es
 precision highp float;in vec4 vc;out vec4 o;void main(){o=vec4(vc.rgb*vc.a,vc.a);}`;
 const VS_P=`#version 300 es
-in float idx;in vec4 col;uniform sampler2D pos;uniform int tw;uniform vec2 sc;uniform vec2 of;uniform float size;uniform float alpha;out vec4 vc;
-void main(){int i=int(idx+.5);vec2 p=texelFetch(pos,ivec2(i%tw,i/tw),0).xy;gl_Position=vec4(p*sc+of,0.,1.);gl_PointSize=size;vc=vec4(col.rgb,col.a*alpha);}`;
+in float idx;in vec4 col;in float sz;uniform sampler2D pos;uniform int tw;uniform vec2 sc;uniform vec2 of;uniform float size;uniform float alpha;out vec4 vc;out float ps;
+void main(){int i=int(idx+.5);vec2 p=texelFetch(pos,ivec2(i%tw,i/tw),0).xy;gl_Position=vec4(p*sc+of,0.,1.);ps=size*sz;gl_PointSize=ps;vc=vec4(col.rgb,col.a*alpha);}`;
 const FS_P=`#version 300 es
-precision highp float;in vec4 vc;uniform float size;out vec4 o;
-void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*size,e=size*.5;float a=clamp(e-r+.5,0.,1.);if(a<=0.)discard;o=vec4(vc.rgb*vc.a*a,vc.a*a);}`;
+precision highp float;in vec4 vc;in float ps;out vec4 o;
+void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*ps,e=ps*.5;float a=clamp(e-r+.5,0.,1.);if(a<=0.)discard;o=vec4(vc.rgb*vc.a*a,vc.a*a);}`;
 const TW=1024;
 const rgba=(()=>{const c=document.createElement('canvas').getContext('2d'),cache=new Map();return s=>{let v=cache.get(s);if(v)return v;c.fillStyle='#000';c.fillStyle=s;const h=c.fillStyle;let r,g,b,a=255;if(h[0]==='#'){r=parseInt(h.slice(1,3),16);g=parseInt(h.slice(3,5),16);b=parseInt(h.slice(5,7),16);}else{const m=h.match(/[\d.]+/g).map(Number);[r,g,b]=m;a=m[3]===undefined?255:Math.round(m[3]*255);}v=[r,g,b,a];if(cache.size<4096)cache.set(s,v);return v;};})();
 function create(canvas){
@@ -3893,11 +3900,12 @@ function create(canvas){
  const U=(p,names)=>Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));
  const ue=U(PE,['pos','tw','sc','of','alpha']),up=U(PP,['pos','tw','sc','of','size','alpha']);
  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
- const mk=()=>({vao:gl.createVertexArray(),idx:gl.createBuffer(),col:gl.createBuffer(),count:0});
+ const mk=()=>({vao:gl.createVertexArray(),idx:gl.createBuffer(),col:gl.createBuffer(),sz:gl.createBuffer(),count:0});
  const E=mk(),V=mk();let n=0,th=1,texData=null,lost=false;
  const bind=(o,p)=>{gl.bindVertexArray(o.vao);const li=gl.getAttribLocation(p,'idx'),lc=gl.getAttribLocation(p,'col');
   gl.bindBuffer(gl.ARRAY_BUFFER,o.idx);gl.enableVertexAttribArray(li);gl.vertexAttribPointer(li,1,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,o.col);gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,4,gl.UNSIGNED_BYTE,true,0,0);gl.bindVertexArray(null);};
+  gl.bindBuffer(gl.ARRAY_BUFFER,o.col);gl.enableVertexAttribArray(lc);gl.vertexAttribPointer(lc,4,gl.UNSIGNED_BYTE,true,0,0);
+  const ls=gl.getAttribLocation(p,'sz');if(ls>=0){gl.bindBuffer(gl.ARRAY_BUFFER,o.sz);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(ls);gl.vertexAttribPointer(ls,1,gl.FLOAT,false,0,0);o.szLoc=ls;}gl.bindVertexArray(null);};
  bind(E,PE);bind(V,PP);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});
  let renderer='';try{const ext=gl.getExtension('WEBGL_debug_renderer_info');renderer=String(gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER));}catch{}
@@ -3909,8 +3917,9 @@ function create(canvas){
    gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RG32F,TW,th,0,gl.RG,gl.FLOAT,texData);
    const ei=new Float32Array(edges.length*2);for(let k=0;k<edges.length;k++){ei[2*k]=edges[k][0];ei[2*k+1]=edges[k][1];}
    gl.bindBuffer(gl.ARRAY_BUFFER,E.idx);gl.bufferData(gl.ARRAY_BUFFER,ei,gl.STATIC_DRAW);E.count=ei.length;
-   const vi=new Float32Array(n);for(let i=0;i<n;i++)vi[i]=i;gl.bindBuffer(gl.ARRAY_BUFFER,V.idx);gl.bufferData(gl.ARRAY_BUFFER,vi,gl.STATIC_DRAW);V.count=n;
+   const vi=new Float32Array(n);for(let i=0;i<n;i++)vi[i]=i;gl.bindBuffer(gl.ARRAY_BUFFER,V.idx);gl.bufferData(gl.ARRAY_BUFFER,vi,gl.STATIC_DRAW);V.count=n;api.setVertexSizes(null);
   },
+  setVertexSizes(sz){const b=new Float32Array(n);if(sz)b.set(sz.subarray?sz.subarray(0,n):sz);else b.fill(1);gl.bindBuffer(gl.ARRAY_BUFFER,V.sz);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);},
   setVertexColors(cols){const b=new Uint8Array(n*4);for(let i=0;i<n;i++)b.set(rgba(cols[i]),4*i);gl.bindBuffer(gl.ARRAY_BUFFER,V.col);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);},
   setEdgeColors(cols,uniform){ // cols: per-edge css colour array, or null with a uniform colour
    const b=new Uint8Array(E.count*4);if(cols){for(let k=0;k<E.count/2;k++){const c=rgba(cols[k]);b.set(c,8*k);b.set(c,8*k+4);}}else{const c=rgba(uniform);for(let k=0;k<E.count;k++)b.set(c,4*k);}
@@ -3992,14 +4001,14 @@ const parseTs=()=>$('#ts').value.split('\n').map(s=>s.trim()).filter(Boolean).ma
 let presetPoints=null;
 function applyPreset(name){
  const d=Datasets.all.find(d=>d.name===name);if(d)return loadDataset(d);
- const p=PRESETS[name];presetPoints=p.points||null;$('#params').open=true;$('#preset').value=name;
+ const p=PRESETS[name];presetPoints=p.points||null;$('#params').open=true;$('#preset').value=name;S.nextPreset=name;
  $('#gens').value=p.gens.join(', ');
  $('#ts').value=tsText(p.auto?autoTs(FieldCore.create(p.gens)):p.ts);
  $('#mode').value=p.mode||'core';$('#rounds').value=p.rounds??2;$('#maxv').value=p.maxv??350;
  build();
 }
 function loadDataset(d){
- presetPoints=null;$('#preset').value=d.name;
+ presetPoints=null;$('#preset').value=d.name;S.nextPreset=d.name;
  if(d.script){$('#script').value=d.script.trim();$('#scriptbox').open=true;$('#params').open=false;return runScript(d.name+(d.note?' · '+d.note:''),true);}
  jobs.build?.stop();$('#build').disabled=false;const g=d.make();
  showGraph(Ingest.fromEdges(g.n,g.edges),{abstract:true,title:d.name});
@@ -4042,13 +4051,13 @@ const LIMIT=Ingest.LIMIT.vertices;
 function showGraph(g,ctx={}){
  if(S.g&&!ctx.noHistory){S.history.push({g:S.g,dirs:S.dirs,abstract:S.abstract,F:S.F,meta:S.meta});if(S.history.length>6)S.history.shift();}
  S.dirs=ctx.dirs||[];S.sorted=[...S.dirs].sort((a,b)=>a.angle-b.angle);S.pair=0;S.abstract=!!ctx.abstract;
- S.meta={title:ctx.title||'',attrFields:ctx.attrFields||[],groupField:ctx.groupField||null};
+ S.meta={title:ctx.title||'',attrFields:ctx.attrFields||[],groupField:ctx.groupField||null,preset:ctx.preset!==undefined?ctx.preset:S.nextPreset||null};S.nextPreset=null;
  if(ctx.F&&ctx.F!==S.F)setField(ctx.F);
  // a graph without coordinates gets a structural layout instead of the placeholder spiral, unless the user picked one
  const flat=S.abstract&&!(g.info&&g.info.hasCoords)&&g.vertices.length>12;
  if(flat&&S.proj==='geometric'){S.proj=g.vertices.length>2000?'spectral':'force';S.autoProj=true;}
  else if(!flat&&S.autoProj){S.proj='geometric';S.autoProj=false;}
- const named=[...$('#preset').options].some(o=>o.value&&o.value===ctx.title);if(!named&&!ctx.keepPreset)$('#preset').value='';
+ const named=[...$('#preset').options].some(o=>o.value&&o.value===ctx.title);if(S.meta.preset)$('#preset').value=S.meta.preset;else if(!named&&!ctx.keepPreset)$('#preset').value='';
  setGraph(g);pairInfo();
 }
 function back(){const p=S.history.pop();if(!p)return;showGraph(p.g,{...p.meta,dirs:p.dirs,abstract:p.abstract,F:p.F,noHistory:true,keepPreset:false});status('Back to '+(p.meta.title||'the previous graph'));}
@@ -4061,10 +4070,10 @@ function setGraph(g){
  const circle=g.vertices.map((_,i)=>({x:Math.cos(2*Math.PI*i/n),y:Math.sin(2*Math.PI*i/n)}));
  S.layouts={geometric:Embed.normalize(g.vertices.map(v=>({x:v.x,y:-v.y}))),circular:circle,
   spindle:g.vertices.map((v,i)=>{const a=v.moser?i*2.399:i/n*2*Math.PI,r=v.moser?.4:1;return{x:r*Math.cos(a),y:r*Math.sin(a)};})};
- S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.mark=null;S.markVer=(S.markVer||0)+1;S.alignKey=null;S.lmorph=null;S.lcache={};
+ S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.mark=null;S.markVer=(S.markVer||0)+1;S.alignKey=null;S.sel=new Set();S.selVer++;S.focusCache=null;S.sizeCache=null;S.miniCache=null;S.band=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
- projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Layouts')layoutsTab();
+ sizeOptions();renderSelbar();projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Data fields')fieldsTab();if(S.pendingLink){const L=S.pendingLink;S.pendingLink=null;applyLink(L);}if(n<=3000&&n>1)setTimeout(()=>{if(S.g===g&&!S.spectrum&&!jobs.bound)bound('spectrum');},50);if(S.tab==='Layouts')layoutsTab();
  job('stats',{cmd:'stats',n,edges:g.edges,budget:n>20000?8000:6000},d=>{if(d.type==='stat'){S.stats[d.k]=d.v;if(['clique','alpha','coreNumbers','localClustering'].includes(d.k))S.colorCache=null;if(S.tab==='Analysis'||d.k==='alpha')analysis();if(d.k==='components'||d.k==='degeneracy')tiles();if(d.k==='coreNumbers'||d.k==='localClustering')S.inspected=-2;}else if(d.type==='error')toast('Invariants: '+d.m,'warn');});
 }
 const upperBound=()=>{const k=c=>c&&c.length?maxOf(c)+1:0,d=k(S.color);return S.coloring?Math.min(d,k(S.coloring)):d;};
@@ -4109,9 +4118,9 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'');
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'')+'|'+focusKey()+'|'+sizeKey();
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
- const cols=vertexColors(m),groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
+ const base=vertexColors(m),F=focusSet(),cols=F?base.map((c,i)=>F.has(i)?c:DIMC):base,groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();
  if(L){
   if(L.title)el('b',L.title,lg);
@@ -4119,8 +4128,10 @@ function colours(){
   if(L.ramp){el('span',L.lo,lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(ramp).join(',')})`;el('span',L.hi,lg);}
   if(L.cat){for(const[k,c]of L.items.slice(0,24)){const s=el('span',undefined,lg),sw=el('i',undefined,s);sw.style.background=c;s.append(k===''?'(empty)':k);}if(L.items.length>24)el('span','+ '+(L.items.length-24)+' more',lg);}
  }
+ if(F){const s=el('span',`focus: ${I(F.size)} of ${I(S.g.vertices.length)}${S.focusK>0&&S.pin>=0?` (${S.focusK} hop${S.focusK>1?'s':''} from the pinned vertex)`:' (selection)'}`,lg);s.className='hint';}
+ if(S.sizeBy!=='uniform'){const s=el('span',undefined,lg);el('b','size',s);s.append(' '+sizeLabel()+(vertexSizes()&&S.sizeRange?` ${Charts.fmt(S.sizeRange[0])} … ${Charts.fmt(S.sizeRange[1])}`:' (not available yet)'));}
  if(S.emode==='direction'){const s=el('span',undefined,lg);s.className='legend-dir';el('b','edges',s);s.append('0°');const bar=el('i',undefined,s);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,${EDGEHUE.filter((_,i)=>i%6===0).concat(EDGEHUE[0]).join(',')})`;s.append('180°');}
- lg.hidden=!L&&S.emode!=='direction';
+ lg.hidden=!L&&S.emode!=='direction'&&!F&&S.sizeBy==='uniform';
  return S.colorCache={key,cols,groups:[...groups]};
 }
 
@@ -4139,9 +4150,10 @@ function ensureGL(){
 }
 const EDGEHUE=Array.from({length:36},(_,i)=>`hsl(${i*10} 72% 62%)`);
 function edgeColours(){ // direction of each edge in the original coordinates, modulo 180°, in 5° steps (cyclic hue)
- if(S.emode!=='direction')return null;if(S.edgeCols&&S.edgeCols.gen===S.gen)return S.edgeCols.cols;
+ const fk=focusKey(),ek=S.gen+'|'+S.emode+'|'+fk;if(S.edgeCols&&S.edgeCols.key===ek)return S.edgeCols.cols;
+ if(S.emode!=='direction'){const c=fk?focusEdgeColours(null):null;S.edgeCols={key:ek,cols:c};return c;}
  const V=S.g.vertices,cols=S.g.edges.map(([a,b])=>{let t=Math.atan2(V[b].y-V[a].y,V[b].x-V[a].x);if(t<0)t+=Math.PI;if(t>=Math.PI)t-=Math.PI;return EDGEHUE[Math.min(35,Math.floor(t/Math.PI*36))];});
- S.edgeCols={gen:S.gen,cols};return cols;
+ const out=fk?focusEdgeColours(cols):cols;S.edgeCols={key:ek,cols:out};return out;
 }
 const vRadius=n=>(n>20000?1.1:n>3000?1.6:n>400?2.2:3.2)*S.vsize;
 const eAlpha=m=>Math.min(.9,Math.max(.06,Math.min(.55,350/(m+1)))*S.ealpha);
@@ -4151,9 +4163,9 @@ function paintEdges(c,X,Y,E,alpha,cols,step=1){
  else{const by=new Map();for(let k=0;k<E.length;k+=step){let a=by.get(cols[k]);if(!a)by.set(cols[k],a=[]);a.push(k);}for(const[col,ks]of by){c.strokeStyle=col;c.beginPath();for(const k of ks){const[i,j]=E[k];c.moveTo(X[i],Y[i]);c.lineTo(X[j],Y[j]);}c.stroke();}}
  c.globalAlpha=1;
 }
-function paintVertices(c,X,Y,groups,r,alpha){
+function paintVertices(c,X,Y,groups,r,alpha,sz){
  c.globalAlpha=alpha;const sq=X.length>3000;
- for(const[colr,idx]of groups){c.fillStyle=colr;c.beginPath();if(sq)for(const i of idx)c.rect(X[i]-r,Y[i]-r,2*r,2*r);else for(const i of idx){c.moveTo(X[i]+r,Y[i]);c.arc(X[i],Y[i],r,0,6.2832);}c.fill();}
+ for(const[colr,idx]of groups){c.fillStyle=colr;c.beginPath();if(sq)for(const i of idx){const q=sz?r*sz[i]:r;c.rect(X[i]-q,Y[i]-q,2*q,2*q);}else for(const i of idx){const q=sz?r*sz[i]:r;c.moveTo(X[i]+q,Y[i]);c.arc(X[i],Y[i],q,0,6.2832);}c.fill();}
  c.globalAlpha=1;
 }
 function paintLabels(c,X,Y,w,h){
@@ -4169,26 +4181,27 @@ function drawGraph(t){
  let moved=0;
  if(target&&n===target.length)for(let i=0;i<n;i++){const p=S.pos[i],dx=(target[i].x-p.x)*.14,dy=(target[i].y-p.y)*.14;p.x+=dx;p.y+=dy;const d=Math.abs(dx)+Math.abs(dy);if(d>moved)moved=d;}
  const V=viewArrays(w,h),{X,Y}=V,still=S.proj==='force'?!!S.live.settled:moved*V.s<.05;
- const a=activeV(),{cols,groups,key:ckey}=colours(),ecols=edgeColours(),alpha=eAlpha(m),r=vRadius(n),edges=S.emode!=='off';
+ const a=activeV(),{cols,groups,key:ckey}=colours(),ecols=edgeColours(),alpha=eAlpha(m),r=vRadius(n),edges=S.emode!=='off',sz=vertexSizes(),szk=sizeKey();
  const gl=glWanted()?ensureGL():null;$('#gg').style.display=gl?'block':'none';
  if(gl){
-  if(S.glGen!==S.gen){gl.setGraph(n,E);S.glGen=S.gen;S.glCol=S.glE=null;S.glDirty=true;}
+  if(S.glGen!==S.gen){gl.setGraph(n,E);S.glGen=S.gen;S.glCol=S.glE=S.glSz=null;S.glDirty=true;}
+  if(S.glSz!==szk){gl.setVertexSizes(sz);S.glSz=szk;}
   if(S.glCol!==ckey){gl.setVertexColors(cols);S.glCol=ckey;}
-  const ek=S.gen+'|'+S.emode;if(S.glE!==ek){gl.setEdgeColors(ecols,'#7fb4cc');S.glE=ek;}
+  const ek=S.gen+'|'+S.emode+'|'+focusKey();if(S.glE!==ek){gl.setEdgeColors(ecols,'#7fb4cc');S.glE=ek;}
   let posChanged=false;if(moved>1e-7||S.glDirty||S.proj==='force'){gl.setPositions(S.pos);S.glDirty=false;posChanged=true;}
-  const dk=[w,h,V.s,V.ox,V.oy,S.glCol,S.glE,alpha,r,a>=0,edges,S.gen].join();
+  const dk=[w,h,V.s,V.ox,V.oy,S.glCol,S.glE,S.glSz,alpha,r,a>=0,edges,S.gen].join();
   if(posChanged||dk!==S.glDrawn){S.glDrawn=dk;gl.draw({w,h,dpr:Math.min(devicePixelRatio||1,2),s:V.s,ox:V.ox,oy:V.oy,edgeAlpha:Math.min(.9,alpha*1.5)*(a>=0?.3:1),pointSize:Math.max(1.5,2*r),vertexAlpha:a>=0?.3:1,showEdges:edges});}
  }else{
   if(edges){
    if(m<=15000)paintEdges(c,X,Y,E,a>=0?.08:alpha,ecols);
    else{
-    const key=[w,h,S.view.s,S.view.x,S.view.y,S.gen,S.proj,S.emode,S.ealpha].join();
+    const key=[w,h,S.view.s,S.view.x,S.view.y,S.gen,S.proj,S.emode,S.ealpha,focusKey()].join();
     if(still&&(!S.edgeLayer||S.edgeLayer.key!==key)){const d=Math.min(devicePixelRatio||1,2),off=S.edgeLayer?.canvas||document.createElement('canvas');off.width=Math.round(w*d);off.height=Math.round(h*d);const o=off.getContext('2d');o.setTransform(d,0,0,d,0,0);o.clearRect(0,0,w,h);paintEdges(o,X,Y,E,alpha,ecols);S.edgeLayer={canvas:off,key};}
     if(still&&S.edgeLayer?.key===key){c.globalAlpha=a>=0?.15:1;c.drawImage(S.edgeLayer.canvas,0,0,w,h);c.globalAlpha=1;}
     else{const st=Math.ceil(m/15000);paintEdges(c,X,Y,E,Math.min(.6,(a>=0?.08:alpha)*st),ecols,st);}
    }
   }
-  paintVertices(c,X,Y,groups,r,a>=0?.2:1);
+  paintVertices(c,X,Y,groups,r,a>=0?.2:1,sz);
  }
  if(a>=0){
   c.strokeStyle='#d8fffb';c.lineWidth=1.4;c.beginPath();for(const j of S.adj[a]){c.moveTo(X[a],Y[a]);c.lineTo(X[j],Y[j]);}c.stroke();
@@ -4196,6 +4209,7 @@ function drawGraph(t){
  }
  if(S.pin>=0&&S.pin<n){c.strokeStyle='#ffffff';c.lineWidth=2;c.beginPath();c.arc(X[S.pin],Y[S.pin],11,0,7);c.stroke();}
  if(S.fx&&m&&edges){for(let k=0;k<Math.min(90,m);k++){const[i,j]=E[(k*37)%m],f=(t/2600+k*.618)%1;c.globalAlpha=Math.sin(f*Math.PI)*(a<0||i===a||j===a?.9:.05);c.fillStyle=cols[i];c.beginPath();c.arc(X[i]+(X[j]-X[i])*f,Y[i]+(Y[j]-Y[i])*f,1.7,0,7);c.fill();}c.globalAlpha=1;}
+ drawOverlay(c,X,Y,w,h,V,moved);
  paintLabels(c,X,Y,w,h);
  if(S.inspected!==S.pin||S.inspectedGen!==S.gen)renderInspector();
  const tip=$('#tip'),hv=S.hover;
@@ -4695,7 +4709,7 @@ TABS.forEach((t,i)=>{const b=el('button',t,$('#tabs'));b.type='button';b.id='tab
  const v=document.querySelector(`.view[data-v="${t}"]`);if(v){v.id='view-'+i;v.setAttribute('role','tabpanel');v.setAttribute('aria-labelledby',b.id);b.setAttribute('aria-controls',v.id);}
  b.onclick=()=>show(t);
  b.onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1,Home:-99,End:99}[e.key];if(!k)return;e.preventDefault();const j=k===-99?0:k===99?TABS.length-1:(i+k+TABS.length)%TABS.length;show(TABS[j]);$('#tab-'+j).focus();};});
-addEventListener('hashchange',()=>{const t=decodeURIComponent(location.hash.slice(1));if(TABS.includes(t)&&t!==S.tab)show(t);});
+addEventListener('hashchange',()=>{const t=parseHash().tab;if(TABS.includes(t)&&t!==S.tab)show(t);});
 {const ph=el('option','Custom or imported graph',$('#preset'));ph.value='';ph.disabled=true;
  const add=(label,names)=>{const g=el('optgroup',undefined,$('#preset'));g.label=label;names.forEach(k=>el('option',k,g));};
  add('Parameter presets',Object.keys(PRESETS));for(const group of new Set(Datasets.all.map(d=>d.group)))add(group,Datasets.all.filter(d=>d.group===group).map(d=>d.name));}
@@ -4738,14 +4752,18 @@ $('#dq').oninput=e=>{DS.q=e.target.value;datasetTable();};
 $('#benchcsv').onclick=()=>{const R=Datasets.all.filter(d=>results[d.name]).map(d=>results[d.name]);if(!R.length)return toast('Run the benchmark first','warn');copy('dataset,vertices,edges,clique,chi_lower,chi_upper,conflicts,seconds\n'+R.map(r=>[JSON.stringify(r.name),r.n,r.m,r.clique,r.lower,r.upper,r.conflicts,r.seconds?.toFixed(3)].join(',')).join('\n'),'Benchmark results (CSV)');};
 {const cv=$('#gc'),pts=new Map();let drag=null,pinch=null;
  const at=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width,h:r.height};};
- const hit=p=>{if(!S.g)return-1;const s=Math.min(p.w,p.h)*.45*S.view.s,ox=p.w/2+S.view.x,oy=p.h/2+S.view.y,P=S.pos;let best=-1,d=Math.max(64,(vRadius(P.length)+4)**2);for(let i=0;i<P.length;i++){const dx=ox+P[i].x*s-p.x,dy=oy+P[i].y*s-p.y,dd=dx*dx+dy*dy;if(dd<d){d=dd;best=i;}}return best;};
+ const hit=p=>{if(!S.g)return-1;const s=Math.min(p.w,p.h)*.45*S.view.s,ox=p.w/2+S.view.x,oy=p.h/2+S.view.y,P=S.pos;const sz=vertexSizes(),r0=vRadius(P.length);let best=-1,bs=Infinity;for(let i=0;i<P.length;i++){const dx=ox+P[i].x*s-p.x,dy=oy+P[i].y*s-p.y,dd=dx*dx+dy*dy,lim=Math.max(64,((sz?r0*sz[i]:r0)+4)**2);if(dd<lim&&dd<bs){bs=dd;best=i;}}return best;};
  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,at(e));
   if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:S.view.s,x:S.view.x,y:S.view.y,mx:(a.x+b.x)/2-a.w/2,my:(a.y+b.y)/2-a.h/2};drag=null;}
-  else drag={...at(e),moved:false};};
+  else if(e.shiftKey||S.selectMode){const p=at(e);S.band={x0:p.x,y0:p.y,x1:p.x,y1:p.y,add:e.shiftKey||e.ctrlKey||e.metaKey||S.sel.size>0&&S.selectMode};drag=null;}
+  else drag={...at(e),moved:false,toggle:e.ctrlKey||e.metaKey};};
  cv.onpointermove=e=>{const p=at(e);if(pts.has(e.pointerId))pts.set(e.pointerId,p);
   if(pinch&&pts.size===2){const[a,b]=[...pts.values()];zoomAt(pinch.mx,pinch.my,pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,pinch);return;}
+  if(S.band&&pts.has(e.pointerId)){S.band.x1=p.x;S.band.y1=p.y;return;}
   if(drag){const dx=p.x-drag.x,dy=p.y-drag.y;if(drag.moved||Math.hypot(dx,dy)>4){S.view.x+=dx;S.view.y+=dy;drag={...p,moved:true};cv.style.cursor='grabbing';}}else{S.hover=hit(p);cv.style.cursor=S.hover>=0?'pointer':'grab';}};
- const up=e=>{pts.delete(e.pointerId);cv.style.cursor='grab';if(pinch){if(pts.size<2)pinch=null;drag=null;return;}if(drag&&!drag.moved&&e.type==='pointerup'){const i=hit(at(e));S.pin=i===S.pin?-1:i;}drag=null;};
+ const up=e=>{pts.delete(e.pointerId);cv.style.cursor=S.selectMode?'crosshair':'grab';if(pinch){if(pts.size<2)pinch=null;drag=null;return;}
+  if(S.band){const b=S.band;S.band=null;if(e.type!=='pointerup')return;if(Math.abs(b.x1-b.x0)<4&&Math.abs(b.y1-b.y0)<4)toggleSel(hit(at(e)));else{const k=selectIn(b.x0,b.y0,b.x1,b.y1,b.add);if(!k)toast('No vertex inside the box');}return;}
+  if(drag&&!drag.moved&&e.type==='pointerup'){const i=hit(at(e));if(drag.toggle)toggleSel(i);else{S.pin=i===S.pin?-1:i;if(S.focusK>0){S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;}}}drag=null;};
  cv.onpointerup=up;cv.onpointercancel=up;cv.onpointerleave=()=>{if(!drag)S.hover=-1;};
  cv.addEventListener('wheel',e=>{e.preventDefault();const p=at(e);zoomAt(p.x-p.w/2,p.y-p.h/2,S.view.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)));},{passive:false});
  cv.addEventListener('dblclick',e=>{const p=at(e);zoomAt(p.x-p.w/2,p.y-p.h/2,S.view.s*2);});
@@ -4767,7 +4785,7 @@ addEventListener('keydown',e=>{
  const pan=60;
  switch(e.key){
   case'+':case'=':zoomAt(0,0,S.view.s*1.5);break;case'-':case'_':zoomAt(0,0,S.view.s/1.5);break;case'0':S.view={s:1,x:0,y:0};break;
-  case'Escape':S.pin=-1;break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case'/':e.preventDefault();$('#gsearch').focus();break;
+  case'Escape':if(S.sel.size)clearSel();else{S.pin=-1;S.colorCache=null;}break;case'n':expandSel();break;case'i':isolateSel();break;case's':$('#selmode').click();break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case'/':e.preventDefault();$('#gsearch').focus();break;
   case'ArrowLeft':S.view.x+=pan;break;case'ArrowRight':S.view.x-=pan;break;case'ArrowUp':S.view.y+=pan;break;case'ArrowDown':S.view.y-=pan;break;
   default:return;
  }
@@ -5347,6 +5365,151 @@ $('#fcopy').onclick=()=>{const o=FD.contra;if(!o)return;const{a,b}=FD.sel,q=s=>/
  cv.addEventListener('pointerleave',()=>tip.hidden=true);
  cv.addEventListener('click',e=>{const h=heatHit(e);if(h&&h.i!==h.j)selectPair(FD.res.fields[h.i],FD.res.fields[h.j]);});}
 
+/* ── Graph view: selection, focus, size by field, minimap, saved settings, view links, error reporting ── */
+const DIMC='#17232e',DIME='rgba(127,180,204,0.05)';
+S.sel=new Set();S.selVer=0;S.focusK=0;S.sizeBy='uniform';S.selectMode=false;S.band=null;S.pendingLink=null;
+
+/* focus: vertices kept bright. k hops around the pinned vertex when that is on, otherwise the selection */
+const focusKey=()=>S.focusK>0&&S.pin>=0?`k${S.focusK}:${S.pin}:${S.gen}`:S.sel.size?`s${S.selVer}:${S.gen}`:'';
+function focusSet(){
+ const key=focusKey();if(!key)return null;if(S.focusCache&&S.focusCache.key===key)return S.focusCache.set;let set;
+ if(S.focusK>0&&S.pin>=0&&S.pin<S.g.vertices.length){set=new Set([S.pin]);let fr=[S.pin];for(let d=0;d<S.focusK&&fr.length;d++){const nx=[];for(const u of fr)for(const w of S.adj[u])if(!set.has(w)){set.add(w);nx.push(w);}fr=nx;}}
+ else set=S.sel;
+ S.focusCache={key,set};return set;
+}
+function focusEdgeColours(base){ // edges inside the focus keep their colour, the rest fade
+ const F=focusSet();if(!F)return base;const E=S.g.edges,out=new Array(E.length);
+ for(let k=0;k<E.length;k++){const[i,j]=E[k];out[k]=F.has(i)&&F.has(j)?(base?base[k]:'#7fb4cc'):DIME;}return out;
+}
+
+/* size by a quantity: robust range (2nd–98th percentile), square-root scale, 0.45× … 2.85× the base radius */
+const SIZE_NAMES={degree:'degree',core:'core number',clustering:'local clustering',distort:'layout distortion'};
+function sizeOptions(){
+ const sel=$('#sizeby');if(!sel||!S.g)return;const cur=S.sizeBy;sel.replaceChildren();
+ el('option','uniform',sel).value='uniform';for(const[k,v]of Object.entries(SIZE_NAMES))el('option',v,sel).value=k;
+ const vs=S.g.vertices;for(const f of[...new Set([S.meta.groupField,...(S.meta.attrFields||[])].filter(Boolean))].slice(0,16)){
+  const get=f===S.meta.groupField?v=>v.group:v=>v.attrs?.[f];let seen=0,num=0;for(let i=0;i<vs.length&&seen<400;i+=Math.max(1,Math.floor(vs.length/400))){const x=get(vs[i]);if(x===undefined||x===null||x==='')continue;seen++;if(Number.isFinite(Number(x)))num++;}
+  if(seen&&num>=seen*.9)el('option',f,sel).value='num:'+f;}
+ S.sizeBy=[...sel.options].some(o=>o.value===cur)?cur:'uniform';sel.value=S.sizeBy;
+}
+const sizeKey=()=>S.sizeBy==='uniform'||!S.g?'':[S.gen,S.sizeBy,S.sizeBy==='core'?!!S.stats.coreNumbers:S.sizeBy==='clustering'?!!S.stats.localClustering:S.sizeBy==='distort'?S.proj+':'+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):''].join('|');
+function vertexSizes(){
+ const key=sizeKey();if(!key)return null;if(S.sizeCache&&S.sizeCache.key===key)return S.sizeCache.sz;
+ const n=S.g.vertices.length,m=S.sizeBy;let get=null;
+ if(m==='degree')get=i=>S.adj[i].length;else if(m==='core'&&S.stats.coreNumbers)get=i=>S.stats.coreNumbers[i];else if(m==='clustering'&&S.stats.localClustering)get=i=>S.stats.localClustering[i];
+ else if(m==='distort'){const q=S.linfo[S.proj]&&S.linfo[S.proj].quality;if(q&&q.local)get=i=>q.local[i];}
+ else if(m.startsWith('num:')){const f=m.slice(4),g=f===S.meta.groupField?v=>v.group:v=>v.attrs?.[f];get=i=>{const x=g(S.g.vertices[i]);return x===undefined||x===null||x===''?NaN:Number(x);};}
+ let sz=null;
+ if(get){const vals=new Float64Array(n);for(let i=0;i<n;i++)vals[i]=get(i);const fin=Array.from(vals).filter(Number.isFinite).sort((a,b)=>a-b);
+  if(fin.length){const lo=fin[Math.floor(.02*(fin.length-1))],hi=Math.max(fin[Math.floor(.98*(fin.length-1))],lo+1e-12);sz=new Float32Array(n);
+   for(let i=0;i<n;i++){const v=vals[i];sz[i]=Number.isFinite(v)?.45+2.4*Math.sqrt(Math.max(0,Math.min(1,(v-lo)/(hi-lo)))):.5;}
+   S.sizeRange=[lo,hi];}}
+ S.sizeCache={key,sz};return sz;
+}
+const sizeLabel=()=>S.sizeBy==='uniform'?'':S.sizeBy.startsWith('num:')?S.sizeBy.slice(4):SIZE_NAMES[S.sizeBy];
+
+/* selection: Shift-drag (or Select mode) draws a box, Shift- or Ctrl-click toggles a vertex */
+function selChanged(){S.selVer++;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;renderSelbar();}
+function selectIn(x0,y0,x1,y1,add){
+ const cv=$('#gc'),w=cv.clientWidth,h=cv.clientHeight,{X,Y}=viewArrays(w,h),lx=Math.min(x0,x1),hx=Math.max(x0,x1),ly=Math.min(y0,y1),hy=Math.max(y0,y1);
+ if(!add)S.sel=new Set();let k=0;for(let i=0;i<X.length;i++)if(X[i]>=lx&&X[i]<=hx&&Y[i]>=ly&&Y[i]<=hy){S.sel.add(i);k++;}selChanged();return k;
+}
+function toggleSel(i){if(i<0)return;if(S.sel.has(i))S.sel.delete(i);else S.sel.add(i);selChanged();}
+function renderSelbar(){
+ const bar=$('#selbar');if(!bar)return;const n=S.sel.size;bar.hidden=!n;bar.replaceChildren();if(!n)return;
+ let inside=0;for(const[a,b]of S.g.edges)if(S.sel.has(a)&&S.sel.has(b))inside++;
+ el('b',`${I(n)} selected`,bar);el('span',` · ${I(inside)} edges inside`,bar).className='hint';
+ const B=(t,f,tip)=>{const b=el('button',t,bar);b.type='button';b.onclick=f;if(tip)b.title=tip;return b;};
+ B('+ neighbours',expandSel,'Add every neighbour of the selection (N)');B('Invert',()=>{const s=new Set();for(let i=0;i<S.g.vertices.length;i++)if(!S.sel.has(i))s.add(i);S.sel=s;selChanged();});
+ B('Isolate',isolateSel,'Show only the selected vertices and the edges among them (I); Back returns');
+ B('Mark',()=>{S.mark={set:new Set(S.sel),title:'selection',label:'selected'};S.markVer=(S.markVer||0)+1;S.colorCache=null;$('#cmode').value='mark';toast(`Marked ${I(n)} vertices`);});
+ B('Copy labels',()=>copy([...S.sel].sort((a,b)=>a-b).map(i=>String(S.g.vertices[i].label??i)).join('\n'),`${I(n)} vertex labels`));
+ B('Clear',clearSel,'Esc');
+}
+function clearSel(){if(!S.sel.size)return;S.sel=new Set();selChanged();}
+function expandSel(){if(!S.sel.size)return;const add=[];for(const u of S.sel)for(const w of S.adj[u])if(!S.sel.has(w))add.push(w);for(const w of add)S.sel.add(w);selChanged();toast(`+${I(new Set(add).size)} neighbours`);}
+function isolateSel(){
+ if(!S.sel.size)return;const ids=[...S.sel].sort((a,b)=>a-b),map=new Map(ids.map((v,k)=>[v,k])),E=[];
+ for(const[a,b]of S.g.edges){const x=map.get(a),y=map.get(b);if(x!==undefined&&y!==undefined)E.push([x,y]);}
+ const V=ids.map(i=>({...S.g.vertices[i]})),info={...(S.g.info||{})};
+ S.sel=new Set();showGraph({vertices:V,edges:E,info},{title:`${S.meta.title||'graph'} · ${I(ids.length)} selected`,abstract:S.abstract,F:S.F,attrFields:S.meta.attrFields,groupField:S.meta.groupField,dirs:S.dirs});
+ toast(`Isolated ${I(ids.length)} vertices, ${I(E.length)} edges · Back returns`);
+}
+
+/* overlay drawn on top of either renderer: selection rings, the selection box, the minimap */
+function drawOverlay(c,X,Y,w,h,V,moved){
+ const n=X.length;
+ if(S.sel.size&&S.sel.size<=8000){c.strokeStyle='#ffd183';c.lineWidth=1.3;c.beginPath();const r=vRadius(n)+2.5;for(const i of S.sel){if(X[i]<-10||X[i]>w+10||Y[i]<-10||Y[i]>h+10)continue;c.moveTo(X[i]+r,Y[i]);c.arc(X[i],Y[i],r,0,6.2832);}c.stroke();}
+ const b=S.band;if(b){c.fillStyle='rgba(255,209,131,.08)';c.strokeStyle='#ffd183';c.lineWidth=1;c.setLineDash([4,3]);const x=Math.min(b.x0,b.x1),y=Math.min(b.y0,b.y1);c.fillRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.strokeRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.setLineDash([]);}
+ drawMinimap(w,h,V,moved);
+}
+function drawMinimap(w,h,V,moved){
+ const mm=$('#mini');if(!mm)return;const out=S.view.s>1.3||Math.abs(S.view.x)>w*.35||Math.abs(S.view.y)>h*.35;
+ if(mm.hidden===out)mm.hidden=!out;if(!out)return;
+ const{c,w:mw,h:mh}=fit(mm),s=Math.min(mw,mh)/2.35,cx=mw/2,cy=mh/2,{key:ck,cols}=colours();
+ const key=[mw,mh,S.gen,S.proj,ck].join();
+ if(!S.miniCache||S.miniCache.key!==key||moved>1e-3&&performance.now()-S.miniCache.t>400){
+  const d=Math.min(devicePixelRatio||1,2),off=S.miniCache?.cv||document.createElement('canvas');off.width=Math.round(mw*d);off.height=Math.round(mh*d);const o=off.getContext('2d');o.setTransform(d,0,0,d,0,0);o.clearRect(0,0,mw,mh);
+  const P=S.pos,step=Math.max(1,Math.floor(P.length/12000));for(let i=0;i<P.length;i+=step){o.fillStyle=cols[i];o.fillRect(cx+P[i].x*s-.75,cy+P[i].y*s-.75,1.5,1.5);}
+  S.miniCache={key,cv:off,t:performance.now()};}
+ c.clearRect(0,0,mw,mh);c.drawImage(S.miniCache.cv,0,0,mw,mh);
+ const x0=(-w/2-S.view.x)/V.s,x1=(w/2-S.view.x)/V.s,y0=(-h/2-S.view.y)/V.s,y1=(h/2-S.view.y)/V.s;
+ c.strokeStyle='#ffd183';c.lineWidth=1.2;c.strokeRect(cx+x0*s,cy+y0*s,(x1-x0)*s,(y1-y0)*s);
+ S.miniGeom={s,cx,cy};
+}
+
+/* saved settings (per browser) */
+const PREF_KEY='udfe.settings.v1';
+function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor}));}catch{}},250);}
+function loadPrefs(){
+ let p=null;try{p=JSON.parse(localStorage.getItem(PREF_KEY)||'null');}catch{}if(!p||typeof p!=='object')return;
+ const num=(v,lo,hi,d)=>Number.isFinite(+v)?Math.min(hi,Math.max(lo,+v)):d;
+ S.vsize=num(p.vsize,.4,4,1);$('#vsize').value=S.vsize;$('#vsizeval').textContent=S.vsize.toFixed(1)+'×';
+ S.ealpha=num(p.ealpha,0,3,1);$('#ealpha').value=S.ealpha;$('#ealphaval').textContent=Math.round(S.ealpha*100)+'%';
+ if(['auto','on','off'].includes(p.labels)){S.labels=p.labels;$('#labels').value=p.labels;}
+ if(['auto','webgl','canvas'].includes(p.renderer)){S.renderer=p.renderer;$('#renderer').value=p.renderer;}
+ if(typeof p.fx==='boolean'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){S.fx=p.fx;$('#fx').checked=p.fx;}
+ if(['plain','direction','off'].includes(p.emode)){S.emode=p.emode;$('#emode').value=p.emode;}
+ if(typeof p.sizeBy==='string')S.sizeBy=p.sizeBy;S.focusK=num(p.focusK,0,3,0);$('#focusk').value=String(S.focusK);
+ if(p.lopt&&typeof p.lopt==='object')for(const k of Object.keys(S.lopt))if(p.lopt[k]!==undefined&&typeof p.lopt[k]!=='object')S.lopt[k]=p.lopt[k];
+ if(p.lcolor==='graph'||p.lcolor==='distort'){S.lcolor=p.lcolor;$('#lcolor').value=p.lcolor;}
+ for(const[q,[name]]of Object.entries(LOPT)){const inp=$(`#lctl [data-p="${q}"] input, #lctl [data-p="${q}"] select`);if(inp)inp.value=S.lopt[name];}
+}
+
+/* links that reopen this view: dataset, layout, colouring, edges, size and pinned vertex */
+function viewLink(){
+ const q=new URLSearchParams(),pre=S.meta.preset;
+ if(pre&&(PRESETS[pre]||Datasets.all.some(d=>d.name===pre)))q.set('preset',pre);
+ q.set('layout',S.proj);q.set('colour',$('#cmode').value);if(S.emode!=='plain')q.set('edges',S.emode);if(S.sizeBy!=='uniform')q.set('size',S.sizeBy);if(S.pin>=0)q.set('pin',String(S.pin));
+ return{url:location.href.split('#')[0]+'#'+encodeURIComponent(S.tab)+'?'+q.toString(),dataset:q.has('preset')};
+}
+function parseHash(){
+ const h=location.hash.slice(1),i=h.indexOf('?'),tab=decodeURIComponent(i<0?h:h.slice(0,i)),q=new URLSearchParams(i<0?'':h.slice(i+1));
+ return{tab:tab||'Graph',preset:q.get('preset'),layout:q.get('layout'),colour:q.get('colour'),edges:q.get('edges'),size:q.get('size'),pin:q.get('pin')};
+}
+function applyLink(L){
+ if(L.edges&&['plain','direction','off'].includes(L.edges)){S.emode=L.edges;$('#emode').value=L.edges;}
+ if(L.colour&&[...$('#cmode').options].some(o=>o.value===L.colour)){$('#cmode').value=L.colour;S.colorCache=null;}
+ if(L.size&&[...$('#sizeby').options].some(o=>o.value===L.size)){S.sizeBy=L.size;$('#sizeby').value=L.size;}
+ if(L.pin!==null&&L.pin!==undefined){const p=+L.pin;if(Number.isInteger(p)&&p>=0&&p<S.g.vertices.length){S.pin=p;}}
+ if(L.layout&&PROJECTIONS.some(p=>p.key===L.layout)){S.autoProj=false;selectProj(L.layout);}
+}
+
+/* errors anywhere become a visible, deduplicated notice instead of a silent console line */
+{const seen=new Map();const report=m=>{m=String(m||'unknown error').replace(/^Uncaught (\w*Error: )?/,'');if(/ResizeObserver loop|GL Driver Message|Script error\.?$/.test(m))return;const t=Date.now();if(seen.get(m)>t-15000)return;seen.set(m,t);toast('Something went wrong: '+m.slice(0,160),'error');};
+ addEventListener('error',e=>report(e.message||(e.error&&e.error.message)));addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.message==='stopped')return;report(r&&r.message||r);});}
+
+/* wiring */
+$('#sizeby').onchange=e=>{S.sizeBy=e.target.value;S.colorCache=null;savePrefs();};
+$('#focusk').onchange=e=>{S.focusK=+e.target.value;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;if(S.focusK&&S.pin<0)toast('Click a vertex to focus around it');savePrefs();};
+$('#selmode').onclick=e=>{S.selectMode=!S.selectMode;e.currentTarget.classList.toggle('on',S.selectMode);e.currentTarget.setAttribute('aria-pressed',String(S.selectMode));$('#gc').style.cursor=S.selectMode?'crosshair':'grab';};
+$('#copylink').onclick=()=>{const L=viewLink();copy(L.url,L.dataset?'Link to this view':'Link (the imported data itself is not part of a link)');};
+for(const id of['#vsize','#ealpha','#labels','#renderer','#fx','#emode'])$(id).addEventListener('change',savePrefs);
+$('#lctl').addEventListener('change',savePrefs);$('#lcolor').addEventListener('change',savePrefs);
+{const mm=$('#mini');const go=e=>{const G=S.miniGeom;if(!G)return;const r=mm.getBoundingClientRect(),cv=$('#gc'),Vs=Math.min(cv.clientWidth,cv.clientHeight)*.45*S.view.s,qx=(e.clientX-r.left-G.cx)/G.s,qy=(e.clientY-r.top-G.cy)/G.s;S.view.x=-qx*Vs;S.view.y=-qy*Vs;};
+ mm.addEventListener('pointerdown',e=>{e.stopPropagation();mm.setPointerCapture(e.pointerId);go(e);});mm.addEventListener('pointermove',e=>{if(mm.hasPointerCapture(e.pointerId))go(e);});}
+loadPrefs();
+
 /* ── code map: static function / call analysis of any JS sources ── */
 const Code={files:{},fns:[],sel:null,nodes:[]};
 function blank(src){ // replace comments, strings, template text and regex literals with spaces
@@ -5412,7 +5575,7 @@ $('#cg').onclick=e=>{const r=e.target.getBoundingClientRect(),x=e.clientX-r.left
 $('#fq').oninput=()=>{codeTable();drawCode();};
 $('#codefiles').onchange=async e=>{const o={};for(const f of e.target.files)o[f.name]=await f.text();if(Object.keys(o).length){loadCode(o);drawCode();}};
 loadCode(JSON.parse($('#srcdata').textContent));
-show(decodeURIComponent(location.hash.slice(1))||'Graph');applyPreset(Object.keys(PRESETS)[0]);requestAnimationFrame(loop);
+{const L=parseHash(),ok=L.preset&&(PRESETS[L.preset]||Datasets.all.some(d=>d.name===L.preset));if(L.layout||L.colour||L.edges||L.size||L.pin)S.pendingLink=L;show(L.tab);applyPreset(ok?L.preset:Object.keys(PRESETS)[0]);}requestAnimationFrame(loop);
 
 </script>
 </body></html>

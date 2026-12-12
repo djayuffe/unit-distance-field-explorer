@@ -73,6 +73,9 @@ progress{accent-color:var(--acc);height:8px;width:160px}
 .ins-head{display:flex;align-items:center;gap:8px}.ins-head b{flex:1;overflow-wrap:anywhere;font-size:13px}.ins-head button{padding:0 7px}.ins-sub{color:var(--mut);font-size:11px;margin-top:4px}.ins-nb{display:flex;flex-wrap:wrap;gap:4px}.ins-nb button{padding:1px 6px;font-size:11px}.ins-nb span{font-size:11px;color:var(--mut)}
 #inspector th{width:45%}#inv th,#ftab th{white-space:nowrap}.legend-dir{display:inline-flex;gap:5px;align-items:center}
 #legend .rampbar{display:inline-block;width:90px;height:8px;border-radius:4px;vertical-align:middle}
+.selbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:#04090fe6;border:1px solid #6b5a33;border-radius:8px;padding:6px 8px;z-index:3;font-size:12px}
+.selbar button{padding:3px 8px;font-size:11px}#mini{position:absolute;inset:auto 10px 10px auto;width:150px;height:150px;background:#04090fd9;border:1px solid var(--line);border-radius:6px;cursor:pointer;z-index:2;touch-action:none}
+#selmode.on{background:#3a3220;border-color:#ffd183;color:#ffd183}@media(max-width:760px){#mini{width:104px;height:104px}}
 #dtip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:7px 9px;white-space:pre;font:11px ui-monospace,monospace;z-index:2}
 /* tables */
 .sortbtn{background:none;border:0;padding:0;color:var(--mut);font:inherit;cursor:pointer;text-align:left}.sortbtn:hover{color:var(--ink)}
@@ -131,15 +134,18 @@ G = spindle(T, 3)</textarea></label>
   <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="mark">Highlight: marked vertices</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
    <input id="gsearch" type="search" placeholder="Find vertex  /" aria-label="Find a vertex by label, id or field value"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
+   <button id="selmode" type="button" aria-pressed="false" title="Select mode: drag a box to select vertices (or hold Shift while dragging; Shift- or Ctrl-click toggles one) · S">Select</button>
    <details class="viewset"><summary>View ▾</summary><div class="pop">
     <label>Vertex size <span id="vsizeval">1.0×</span><input id="vsize" type="range" min="0.4" max="4" step="0.1" value="1"></label>
     <label>Edge opacity <span id="ealphaval">100%</span><input id="ealpha" type="range" min="0" max="3" step="0.05" value="1"></label>
     <label>Labels<select id="labels"><option value="auto">auto (up to 40 vertices)</option><option value="on">on (up to 1,500 in view)</option><option value="off">off</option></select></label>
     <label>Renderer<select id="renderer"><option value="auto">auto (WebGL above 2,000 vertices)</option><option value="webgl">WebGL always</option><option value="canvas">2D canvas</option></select></label>
+    <label>Vertex size by<select id="sizeby"><option value="uniform">uniform</option></select></label>
+    <label>Focus<select id="focusk"><option value="0">off</option><option value="1">1 hop around the pinned vertex</option><option value="2">2 hops around the pinned vertex</option><option value="3">3 hops around the pinned vertex</option></select></label>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fx" checked> Particles along edges</label>
-    <button id="exportpng" type="button">Export image (PNG)…</button><button id="exportsvg" type="button">Export SVG…</button>
+    <button id="copylink" type="button" title="A link that reopens this dataset with the same layout, colouring, edges, size and pinned vertex">Copy link to this view</button><button id="exportpng" type="button">Export image (PNG)…</button><button id="exportsvg" type="button">Export SVG…</button>
    </div></details><span id="pdesc"></span></div>
-  <div class="stage"><canvas id="gg" aria-hidden="true"></canvas><canvas id="gc" aria-label="Graph: drag to pan, scroll or pinch to zoom, click a vertex to pin it"></canvas><div id="tip" class="mono"></div><div id="legend" class="mono" hidden></div><div id="graphtitle" class="mono"></div><div id="inspector" hidden aria-live="polite"></div></div>
+  <div class="stage"><canvas id="gg" aria-hidden="true"></canvas><canvas id="gc" aria-label="Graph: drag to pan, scroll or pinch to zoom, click a vertex to pin it"></canvas><div id="tip" class="mono"></div><div id="selbar" class="selbar" role="toolbar" aria-label="Selection" hidden></div><canvas id="mini" hidden aria-label="Overview: click or drag to move the view"></canvas><div id="legend" class="mono" hidden></div><div id="graphtitle" class="mono"></div><div id="inspector" hidden aria-live="polite"></div></div>
  </section>
  <section class="view" data-v="Directions">
   <div class="bar"><button id="prev" aria-label="Previous pair">←</button><button id="play">Pause</button><button id="next" aria-label="Next pair">→</button><span id="pairn"></span><button id="plasma" class="on" aria-pressed="true">Plasma (GPU)</button></div>
@@ -275,6 +281,7 @@ G = spindle(T, 3)</textarea></label>
 <div id="toasts" aria-live="polite"></div>
 <dialog id="help" aria-labelledby="helptitle"><h2 id="helptitle">Help</h2>
  <table><tr><th colspan="2">Graph view</th></tr>
+ <tr><td>Shift-drag · Select then drag</td><td>select the vertices in a box</td></tr><tr><td>Shift- or Ctrl-click</td><td>add or remove one vertex from the selection</td></tr><tr><td>N · I · S · Esc</td><td>add neighbours · isolate the selection · select mode · clear the selection</td></tr>
  <tr><td>Drag · scroll or pinch · double-click</td><td>pan · zoom · zoom in</td></tr><tr><td>Click a vertex</td><td>pin it and open its details</td></tr>
  <tr><td><kbd>/</kbd></td><td>find a vertex (Enter for the next match)</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoom in, zoom out, fit</td></tr>
  <tr><td>arrow keys</td><td>pan</td></tr><tr><td><kbd>f</kbd> · <kbd>Esc</kbd></td><td>centre the pinned vertex · unpin</td></tr>
