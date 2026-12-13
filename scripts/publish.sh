@@ -20,12 +20,16 @@ else
 fi
 gh repo edit "$REPO" --homepage "$URL" >/dev/null; echo "homepage: $URL"
 
-printf 'pages build: '
-for _ in $(seq 1 36); do
+# The first deployment can take several minutes: wait up to 10 for the site to answer 200.
+printf 'pages: waiting for %s ' "$URL"
+code=000
+for _ in $(seq 1 60); do
   s=$(gh api "repos/$REPO/pages/builds/latest" --jq .status 2>/dev/null || echo queued)
-  case $s in built) echo built; break;; errored) echo errored; gh api "repos/$REPO/pages/builds/latest" --jq .error.message; exit 1;; esac
-  printf '.'; sleep 5
+  if [[ $s == errored ]]; then echo; gh api "repos/$REPO/pages/builds/latest" --jq '"build errored: \(.error.message)"'; exit 1; fi
+  code=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || echo 000)
+  [[ $code == 200 ]] && break
+  printf '.'; sleep 10
 done
-code=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
-echo "GET $URL → $code"
-gh repo view "$REPO" --json visibility,homepageUrl,licenseInfo --jq '"\(.visibility) · \(.homepageUrl) · \(.licenseInfo.spdxId // "no licence detected")"'
+echo " → $code"
+[[ $code == 200 ]] || echo "not live yet: the deployment is still running; open $URL in a few minutes" >&2
+gh api "repos/$REPO" --jq '"\(.visibility) · \(.homepage) · licence \(.license.spdx_id // "not detected yet")"'

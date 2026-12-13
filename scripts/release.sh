@@ -46,4 +46,7 @@ else
   gh release create "$T" index.html -R "$REPO" --title "$T" --notes-file "$notes" --verify-tag --latest
 fi
 rm -f "$notes"
-gh release view "$T" -R "$REPO" --json tagName,name,isLatest,url,assets --jq '"\(.tagName) latest=\(.isLatest) assets=\([.assets[].name]|join(",")) \(.url)"'
+latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+gh release view "$T" -R "$REPO" --json tagName,url,assets \
+  --jq '"\(.tagName) · assets: \([.assets[] | "\(.name) (\(.size) bytes)"] | join(", ")) · \(.url)"'
+echo "latest release: $latest"

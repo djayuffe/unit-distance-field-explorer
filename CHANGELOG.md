@@ -6,6 +6,10 @@ The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.ht
 
 ## [Unreleased]
 
+### Fixed
+- `scripts/release.sh` no longer asks gh for `isLatest`, a field that older gh versions lack and that made the final summary fail after a successful release. It reads the latest release from the REST API instead.
+- `scripts/publish.sh` waited only 3 minutes and polled the legacy Pages build status, which a first deployment can outlast. It now waits up to 10 minutes for the site itself to answer 200, and reads the licence from the REST API (the GraphQL field reported none for a while after the push).
+
 ## [1.0.1] — 2026-12-13
 
 Public release: licence, citation, CI and hosting.
