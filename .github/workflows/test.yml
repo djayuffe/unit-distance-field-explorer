@@ -1,0 +1,62 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Build and engine tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: index.html is up to date with src/
+        run: python3 build.py && git diff --exit-code -- index.html
+      - name: Import formats
+        run: node test/ingest.mjs
+      - name: Datasets and exact χ
+        run: node test/datasets.mjs
+      - name: Bounds, CNF and DRAT proofs
+        run: node test/bounds.mjs
+      - name: Field relationships
+        run: node test/fields.mjs
+      - name: Embeddings and layouts
+        run: node test/embed.mjs
+      - name: Independent cross-checks (python-sat, RUP)
+        run: |
+          pip install python-sat
+          python3 test/chi_check.py
+          python3 test/drat_check.py
+
+  browser:
+    name: Browser end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright Chromium
+        run: |
+          pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Large inputs
+        run: |
+          python3 test/generate_big.py
+          python3 test/browser.py test/out/big_ba.txt test/out/big_lattice.csv
+      - name: UI
+        run: python3 test/ui.py

@@ -11,6 +11,7 @@ V=$(tr -d '[:space:]' < VERSION); T="v$V"
 command -v gh >/dev/null || { echo "gh not found: brew install gh && gh auth login" >&2; exit 1; }
 [[ -z $(git status --porcelain) ]] || { echo "working tree not clean" >&2; exit 1; }
 grep -q "^## \[$V\]" CHANGELOG.md || { echo "CHANGELOG.md has no [$V] section" >&2; exit 1; }
+grep -q "^version: $V$" CITATION.cff || { echo "CITATION.cff version is not $V" >&2; exit 1; }
 python3 build.py >/dev/null
 git diff --quiet -- index.html || { git checkout -- index.html; echo "index.html is stale: run python3 build.py and commit it" >&2; exit 1; }
 git fetch -q --tags origin
@@ -36,7 +37,8 @@ git push -q origin --tags
 
 notes=$(mktemp)
 awk -v v="$V" 'index($0,"## ["v"]")==1{f=1;next} /^## \[/{f=0} f' CHANGELOG.md > "$notes"
-printf '\n---\nOpen `index.html` in a browser: one file, no server, no dependencies. Full history in [CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md).\n' "$REPO" "$T" >> "$notes"
+# shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
+printf '\n---\n**[Open the app](https://djayuffe.github.io/unit-distance-field-explorer/)**, or download `index.html` below and open it from disk: one file, no server, no dependencies. Full history in [CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md).\n' "$REPO" "$T" >> "$notes"
 if gh release view "$T" -R "$REPO" >/dev/null 2>&1; then
   gh release upload "$T" index.html -R "$REPO" --clobber
   gh release edit "$T" -R "$REPO" --title "$T" --notes-file "$notes"

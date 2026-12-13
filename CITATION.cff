@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Unit Distance Field Explorer"
+abstract: >-
+  A single-file web app for unit-distance graphs over radical number fields
+  Q(√g1, …, √g5): exact BigInt geometry, a CDCL SAT solver for graph colouring
+  with DRAT proofs, an in-browser proof that the chromatic number of the plane
+  is at least 5, spectral and semidefinite bounds, 27 scored graph layouts, a
+  generic CSV/JSON/graph importer and field-relationship analysis.
+authors:
+  - given-names: Ulf
+    family-names: Bertilsson
+version: 1.0.1
+date-released: 2026-12-13
+license: MIT
+repository-code: "https://github.com/djayuffe/unit-distance-field-explorer"
+url: "https://djayuffe.github.io/unit-distance-field-explorer/"
+keywords:
+  - Hadwiger–Nelson problem
+  - chromatic number of the plane
+  - unit-distance graph
+  - graph colouring
+  - SAT solver
+  - exact arithmetic
+  - algebraic number fields
+  - graph visualisation
+  - dimensionality reduction
+references:
+  - type: article
+    authors:
+      - given-names: Aubrey D. N. J.
+        family-names: de Grey
+    title: "The chromatic number of the plane is at least 5"
+    journal: Geombinatorics
+    volume: 28
+    year: 2018
+    identifiers:
+      - type: other
+        value: "arXiv:1804.02385"

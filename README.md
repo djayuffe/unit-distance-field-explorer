@@ -1,10 +1,10 @@
 # Unit Distance Field Explorer
 
-![version](https://img.shields.io/badge/version-1.0.0-338ced) ![single file](https://img.shields.io/badge/app-one%20HTML%20file-00a888) ![dependencies](https://img.shields.io/badge/dependencies-none-00a888) ![exact](https://img.shields.io/badge/geometry-exact%20BigInt-d28e05)
+[![release](https://img.shields.io/github/v/release/djayuffe/unit-distance-field-explorer?color=338ced)](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest) [![test](https://github.com/djayuffe/unit-distance-field-explorer/actions/workflows/test.yml/badge.svg)](https://github.com/djayuffe/unit-distance-field-explorer/actions/workflows/test.yml) [![licence](https://img.shields.io/badge/licence-MIT-338ced)](LICENSE) ![single file](https://img.shields.io/badge/app-one%20HTML%20file-00a888) ![dependencies](https://img.shields.io/badge/dependencies-none-00a888)
 
 A single-file web app for **unit-distance graphs over radical number fields** ℚ(√g₁, …, √g₅), the setting of the Hadwiger–Nelson problem (the chromatic number of the plane). It is also a general **graph and data workbench**: an importer that takes any CSV, JSON or graph file, an exact SAT colouring engine, spectral and semidefinite bounds, 27 layouts with quality scoring, and field-relationship analysis for tabular data.
 
-Open `index.html` in a browser. Nothing else is needed: no server, no network, no dependencies.
+**[Open the app](https://djayuffe.github.io/unit-distance-field-explorer/)**, or download `index.html` from the [latest release](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest) and open it from disk. Nothing else is needed: no server, no network, no dependencies.
 
 ![Graph view: de Grey's graph Sa (397 vertices, 1,974 exact unit edges) with its DSATUR colouring](docs/screenshots/graph.png)
 
@@ -30,6 +30,8 @@ Open `index.html` in a browser. Nothing else is needed: no server, no network, n
 - [Versioning and releases](#versioning-and-releases)
 - [Notes](#notes)
 - [References and credits](#references-and-credits)
+- [Citing](#citing)
+- [Licence](#licence)
 
 ## Highlights
 
@@ -44,7 +46,7 @@ Open `index.html` in a browser. Nothing else is needed: no server, no network, n
 
 ## Quick start
 
-1. Download `index.html` from the [latest release](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest), or clone the repo.
+1. Open https://djayuffe.github.io/unit-distance-field-explorer/, or download `index.html` from the [latest release](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest), or clone the repo and open `index.html`.
 2. Open it in a current Chrome, Edge, Firefox or Safari. WebGL2 is used when available, with a 2D canvas fallback.
 3. Pick a dataset in **Dataset / preset** (try *de Grey Sa*), or drop a CSV or JSON file on the page.
 4. Press `?` for the keyboard and mouse reference.
@@ -391,15 +393,21 @@ python3 test/proof.py                   # runs the Proof tab, about 2 minutes
 
 The browser tests need `pip install playwright && playwright install chromium`.
 
+[GitHub Actions](.github/workflows/test.yml) runs all of these except the proof on every push and pull request. It first checks that `index.html` is the build of `src/`.
+
 ## Project layout
 
 ```
-index.html          built app (open this)
+index.html          built app (open this; also served by GitHub Pages)
 VERSION             version stamped into the build
 build.py            build script
-scripts/            release.sh (tag + GitHub release), github-meta.sh (description, topics)
+scripts/            release.sh (tag + GitHub release), publish.sh (public + Pages), github-meta.sh (description, topics)
 ARCHITECTURE.md     how it works inside
 CHANGELOG.md        release history
+LICENSE             MIT
+CITATION.cff        citation metadata
+.github/workflows/  test.yml: build check, engine tests, cross-checks, browser tests
+.nojekyll           serve the repository root on GitHub Pages as is
 src/                engine and UI:
   core.js             exact field arithmetic
   engine.js           graphs, colouring, invariants
@@ -433,20 +441,20 @@ To cut a release (needs the GitHub CLI: `brew install gh`, `gh auth login`):
 
 ```sh
 echo 1.1.0 > VERSION                                  # bump
-$EDITOR CHANGELOG.md                                  # move Unreleased into a [1.1.0] section
+$EDITOR CHANGELOG.md CITATION.cff                     # [1.1.0] section; version and date-released
 python3 build.py && node test/datasets.mjs && node test/ingest.mjs
 git commit -am "Release 1.1.0"
 scripts/release.sh                                    # tag v1.1.0, push, create the release with index.html
 ```
 
-`scripts/release.sh` refuses a dirty tree, a stale `index.html`, a non-semantic version, or a version without a changelog section. It takes the release notes from the version's changelog section. Run again, it updates the existing release. `scripts/release.sh --history` also creates the v0.1.0 … v0.6.0 tags. `scripts/github-meta.sh` sets the repository description and topics.
+`scripts/release.sh` refuses a dirty tree, a stale `index.html`, a non-semantic version, a version without a changelog section, or a `CITATION.cff` with another version. It takes the release notes from the version's changelog section. Run again, it updates the existing release. `scripts/release.sh --history` also creates the v0.1.0 … v0.6.0 tags. `scripts/github-meta.sh` sets the repository description and topics. `scripts/publish.sh` makes the repository public, serves `main` on GitHub Pages and sets the homepage; each step checks the current state first, so it can be run again.
 
 ## Notes
 
 - One point of de Grey's set S, (1/2, √11/6), was recovered by search because the available paper text was garbled. With it, Sa, Y and G have exactly the published vertex and edge counts (397/1974, 791/3938, 1581/7877).
 - The unit length for float point data defaults to 1. "auto" estimates it and lists the other candidate lengths; on some constructions (de Grey G) it picks the wrong one.
 - The Data fields tab analyses up to 48 fields per run (identifiers left out), with up to 1,022 categories per field.
-- The artifact sandbox blocks downloads, so exports (CSV, CNF, DRAT, coordinates, links) go to the clipboard.
+- Exports (CSV, CNF, DRAT, coordinates, links) go to the clipboard, so they also work in sandboxed frames that block downloads.
 
 ## References and credits
 
@@ -458,5 +466,13 @@ scripts/release.sh                                    # tag v1.1.0, push, create
 - L. van der Maaten, *Accelerating t-SNE using tree-based algorithms*, JMLR 15 (2014); L. McInnes, J. Healy and J. Melville, *UMAP*, arXiv:1802.03426.
 - V. de Silva and J. B. Tenenbaum, *Sparse multidimensional scaling using landmark points* (2004); E. R. Gansner, Y. Koren and S. North, *Graph drawing by stress majorization* (2004).
 - N. X. Vinh, J. Epps and J. Bailey, *Information theoretic measures for clusterings comparison* (adjusted mutual information), JMLR 11 (2010).
-- The original *Exact unit directions — ℚ(√2, √3, √5, √11)* explorer by purpletwilight21858029 (in `original/`). Its layouts, projections and shaders are reused.
+- `original/` is the author's first *Exact unit directions — ℚ(√2, √3, √5, √11)* explorer, published as a claude.ai artifact under the handle purpletwilight21858029. Its layouts, projections and shaders are reused, and the Code map tab shows its source.
 - Field-relationship, chain and network-semantics logic adapted from Dabaru v41.
+
+## Citing
+
+If you use the app or its results in your work, cite it with the metadata in [`CITATION.cff`](CITATION.cff). GitHub shows a ready-made reference under **Cite this repository**. Please also cite de Grey (2018) for the χ(plane) ≥ 5 construction.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Ulf Bertilsson. This covers everything in the repository, including `original/` and the built `index.html`.

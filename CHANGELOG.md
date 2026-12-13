@@ -6,6 +6,26 @@ The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.ht
 
 ## [Unreleased]
 
+## [1.0.1] — 2026-12-13
+
+Public release: licence, citation, CI and hosting.
+
+### Added
+- **MIT licence** (`LICENSE`), covering the whole repository, including `original/` and the built `index.html`.
+- **Citation metadata** (`CITATION.cff`, valid against CFF 1.2.0), so GitHub shows **Cite this repository**.
+- **CI** (`.github/workflows/test.yml`), on every push to `main` and on every pull request:
+  - checks that `index.html` is the build of `src/`;
+  - runs the engine tests and the python-sat and RUP cross-checks;
+  - runs the Playwright end-to-end tests.
+- **GitHub Pages hosting** from the repository root (`.nojekyll`), at https://djayuffe.github.io/unit-distance-field-explorer/.
+- **`scripts/publish.sh`** makes the repository public, enables Pages and sets the homepage; it can be run again safely.
+- The help dialog and the Code map view link to the repository and name the licence. Links have a visible focus outline.
+
+### Changed
+- `scripts/release.sh` also requires `CITATION.cff` to carry the version being released.
+- The README has a live-app link, release, CI and licence badges, and Citing and Licence sections. The credit for `original/` names it as the author's own earlier explorer.
+- `.gitattributes` marks `index.html` and `test/fixtures/` as generated, so they collapse in diffs and stay out of language statistics.
+
 ## [1.0.0] — 2026-12-13
 
 First tagged release.
@@ -127,7 +147,8 @@ Field logic integrated from Dabaru v41, then reworked.
   - field profiling, role guessing and row filters;
   - size reductions, up to 60,000 vertices and 600,000 edges.
 
-[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.6.0...v1.0.0
 [0.6.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.4.0...v0.5.0

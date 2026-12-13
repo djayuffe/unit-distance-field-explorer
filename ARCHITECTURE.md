@@ -40,9 +40,12 @@ This document describes how Unit Distance Field Explorer is built and how it run
 ## Repository layout
 
 ```
-index.html          built app (generated; committed so the repo is usable without building)
+index.html          built app (generated; committed so the repo works without building, and served by GitHub Pages)
 VERSION             semantic version stamped into index.html by build.py
 build.py            assembles index.html from src/ and original/
+scripts/            release.sh, publish.sh, github-meta.sh
+.github/workflows/  test.yml (CI)
+LICENSE, CITATION.cff, .gitattributes, .nojekyll
 src/
   page.html         HTML + CSS template with /*LIB*/ /*GFX*/ /*APP*/ /*TS*/ /*SRC*/ slots
   core.js           exact multiquadratic field arithmetic (BigInt)
@@ -491,6 +494,16 @@ Tabs are ARIA tablists, and the URL hash names the open tab. `show(tab)` lazily 
 | `test/proof.py` | the Proof tab end to end (about 2 minutes) |
 
 The Node tests load the library sources directly through `test/lib.mjs`, the same code the page and workers run.
+
+**CI** (`.github/workflows/test.yml`) runs on every push to `main` and on every pull request, in two jobs:
+
+1. `engine`:
+   - `python3 build.py && git diff --exit-code -- index.html` fails the run when the committed page is not the build of `src/`;
+   - every Node test;
+   - the python-sat and RUP cross-checks.
+2. `browser` (after `engine`): Playwright Chromium runs `browser.py` on generated inputs of up to about 50,000 vertices, then `ui.py`.
+
+**Hosting.** GitHub Pages serves the repository root of `main` (legacy build, `.nojekyll`), so the committed `index.html` is the live app. Each release also attaches `index.html` as an asset.
 
 ## Extending
 

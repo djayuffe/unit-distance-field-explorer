@@ -1,0 +1,4 @@
+# Built from src/ by build.py: collapse in diffs, leave out of language statistics
+index.html linguist-generated=true
+test/fixtures/** linguist-generated=true
+*.png binary
