@@ -25,12 +25,13 @@ function sizeOptions(){
   if(seen&&num>=seen*.9)el('option',f,sel).value='num:'+f;}
  S.sizeBy=[...sel.options].some(o=>o.value===cur)?cur:'uniform';sel.value=S.sizeBy;
 }
-const sizeKey=()=>S.sizeBy==='uniform'||!S.g?'':[S.gen,S.sizeBy,S.sizeBy==='core'?!!S.stats.coreNumbers:S.sizeBy==='clustering'?!!S.stats.localClustering:S.sizeBy==='distort'?S.proj+':'+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):''].join('|');
+const sizeKey=()=>S.sizeBy==='uniform'||!S.g?'':[S.gen,S.sizeBy,S.sizeBy==='core'?!!S.stats.coreNumbers:S.sizeBy==='clustering'?!!S.stats.localClustering:S.sizeBy==='distort'?S.proj+':'+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):S.sizeBy.startsWith('dim:')?S.dimcVer+':'+dimReady():''].join('|');
 function vertexSizes(){
  const key=sizeKey();if(!key)return null;if(S.sizeCache&&S.sizeCache.key===key)return S.sizeCache.sz;
  const n=S.g.vertices.length,m=S.sizeBy;let get=null;
  if(m==='degree')get=i=>S.adj[i].length;else if(m==='core'&&S.stats.coreNumbers)get=i=>S.stats.coreNumbers[i];else if(m==='clustering'&&S.stats.localClustering)get=i=>S.stats.localClustering[i];
  else if(m==='distort'){const q=S.linfo[S.proj]&&S.linfo[S.proj].quality;if(q&&q.local)get=i=>q.local[i];}
+ else if(m.startsWith('dim:'))get=dimSizeGetter(m);
  else if(m.startsWith('num:')){const f=m.slice(4),g=f===S.meta.groupField?v=>v.group:v=>v.attrs?.[f];get=i=>{const x=g(S.g.vertices[i]);return x===undefined||x===null||x===''?NaN:Number(x);};}
  let sz=null;
  if(get){const vals=new Float64Array(n);for(let i=0;i<n;i++)vals[i]=get(i);const fin=Array.from(vals).filter(Number.isFinite).sort((a,b)=>a-b);
@@ -39,7 +40,7 @@ function vertexSizes(){
    S.sizeRange=[lo,hi];}}
  S.sizeCache={key,sz};return sz;
 }
-const sizeLabel=()=>S.sizeBy==='uniform'?'':S.sizeBy.startsWith('num:')?S.sizeBy.slice(4):SIZE_NAMES[S.sizeBy];
+const sizeLabel=()=>S.sizeBy==='uniform'?'':S.sizeBy.startsWith('num:')?S.sizeBy.slice(4):SIZE_NAMES[S.sizeBy]+(S.sizeBy.startsWith('dim:')&&dimReady()?` (${dimLabel(S.dimc.method)})`:'');
 
 /* selection: Shift-drag (or Select mode) draws a box, Shift- or Ctrl-click toggles a vertex */
 function selChanged(){S.selVer++;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;renderSelbar();if(S.tab==='Analysis'){updateCharts();selCard();}}
@@ -112,10 +113,11 @@ function selCard(){
  tile(I(k),'selected vertices',`${(k/n*100).toFixed(1)}% of the graph`);tile(I(inside),'edges inside');tile(k>1?(2*inside/(k*(k-1))).toFixed(3):'—','density inside','edges inside / possible pairs');
  tile(`${meanIn.toFixed(2)} / ${meanAll.toFixed(2)}`,'mean degree inside / overall');tile(I(cut),'boundary edges','edges with one end selected');
  tile(cond===null?'—':cond.toFixed(3),'conductance','boundary edges / smaller side’s edge volume: low means a well separated cluster');tile(I(comps),'components inside');tile(cols,'colour classes used');
+ selSignature(card);
 }
 /* overlay drawn on top of either renderer: selection rings, the selection box, the minimap */
 function drawOverlay(c,X,Y,w,h,V,moved){
- const n=X.length;
+ const n=X.length,gnote=drawGlyphs(c,X,Y,w,h);renderGlyphKey(gnote);
  if(S.sel.size&&S.sel.size<=8000){c.strokeStyle='#ffd183';c.lineWidth=1.3;c.beginPath();const r=vRadius(n)+2.5;for(const i of S.sel){if(X[i]<-10||X[i]>w+10||Y[i]<-10||Y[i]>h+10)continue;c.moveTo(X[i]+r,Y[i]);c.arc(X[i],Y[i],r,0,6.2832);}c.stroke();}
  const b=S.band;if(b){c.fillStyle='rgba(255,209,131,.08)';c.strokeStyle='#ffd183';c.lineWidth=1;c.setLineDash([4,3]);const x=Math.min(b.x0,b.x1),y=Math.min(b.y0,b.y1);c.fillRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.strokeRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.setLineDash([]);}
  drawMinimap(w,h,V,moved);
@@ -137,7 +139,7 @@ function drawMinimap(w,h,V,moved){
 
 /* saved settings (per browser) */
 const PREF_KEY='udfe.settings.v1';
-function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor}));}catch{}},250);}
+function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor,glyph:S.glyph,dim:{m:$('#dimm').value,s:$('#dims').value,touched:!!S.dimTouched}}));}catch{}},250);}
 function loadPrefs(){
  let p=null;try{p=JSON.parse(localStorage.getItem(PREF_KEY)||'null');}catch{}if(!p||typeof p!=='object')return;
  const num=(v,lo,hi,d)=>Number.isFinite(+v)?Math.min(hi,Math.max(lo,+v)):d;
@@ -158,14 +160,18 @@ function viewLink(){
  const q=new URLSearchParams(),pre=S.meta.preset;
  if(pre&&(PRESETS[pre]||Datasets.all.some(d=>d.name===pre)))q.set('preset',pre);
  q.set('layout',S.proj);q.set('colour',$('#cmode').value);if(S.emode!=='plain')q.set('edges',S.emode);if(S.sizeBy!=='uniform')q.set('size',S.sizeBy);if(S.pin>=0)q.set('pin',String(S.pin));
+ if($('#cmode').value.startsWith('dim:')||S.sizeBy.startsWith('dim:')||dimReady())q.set('dim',$('#dimm').value+':'+$('#dims').value);
+ if(S.glyph.mode!=='off'){q.set('glyph',S.glyph.mode);if(!S.glyph.auto)q.set('gf',S.glyph.fields.join('|'));}
  return{url:location.href.split('#')[0]+'#'+encodeURIComponent(S.tab)+'?'+q.toString(),dataset:q.has('preset')};
 }
 function parseHash(){
  const h=location.hash.slice(1),i=h.indexOf('?'),tab=decodeURIComponent(i<0?h:h.slice(0,i)),q=new URLSearchParams(i<0?'':h.slice(i+1));
- return{tab:tab||'Graph',preset:q.get('preset'),layout:q.get('layout'),colour:q.get('colour'),edges:q.get('edges'),size:q.get('size'),pin:q.get('pin')};
+ return{tab:tab||'Graph',preset:q.get('preset'),layout:q.get('layout'),colour:q.get('colour'),edges:q.get('edges'),size:q.get('size'),pin:q.get('pin'),dim:q.get('dim'),glyph:q.get('glyph'),gf:q.get('gf')};
 }
 function applyLink(L){
  if(L.edges&&['plain','direction','off'].includes(L.edges)){S.emode=L.edges;$('#emode').value=L.edges;}
+ if(L.dim){const[m,src]=L.dim.split(':');if(DIM_METHODS.some(d=>d[0]===m))$('#dimm').value=m;if(DIM_SRC.some(d=>d[0]===src))$('#dims').value=src;S.dimTouched=true;}
+ if(L.glyph&&['star','rose','off'].includes(L.glyph)){S.glyph.mode=L.glyph;$('#glyphmode').value=L.glyph;if(L.gf){S.glyph.auto=false;S.glyph.fields=L.gf.split('|').filter(Boolean).slice(0,12);}else{S.glyph.auto=true;S.glyph.fields=[];}S.glyphAuto=null;renderGlyphFields();}
  if(L.colour&&[...$('#cmode').options].some(o=>o.value===L.colour)){$('#cmode').value=L.colour;S.colorCache=null;}
  if(L.size&&[...$('#sizeby').options].some(o=>o.value===L.size)){S.sizeBy=L.size;$('#sizeby').value=L.size;}
  if(L.pin!==null&&L.pin!==undefined){const p=+L.pin;if(Number.isInteger(p)&&p>=0&&p<S.g.vertices.length){S.pin=p;}}

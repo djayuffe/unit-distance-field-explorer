@@ -18,6 +18,7 @@ A single-file web app for **unit-distance graphs over radical number fields** �
   - [Construction language](#construction-language)
   - [Importing data](#importing-data)
   - [Selecting with queries](#selecting-with-queries)
+  - [Dimensions and glyphs](#dimensions-and-glyphs)
   - [Reading layout quality](#reading-layout-quality)
   - [Field relationships](#field-relationships)
   - [The χ(plane) ≥ 5 proof](#the-χplane--5-proof)
@@ -42,6 +43,7 @@ A single-file web app for **unit-distance graphs over radical number fields** �
 - **Any data in.** CSV, TSV, JSON, NDJSON, GeoJSON, GraphML, GEXF, GML, Pajek, Matrix Market and DIMACS, with field profiling, role guessing, filters, multi-field chains and network semantics. Inputs scale to 60,000 vertices and 600,000 edges.
 - **27 layouts, scored.** PCA, MDS, stress majorisation, Kamada–Kawai, spectral, diffusion maps, Isomap, LLE, t-SNE, UMAP and more. Each is scored against graph distances, aligned by Procrustes, and comparable side by side.
 - **Field relationships.** Chance-adjusted mutual information, functional dependencies, contradictions and suggested mappings for any table.
+- **Dimensions as channels, glyph signatures.** A reduction of the vertices' features drives colour (including a bivariate map), size (including an outlier score), queries and glyphs. Glyphs draw every vertex's fields as a star or rose against the median signature. Field signatures show each field's relationships at a glance.
 - **Graph tools.** A WebGL2 renderer, query selection, focus, size by field, a minimap, collision-free labels and view links.
 
 ## Quick start
@@ -60,6 +62,11 @@ To build from source, see [Build](#build). For how the app works inside, see [AR
 | ![Directions](docs/screenshots/directions.png) **Directions.** The distinct exact unit directions of a construction, with their exact coordinates, animated on the original app's WebGL plasma renderer. | ![Analysis](docs/screenshots/analysis.png) **Analysis.** Invariants, bounds on χ and the SAT tools. The Selection card and the degree histogram compare a queried selection (here `core number = 4`) with the whole graph. |
 | ![Layouts](docs/screenshots/layouts.png) **Layouts.** Classical MDS against the Galois conjugate √3 ↦ −√3, coloured by per-vertex distortion. Hovering a vertex highlights it and its neighbours in both panes. | ![Import](docs/screenshots/import.png) **Import.** A network inventory CSV: each field is profiled, given a role (source, target, group, weight) and a suggested use. |
 | ![Graph query](docs/screenshots/graph-query.png) **Graph queries.** `degree >= 5` selects the hubs of the imported network. Labels never overlap, and the selection bar can isolate, mark or copy the selection as CSV. | ![Data fields](docs/screenshots/datafields.png) **Data fields.** The relationship matrix in spectral order, insights, a suggested mapping, and the medium ↔ bandwidth pair with its contradictions. |
+| ![Glyphs](docs/screenshots/glyphs.png) **Dimensions and glyphs.** *Map every channel* on the network inventory:
+<br>• colour is UMAP embedding 1 × 2 of fields + structure (component 2 follows site and region);
+<br>• size is the embedding outlier score;
+<br>• each star is a vertex's eight fields.
+<br>The pinned router's signature is drawn over the median. | ![Field signatures](docs/screenshots/field-signatures.png) **Field signatures.** One rose per field: a wedge for each other field, sized by the relationship score, with the strongest partner outlined. site ↔ region is open as the pair. |
 | ![Proof](docs/screenshots/proof.png) **Proof.** The χ(plane) ≥ 5 pipeline running, with the live SAT search chart. | |
 
 ## Features
@@ -101,6 +108,7 @@ CSV, TSV, semicolon and whitespace files, JSON, NDJSON, GeoJSON, GraphML, GEXF, 
 - builds **multi-field chains**: give several fields the source or target role and each row becomes a path src₁ → src₂ → … → dst₁ → … (or one edge, single-hop). Vertex ids can be the value, `field=value` or `role:field=value`, with a maximum chain length;
 - adds **network semantics**: role, vendor, severity and status fields become `net.role` (core, distribution, access, customer, security, server), `net.vendor` and `net.alarm` (syslog severity ≤ 2 critical, ≤ 4 warning, or from the status text);
 - suggests a use for every field (identifier, category for colour, measure for size or axis, flag);
+- gives the vertices of a plain edge list the fields of their rows: the rows where a vertex is the source, or, if it never is, where it is the target. Numbers are averaged, other values take their most common value, and identifier-like columns are left out. Network semantics then work on link lists too (*Vertex fields: none* turns this off);
 - reduces inputs that are too large by k-core, largest component or a breadth-first sample, down to 60,000 vertices and 600,000 edges.
 
 ### Graph view
@@ -123,7 +131,21 @@ CSV, TSV, semicolon and whitespace files, JSON, NDJSON, GeoJSON, GraphML, GEXF, 
 - **Neighbour walking.** `[` / `]` step round the pinned vertex's neighbours; Enter moves there.
 - **Labels without overlaps.** Pinned, hovered and selected vertices come first, then hubs by degree. In auto mode a crowded view labels only the hubs.
 - **Focus.** Fade everything beyond 1, 2 or 3 hops of the pinned vertex.
-- **Size by field**: degree, core number, clustering, layout distortion or any numeric field (robust range, square-root scale), in both renderers.
+- **Size by field**: degree, core number, clustering, layout distortion, an embedding component, the outlier score or any numeric field (robust range, square-root scale), in both renderers.
+- **Dimensions ▾**:
+  - reduces the vertices' features to two components (PCA, UMAP, t-SNE, spectral, diffusion, kernel PCA, MDS, Isomap), which drive:
+    - colour: *embedding 1 × 2* (bivariate), *embedding 1*, *embedding 2* or the *outlier score*;
+    - size;
+    - the order of categories on glyph axes;
+    - queries.
+  - It names the fields each component follows.
+  - **Map every channel** sets colour, size and glyphs in one go.
+- **Glyph signatures**:
+  - a star or rose per vertex over up to 12 chosen fields, or 8 picked automatically;
+  - sized to the space in view, up to 2,500 at once;
+  - a key with the median signature;
+  - tooltips with values and percentiles;
+  - the pinned vertex's signature against the median.
 - **Minimap** with the visible region, shown when zoomed or panned. Click or drag it to move.
 - **View links and export.** View links reopen a dataset with its layout, colouring, edges, size and pinned vertex. Export goes to PNG or SVG.
 - **Layouts.** 27 layouts, plus one exact drawing per Galois conjugate of the field.
@@ -132,7 +154,7 @@ CSV, TSV, semicolon and whitespace files, JSON, NDJSON, GeoJSON, GraphML, GEXF, 
 
 - **Invariants**: vertices, edges, degrees, density, components, degeneracy, triangles, bipartiteness, girth, odd girth, diameter, clustering, ω, α and DSATUR colours.
 - **Bounds table** with lower and upper bounds on χ, and the spectrum computed automatically up to 3,000 vertices.
-- **Selection card**: edges inside, density, mean degree inside against overall, boundary edges, conductance, components and colour classes. With a selection, the degree histogram shows the selection's degree shares beside the whole graph's.
+- **Selection card**: edges inside, density, mean degree inside against overall, boundary edges, conductance, components and colour classes. The selection's median signature is drawn against all vertices. With a selection, the degree histogram shows the selection's degree shares beside the whole graph's.
 - **Charts**: degree distribution (histogram or log–log tail), colour class sizes, adjacency spectrum (sorted or density), distance distribution, core decomposition, clustering by degree, component sizes, and benchmark time against size.
 
 ### Layouts and dimensionality reduction (`src/embed.js`, Layouts tab)
@@ -160,7 +182,8 @@ Every method is deterministic (seeded) and runs in a worker with progress.
   - field coefficients or plain coordinates;
   - hop distances to landmarks;
   - a random sketch of the adjacency;
-  - the vertices' imported fields (numbers z-scored, categories one-hot).
+  - the vertices' imported fields (numbers z-scored, categories one-hot);
+  - imported fields and structure together, each block weighted to equal total variance.
 - **Field dimensions**: X and Y from any vertex field or invariant. Numbers are scaled (log when they span decades); categories become frequency-ordered bands.
 - **Galois conjugates.** Applying √g ↦ −√g gives another exact unit-distance drawing of the same graph, since |σ(u) − σ(v)|² = σ(1) = 1.
 - **Quality** for every layout: neighbour recall, Spearman ρ, normalised stress, edge-length variation, per-vertex distortion, a Shepard diagram, and a sortable comparison table.
@@ -178,6 +201,7 @@ Adapted from Dabaru's VIX engine, made exact and corrected for bias. It studies 
 - **Overview views**: a relationship matrix in spectral order, a sortable pair table, plain-language insights and a parallel-coordinates bundle.
 - **Pair detail**: a scatter, box summary or crosstab, the value combinations seen more or less often than chance (PMI), and contradictions (rows that break the pattern). Contradictions can be copied as CSV or marked in the graph.
 - **Mapping**: a suggested mapping (axes, colour, size), and Automagic: analyse, lay out and colour by the suggestion, and mark contradictions.
+- **Field signatures**: one rose per field, with a wedge for each other field sized by the current lens and the strongest partner outlined. Click one to open that pair. *Glyph the graph by the most related fields* turns the most connected fields into glyph axes, skipping near-copies.
 
 ### Interface
 
@@ -240,7 +264,8 @@ Unit edges are proposed in floating point and kept only after exact verification
 4. **Optional settings:**
    - a row filter, e.g. `bandwidth_gbps >= 100 and medium != copper`;
    - a minimum degree (k-core) and a vertex cap;
-   - the chain options (multi-hop or single-hop, vertex id form, maximum chain length).
+   - the chain options (multi-hop or single-hop, vertex id form, maximum chain length);
+   - vertex fields from the rows (on by default for edge lists without a node table).
 5. **Build graph.** Imported fields become vertex attributes. They are available for colour, size, queries, layouts and the Data fields tab.
 
 Example, from the network inventory sample:
@@ -266,7 +291,7 @@ vendor contains cisco
 latency_ms exists
 ```
 
-- **Fields**: `label`, `index`, `degree`, `core number`, `local clustering`, `component`, `colour class`, `x` and `y` (when the graph has coordinates), and every imported attribute.
+- **Fields**: `label`, `index`, `degree`, `core number`, `local clustering`, `component`, `colour class`, `x` and `y` (when the graph has coordinates), every imported attribute, and `embedding 1`, `embedding 2` and `embedding outlier` once the dimensions are computed (for example `embedding outlier > 1.5`).
 - **Operators**: `= == != <> < <= > >= ~ !~ contains in exists empty`, joined with `and` / `or` (`&&` / `||`).
 - After a query, Enter steps through the selected vertices.
 - Mistakes are explained in place (unknown field, missing value), and the tooltip lists the fields and operators.
@@ -277,6 +302,36 @@ The selection then works everywhere:
 - **+ neighbours** (`n`) grows the selection;
 - **Copy CSV** copies the selected vertices with every field;
 - the **Analysis** tab shows the Selection card and the selection's degree histogram.
+
+### Dimensions and glyphs
+
+**Dimensions ▾** in the Graph view reduces every vertex's features to two numbers.
+
+- **Method**: PCA is exact and fast. UMAP and t-SNE separate clusters. Spectral and diffusion maps follow the graph.
+- **Features**: *auto* uses the Galois conjugates for exact constructions. For everything else it uses the imported fields and the graph structure together.
+- After **Compute**, the status line names the fields each component follows, for example *embedding 2 follows site (η 0.93), region (η 0.92)*.
+
+The two components drive:
+
+| Channel | Options |
+|---|---|
+| Colour | *embedding 1 × 2*: bivariate, percentile ranks. Component 1 is blue, component 2 orange, both high light gold, both low slate. Also *embedding 1*, *embedding 2* (one-hue ramps) and *embedding outlier score* |
+| Size | either component, the outlier score, or the distance from the embedding's centre |
+| Glyph axes | categories are ordered by their mean of embedding 1, so related categories sit together |
+| Queries, CSV, layouts | `embedding 1`, `embedding 2`, `embedding outlier` as vertex fields |
+
+The **outlier score** is the distance to the 10th nearest neighbour in the embedding over the median of that distance: about 1 is typical, 2 means twice as isolated.
+
+**Glyphs** draw each vertex's fields around it:
+
+- *star* is one polygon through every axis, *rose* one wedge per field;
+- each axis runs from the field's 2nd to 98th percentile;
+- *Auto* picks up to 8 informative fields (identifiers and near-copies left out); tick fields to choose your own, up to 12;
+- the key in the top left shows the median vertex;
+- hovering lists a vertex's values with percentiles, and the pinned vertex's panel draws its signature over the median;
+- glyphs are sized to the space available: up to 2,500 are drawn, and in a crowded view only the pinned, hovered and selected vertices get one.
+
+**Map every channel** does all of it at once: it computes the dimensions (UMAP up to 20,000 vertices), colours by embedding 1 × 2, sizes by the outlier score and draws glyphs.
 
 ### Reading layout quality
 
@@ -343,12 +398,12 @@ The Proof tab follows de Grey (2018):
 **Copy link** in the View menu gives a link like this:
 
 ```
-index.html#Graph?preset=de%20Grey%20Sa&layout=spectral&colour=core&size=degree&pin=12
+index.html#Graph?preset=de%20Grey%20Sa&layout=geometric&colour=dim%3Abiv&size=dim%3Aout&dim=umap%3Aauto&glyph=star&pin=12
 ```
 
-Opening it rebuilds the dataset and restores the layout, colouring, edge mode, size field and pinned vertex. Imported data is not part of a link.
+Opening it rebuilds the dataset and restores the layout, colouring, edge mode, size field, pinned vertex, dimension method and features (`dim`), and glyph mode and fields (`glyph`, `gf`). Imported data is not part of a link.
 
-Display and layout settings (vertex size, edge opacity, labels, renderer, effects, focus depth, layout parameters) are kept per browser.
+Display and layout settings (vertex size, edge opacity, labels, renderer, effects, focus depth, layout parameters, dimension method and features, glyph mode and fields) are kept per browser.
 
 ## Limits
 
@@ -362,6 +417,7 @@ Display and layout settings (vertex size, edge opacity, labels, renderer, effect
 | t-SNE | exact to 1,500 vertices, Barnes–Hut to 20,000 |
 | Isomap, kernel PCA, stress, Kamada–Kawai, Sammon, LLE | 6,000, 2,500, 2,500, 1,000, 1,500, 1,500 vertices |
 | PCA, MDS (landmark above 2,500), spectral, diffusion, UMAP | 60,000 vertices |
+| Glyphs | 2,500 drawn at once (more in view: the pinned, hovered and selected ones), 12 fields |
 
 More detail is in [ARCHITECTURE.md § Limits](ARCHITECTURE.md#limits).
 
@@ -388,6 +444,7 @@ node test/embed.mjs                     # PCA exactness, eigenvalue multipliciti
 python3 test/generate_big.py            # large inputs for scaling (written to test/out/)
 python3 test/browser.py test/out/big_ba.txt test/out/big_lattice.csv   # end-to-end in headless Chromium (playwright)
 python3 test/ui.py                      # charts, keyboard, search, details, export, datasets, proof progress, gallery
+python3 test/channels.py                # dimensions → colour/size/queries, glyphs, field signatures, links, outlier score vs brute force
 python3 test/proof.py                   # runs the Proof tab, about 2 minutes
 ```
 
@@ -426,6 +483,7 @@ src/                engine and UI:
   layouts.js          Layouts view
   datafields.js       Data fields view
   graphux.js          selection, queries, focus, size, minimap, links
+  channels.js         dimensions → colour/size channels, glyph and field signatures
   codemap.js          Code map view and startup
   page.html           template
 original/           the original Q(√2,√3,√5,√11) explorer this grew out of; layout and shader code is reused

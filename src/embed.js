@@ -148,6 +148,13 @@ function features(vertices,adj,src,gens){
   if(cols.length<2)throw Error('Vertex attributes give fewer than two usable features; choose another input');
   return{X:Array.from({length:n},(_,i)=>Float64Array.from(cols,c=>c[i])),src,name:`vertex attributes (${cols.length} features: numbers z-scored, categories one-hot)`,scale:false,names};
  }
+ if(src==='mixed'){ // imported fields and graph structure together, each block z-scored and weighted to equal total variance
+  const St=features(vertices,adj,'structure',gens);let A=null;try{A=features(vertices,adj,'attributes',gens);}catch(e){A=null;}
+  if(!A)return{...St,src:'mixed',name:St.name+' (no usable vertex fields, so structure alone)'};
+  const a=standardize(A.X,true),b=standardize(St.X,true),da=a[0].length,db=b[0].length,wa=1/Math.sqrt(da),wb=1/Math.sqrt(db);
+  const X=a.map((r,i)=>{const o=new Float64Array(da+db);for(let k=0;k<da;k++)o[k]=r[k]*wa;for(let k=0;k<db;k++)o[da+k]=b[i][k]*wb;return o;});
+  return{X,src:'mixed',name:`vertex attributes (${da} features) + graph structure (${db}), blocks weighted equally`,scale:false,names:[...A.names,...St.names]};
+ }
  if(src==='sketch')return{X:Ingest.sketch(n,adj),src,name:'random sketch of adjacency rows (32 dimensions)',scale:true,names:Array.from({length:32},(_,i)=>'s'+(i+1))};
  const{rows,marks}=landmarkRows(n,adj,Math.min(n,32)),X=Array.from({length:n},(_,i)=>Float64Array.from(rows,r=>r[i]));
  return{X,src:'structure',name:`graph structure: hop distances to ${rows.length} farthest-point landmarks`,scale:false,names:marks.map(m=>'hops to '+(vertices[m].label||'v'+m))};

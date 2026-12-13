@@ -6,6 +6,43 @@ The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.ht
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-13
+
+### Added
+- **Dimensions → channels** (Graph view, *Dimensions ▾*). Reduce the vertices' features to two components, which then drive colour, size, glyphs and queries.
+  - Methods: PCA, UMAP, t-SNE, Laplacian eigenmaps, diffusion map, kernel PCA, classical or landmark MDS, Isomap.
+  - Feature sources: auto, imported fields + structure, imported fields, structure, Galois conjugates, field coefficients, coordinates or an adjacency sketch.
+  - New colour modes:
+    - *embedding 1 × 2*, a bivariate map: component 1 runs from slate to blue, component 2 from slate to orange, and high on both is light gold. It uses percentile ranks, quantised to 16 × 16 colours;
+    - *embedding 1* and *embedding 2* (one-hue ramps);
+    - *embedding outlier score*: the distance to the 10th nearest neighbour in the embedding over its median, so 1 is typical density. It comes from a grid search that matches brute force.
+  - New vertex size options: either component, the outlier score, or the distance from the centre.
+  - Interpretation: the status line names the fields each component follows, by |Spearman ρ| for numbers or by correlation ratio η for categories. η is adjusted for the number of categories, so many small groups don't look related by chance.
+  - `embedding 1`, `embedding 2` and `embedding outlier` become vertex fields: they work in queries, Copy CSV, the field-dimensions layout and the Data fields view.
+- **Glyph signatures**. Each vertex can show a glyph over chosen fields:
+  - a *star* (one polygon through every axis) or a *rose* (one wedge per field);
+  - numbers run from their 2nd to 98th percentile, on a log scale when they span three decades;
+  - categories are placed by the mean of embedding 1 when it exists, otherwise by frequency;
+  - auto mode picks up to 8 informative fields and leaves out identifiers and near-copies;
+  - glyphs are sized to the space in view, with up to 2,500 drawn;
+  - a glyph key shows the median signature;
+  - the tooltip lists the values with percentiles;
+  - the pinned vertex's panel draws its signature over the median;
+  - the Analysis selection card draws the selection's median signature over everyone's;
+  - PNG and SVG exports include the glyphs.
+- **Map every channel**: computes the dimensions, then colours by embedding 1 × 2, sizes by the outlier score and draws glyphs.
+- **Field signatures** (Data fields view):
+  - one rose per field, with a wedge for every other field in matrix order, sized by the current lens; the strongest partner is outlined;
+  - clicking a rose opens that field and its strongest partner as the pair;
+  - *Glyph the graph by the most related fields* uses the most connected fields as glyph axes, skipping near-copies.
+- **Vertex fields from edge-list rows** (Import: *Vertex fields: from incident rows*). Without a node table, every vertex takes the fields of its rows: those where it is the source, or, if it never is, those where it is the target.
+  - Numbers are averaged and other values take their most common value.
+  - Identifier-like columns are left out.
+  - Network semantics (`net.role`, `net.vendor`, `net.alarm`) now work for plain link lists.
+- **Imported fields + structure** as an embedding input (`mixed`): both blocks are z-scored and weighted to equal total variance. It is available in the Layouts view too.
+- View links and saved settings keep the dimension method and features, the glyph mode and the glyph fields.
+- `test/channels.py` (26 checks, run in CI) and roll-up and `mixed` feature checks in `test/fields.mjs`.
+
 ### Fixed
 - `scripts/release.sh` no longer asks gh for `isLatest`, a field that older gh versions lack and that made the final summary fail after a successful release. It reads the latest release from the REST API instead.
 - `scripts/publish.sh` waited only 3 minutes and polled the legacy Pages build status, which a first deployment can outlast. It now waits up to 10 minutes for the site itself to answer 200, and reads the licence from the REST API (the GraphQL field reported none for a while after the push).
@@ -151,7 +188,8 @@ Field logic integrated from Dabaru v41, then reworked.
   - field profiling, role guessing and row filters;
   - size reductions, up to 60,000 vertices and 600,000 edges.
 
-[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.6.0...v1.0.0
 [0.6.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.5.0...v0.6.0

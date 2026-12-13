@@ -115,6 +115,7 @@ function vertexFields(){
  if(S.meta.groupField)out.push({name:S.meta.groupField,get:i=>g.vertices[i].group});
  const keys=new Set();for(let i=0;i<Math.min(n,5000);i++){const a=g.vertices[i].attrs;if(a)for(const k in a)if(k!==S.meta.groupField)keys.add(k);}
  for(const k of keys)out.push({name:k,get:i=>{const a=g.vertices[i].attrs;return a?a[k]:undefined;}});
+ if(typeof dimReady==='function'&&dimReady()){const D=S.dimc;out.push({name:'embedding 1',get:i=>D.c1[i]},{name:'embedding 2',get:i=>D.c2[i]},{name:'embedding outlier',get:i=>D.out[i]});}
  return out;
 }
 const hashU=(i,s)=>{let h=Math.imul(i^Math.imul(s,0x9e3779b1),0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296;};

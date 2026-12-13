@@ -18,6 +18,7 @@ This document describes how Unit Distance Field Explorer is built and how it run
   - [Datasets and samples](#datasets-and-samples)
   - [Import (`ingest.js`)](#import-ingestjs)
   - [Embedding and layouts (`embed.js`)](#embedding-and-layouts-embedjs)
+  - [Dimensions → channels and glyphs (`channels.js`)](#dimensions--channels-and-glyphs-channelsjs)
   - [Field relationships (`fieldml.js`)](#field-relationships-fieldmljs)
 - [Rendering](#rendering)
 - [Charts (`charts.js`)](#charts-chartsjs)
@@ -65,6 +66,7 @@ src/
   layouts.js        layout catalogue, computation, quality, Layouts view, compare mode
   datafields.js     Data fields view and its persistent worker client
   graphux.js        selection, queries, focus, size by field, labels helpers, minimap, links
+  channels.js       dimensions → colour/size channels, glyph signatures, field signatures
   codemap.js        Code map view (static call graph of any JS) and startup
 original/           the Q(√2,√3,√5,√11) explorer this grew out of; parts are reused
 docs/screenshots/   README images
@@ -78,7 +80,7 @@ flowchart LR
   subgraph src
     L1[core engine construct sat bounds datasets ingest samples embed fieldml]
     W[workers.js]
-    A[charts glgraph app layouts datafields graphux codemap]
+    A[charts glgraph app layouts datafields graphux channels codemap]
     P[page.html]
   end
   subgraph original
@@ -102,7 +104,7 @@ flowchart LR
 1. Reads `src/page.html` and fills its five slots:
    - `/*LIB*/`, a classic `<script id="lib">`: the engine files in dependency order, then two original modules wrapped as IIFEs (`Dim` from `dimreduce.js`, `PM` from `projection-math.js`), then `workers.js`.
    - `/*GFX*/`: the original projections and shader modules, each wrapped as an IIFE (`PROJ`, `FS`, `PFX`, `PT`, `GPU`).
-   - `/*APP*/`: the UI files in order: charts, glgraph, app, layouts, datafields, graphux, codemap.
+   - `/*APP*/`: the UI files in order: charts, glgraph, app, layouts, datafields, graphux, channels, codemap.
    - `/*TS*/`: the original app's t-parameters as JSON.
    - `/*SRC*/`: the original app's sources as JSON, for the Code map view.
 2. Converts the original ES modules by removing `import` lines and `export` keywords and returning the named exports from an IIFE. A few literal patches adapt `dimreduce.js` to field vectors of any length. The invariant functions are extracted from `visualizer.js`.
@@ -170,7 +172,7 @@ fcall(cmd, payload, onProgress) → Promise
 | `spectrum`, `theta`, `fractional` | bounds | `progress`, `done` |
 | `bench` | every dataset with time limits | `progress` per dataset, `done` |
 | `degrey` | the χ(plane) ≥ 5 proof pipeline | `progress` (steps + SAT series), `done` |
-| `project` | one or more layouts (`Embed.run`, LiveForce, original layouts) + quality | `progress` every 250 ms, `layout` per key, `done` |
+| `project` | one or more layouts (`Embed.run`, LiveForce, original layouts) + quality; also the `chan` job behind Dimensions ▾ | `progress` every 250 ms, `layout` per key, `done` |
 | `quality` | `Embed.quality` for an existing layout | `done` |
 | `fields.*` | persistent field analysis (above) | `progress`, `done` |
 
@@ -194,8 +196,10 @@ The UI keeps one state object, `S` (in `app.js`), extended by the view modules:
 | `S.sel`, `S.selVer` | selection set and its version counter |
 | `S.focusK`, `S.sizeBy`, `S.emode`, `S.labels`, `S.renderer` | view options |
 | `S.history` | Back stack of earlier graphs (Isolate, imports, datasets) |
+| `S.dimc`, `S.dimcVer` | the channel embedding of the current graph: components `c1`, `c2`, percentile ranks `u`, `v`, outlier score `out`, distance from centre `rad`, explanations; valid while `S.dimc.gen === S.gen` |
+| `S.glyph` | glyph mode (`off`, `star`, `rose`), auto or chosen fields |
 
-Caches are keyed rather than invalidated by hand. Colours, edge colours, the 2D edge layer, the focus set, label widths, chart data and the minimap each store the key they were computed for: a combination of `S.gen`, the layout key, the colour mode, `focusKey()`, `sizeKey()` and `S.selVer`. A render recomputes a cache only when its key differs. A worker result whose generation is no longer current is dropped.
+Caches are keyed rather than invalidated by hand. Colours, edge colours, the 2D edge layer, the focus set, label widths, chart data, glyph axes and the minimap each store the key they were computed for: a combination of `S.gen`, the layout key, the colour mode, `focusKey()`, `sizeKey()`, `S.selVer` and `S.dimcVer`. A render recomputes a cache only when its key differs. A worker result whose generation is no longer current is dropped.
 
 ## Data flow
 
@@ -332,6 +336,10 @@ flowchart LR
   - adjacency matrix;
   - unit-distance points: exact coordinates infer their number field (`inferField`), and float coordinates estimate the unit (`estimateUnit`).
 - **Chains** (`isChained(spec)`): with more than one source or target field, or a field-qualified id mode, each row becomes a path. Vertices carry `side` and `rows` attributes.
+- **Roll-up** (`spec.rollup`, default on): an edge list without a node table gives each vertex the fields of the rows where it is the source, or, if it never is, where it is the target.
+  - Numbers are averaged and other values take their most common value.
+  - Strings with more distinct values than max(8, half the endpoints) are treated as identifiers and left out.
+  - Semantics run afterwards.
 - **Filters** (`compileFilter(expr, columns)`) compile `field op value` clauses joined by and/or into a row predicate. The Graph view's query selection reuses the same compiler over vertex fields.
 - **Limits**: `Ingest.LIMIT` is 60,000 vertices and 600,000 edges after reduction.
 
@@ -373,6 +381,37 @@ flowchart LR
 
 **Alignment** (`align`): orthogonal Procrustes with rotation or reflection, returning the disparity. `normalize` keeps the aspect ratio.
 
+### Dimensions → channels and glyphs (`channels.js`)
+
+**The reduction.**
+- `computeDim` runs `Embed.run` in a `chan` job over the chosen method and features.
+  - *auto* means `conjugates` for exact graphs and `mixed` otherwise.
+  - `mixed` is the imported vertex fields together with 32-landmark hop distances. Each block is z-scored and weighted by 1/√(its dimension), so both blocks carry equal total variance.
+- `setDim` turns the result into channels:
+  - the two components, each signed so its long tail is positive;
+  - their percentile ranks;
+  - `knnOutlier`: the distance to the 10th nearest neighbour over its median, from a uniform-grid search that scans rings until the k-th distance is inside the scanned square (test: equal to brute force within 10⁻⁷);
+  - the distance from the median centre;
+  - `dimExplain`, which names the fields each component follows: |Spearman ρ| for numbers, and for categories the correlation ratio η adjusted for the number of groups, √(1 − (1 − η²)(n − 1)/(n − k)).
+
+**Channels.**
+- `dimColours`:
+  - one-hue ramps quantised to 48 steps;
+  - the bivariate map, a bilinear blend of four corners (slate, blue `#338ced`, orange `#e76624`, light gold) over 16 × 16 rank cells, so at most 256 colours reach the renderers.
+- `dimSizeGetter` feeds `vertexSizes`.
+- `vertexFields()` adds `embedding 1`, `embedding 2` and `embedding outlier`, so queries, CSV, layouts and the Data fields view see them.
+
+**Glyphs.**
+- `glyphAxis` maps a field to [0, 1]:
+  - numbers between their 2nd and 98th percentiles, on a log scale when positive and spanning three decades;
+  - categories (top 15 + other) ordered by their mean of embedding 1, or by frequency without one.
+- `autoGlyphFields` keeps fields that are filled in 30 %+ of vertices: numbers with 3+ values, or categories with 2 to 16. It drops identifiers and, when the Data fields matrix is available, near-copies (score ≥ 0.9).
+- `glyphShape` writes the geometry into any path sink, a `Path2D` or the `SvgPath` recorder, so canvas and SVG export draw the same thing.
+- `glyphPlan` chooses which vertices in view get a glyph (all of them up to 2,500; otherwise pinned, hovered and selected) and the radius, clamp(0.42 √(area / count), 7, 30) · √(vertex size).
+- `glyphSVG` draws signature comparisons for the key, the inspector and the selection card.
+
+**Field signatures.** `drawFieldSignatures` draws one SVG rose per analysed field: wedge area ∝ the lens value to each other field, in matrix order, with the strongest partner outlined. `glyphFromFields` turns the most connected fields into glyph axes, skipping near-copies.
+
 ### Field relationships (`fieldml.js`)
 
 1. **Encode** (`encodeField`):
@@ -403,7 +442,8 @@ The Graph view draws on a stack of canvases:
 | Layer | Content | Notes |
 |---|---|---|
 | base | edges + vertices | WebGL2 (`GLGraph`) or canvas 2D |
-| overlay | selection rings, box, pinned and hover highlight, labels | canvas 2D, redrawn per frame |
+| overlay | glyphs, selection rings, box, pinned and hover highlight, labels | canvas 2D, redrawn per frame |
+| `#glyphkey` | glyph key with the median signature | SVG, rebuilt when its key changes |
 | `#mini` | minimap | cached offscreen image + viewport rectangle |
 
 **Renderer choice.** `auto` uses WebGL2 above 2,000 vertices, unless WebGL2 is missing or the GPU is a software renderer (SwiftShader, llvmpipe and others are detected through `WEBGL_debug_renderer_info`). In those cases the 2D path is used.
@@ -442,11 +482,11 @@ Colours come from `SERIES`, the first 8 colours of `PAL`, which are checked for 
 
 | Tab | Module | Main functions |
 |---|---|---|
-| Graph | `app.js`, `graphux.js` | `drawGraph`, `paintVertices`, `paintLabels`, `findVertex`, `selectWhere`, `selectIn`, `isolateSel`, `walkStep`, `drawOverlay`, `drawMinimap`, `exportView` |
+| Graph | `app.js`, `graphux.js`, `channels.js` | `drawGraph`, `paintVertices`, `paintLabels`, `findVertex`, `selectWhere`, `selectIn`, `isolateSel`, `walkStep`, `drawOverlay`, `drawMinimap`, `exportView`, `computeDim`, `dimColours`, `drawGlyphs`, `renderGlyphKey`, `mapEveryChannel` |
 | Directions | `app.js` + GFX | `step`, direction table, plasma renderer |
-| Analysis | `app.js`, `graphux.js` | `solve`, bounds buttons, `updateCharts`, `selCard` |
+| Analysis | `app.js`, `graphux.js`, `channels.js` | `solve`, bounds buttons, `updateCharts`, `selCard`, `selSignature` |
 | Import | `app.js` | file/paste/sample input, field table with roles and uses, chain controls, `setRole`, build |
-| Data fields | `datafields.js` | `analyseFields`, `drawHeat`, `pairView`, `contradictionsFor`, `markContradictions`, `automagic` |
+| Data fields | `datafields.js`, `channels.js` | `analyseFields`, `drawHeat`, `pairView`, `contradictionsFor`, `markContradictions`, `automagic`, `drawFieldSignatures`, `glyphFromFields` |
 | Datasets | `app.js` | `datasetTable`, Benchmark all, benchmark chart |
 | Proof | `app.js` | proof pipeline with live SAT chart |
 | Layouts | `layouts.js` | `PROJ_BASE` catalogue, `mainThreadLayout`, `alignLayout`, `drawPane`, compare mode, quality table, gallery |
@@ -457,11 +497,11 @@ Tabs are ARIA tablists, and the URL hash names the open tab. `show(tab)` lazily 
 
 ## Links and saved settings
 
-- **View link:** `index.html#<Tab>?preset=<dataset>&layout=<key>&colour=<mode>&edges=<mode>&size=<field>&pin=<index>`.
+- **View link:** `index.html#<Tab>?preset=<dataset>&layout=<key>&colour=<mode>&edges=<mode>&size=<field>&pin=<index>&dim=<method>:<features>&glyph=<star|rose>&gf=<field|field|…>`.
   - `parseHash()` reads it at startup and on `hashchange`.
   - `applyLink()` applies it after the graph is built, through `S.pendingLink`.
   - Imported data is not part of a link, so a link without a dataset says so when copied.
-- **Settings:** `localStorage['udfe.settings.v1']` holds vertex size, edge opacity, labels, renderer, effects, edge mode, size field, focus depth and layout options.
+- **Settings:** `localStorage['udfe.settings.v1']` holds vertex size, edge opacity, labels, renderer, effects, edge mode, size field, focus depth, layout options, the dimension method and features, and the glyph mode and fields.
   - Reads and writes are wrapped in try/catch, so storage that is unavailable or empty never breaks the page.
 
 ## Limits
@@ -478,6 +518,8 @@ Tabs are ARIA tablists, and the URL hash names the open tab. `show(tab)` lazily 
 | Fractional χ | n ≤ 200 |
 | Layouts | no limit: PCA, random, MDS (landmark above 2,500), landmark MDS, spectral, diffusion, UMAP; stress 2,500; Kamada–Kawai 1,000; Sammon 1,500; kernel PCA 2,500; Isomap 6,000; LLE 1,500; t-SNE 20,000 |
 | Field analysis | up to 48 fields per run (identifiers left out), 1,022 categories per field |
+| Glyphs | 2,500 drawn at once, 12 fields, 15 categories per axis (+ other) |
+| Dimensions | each method's layout limit above; methods with a limit fall back to PCA above it |
 
 ## Testing
 
@@ -491,6 +533,7 @@ Tabs are ARIA tablists, and the URL hash names the open tab. `show(tab)` lazily 
 | `test/embed.mjs` | PCA exactness, eigenvalue multiplicities, grid layouts, monotone optimisers, conjugate drawings, Barnes–Hut agreement |
 | `test/fields.mjs` | dependencies, chance correction, contradictions, multi-field chains |
 | `test/browser.py`, `test/ui.py` | headless Chromium end-to-end, large inputs from `test/generate_big.py` |
+| `test/channels.py` | dimensions → colour, size and queries; glyph values, key, tooltip, inspector and export; selection and field signatures; links; the outlier score against brute force |
 | `test/proof.py` | the Proof tab end to end (about 2 minutes) |
 
 The Node tests load the library sources directly through `test/lib.mjs`, the same code the page and workers run.
@@ -501,7 +544,7 @@ The Node tests load the library sources directly through `test/lib.mjs`, the sam
    - `python3 build.py && git diff --exit-code -- index.html` fails the run when the committed page is not the build of `src/`;
    - every Node test;
    - the python-sat and RUP cross-checks.
-2. `browser` (after `engine`): Playwright Chromium runs `browser.py` on generated inputs of up to about 50,000 vertices, then `ui.py`.
+2. `browser` (after `engine`): Playwright Chromium runs `browser.py` on generated inputs of up to about 50,000 vertices, then `ui.py` and `channels.py`.
 
 **Hosting.** GitHub Pages serves the repository root of `main` (legacy build, `.nojekyll`), so the committed `index.html` is the live app. Each release also attaches `index.html` as an asset.
 

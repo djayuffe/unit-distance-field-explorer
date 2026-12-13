@@ -60,3 +60,5 @@ jobs:
           python3 test/browser.py test/out/big_ba.txt test/out/big_lattice.csv
       - name: UI
         run: python3 test/ui.py
+      - name: Dimensions, glyphs and field signatures
+        run: python3 test/channels.py

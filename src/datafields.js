@@ -81,6 +81,7 @@ function drawHeat(){
   const v=Math.max(0,Math.min(1,lensValue(i,j)));c.fillStyle=v<.02?'#0f1f2c':ramp(Math.pow(v,.6));c.fillRect(x+.5,y+.5,cell-1,cell-1);}
  if(FD.sel){const ia=r.fields.indexOf(FD.sel.a),ib=r.fields.indexOf(FD.sel.b),pa=ord.indexOf(ia),pb=ord.indexOf(ib);if(pa>=0&&pb>=0){c.strokeStyle='#ffd183';c.lineWidth=2;for(const[p,q]of[[pa,pb],[pb,pa]])c.strokeRect(lab+q*cell+1,top+p*cell+1,cell-2,cell-2);}}
  cv.__heat={lab,top,cell,N};
+ drawFieldSignatures();
  const lg=$('#fheatlegend');lg.replaceChildren();el('span',FD.lens==='stability'?'stability 0':FD.lens==='determines'?'row determines column 0':'relationship 0',lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,#0f1f2c,${[.1,.3,.55,.8,1].map(ramp).join(',')})`;el('span','1',lg);
 }
 function heatHit(e){const cv=$('#fheat'),G=cv.__heat;if(!G||!FD.res)return null;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,col=Math.floor((x-G.lab)/G.cell),row=Math.floor((y-G.top)/G.cell);if(col<0||row<0||col>=G.N||row>=G.N)return null;const o=FD.res.order;return{i:o[row],j:o[col],x,y};}

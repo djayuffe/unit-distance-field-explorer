@@ -36,7 +36,7 @@ ts=[{'t':m.group(1),'flag':m.group(2)=='true'} for m in re.finditer(r"\{ name: '
 sources={p.name:p.read_text() for p in sorted(X.glob('*.js'))}
 safe=lambda o:json.dumps(o,ensure_ascii=False).replace('</','<\\/')
 html=(B/'page.html').read_text()
-for k,v in {'/*LIB*/':lib,'/*GFX*/':proj+gfx,'/*APP*/':''.join((B/f).read_text()+'\n' for f in ['charts.js','glgraph.js','app.js','layouts.js','datafields.js','graphux.js','codemap.js']),'/*TS*/':safe(ts),'/*SRC*/':safe(sources)}.items():
+for k,v in {'/*LIB*/':lib,'/*GFX*/':proj+gfx,'/*APP*/':''.join((B/f).read_text()+'\n' for f in ['charts.js','glgraph.js','app.js','layouts.js','datafields.js','graphux.js','channels.js','codemap.js']),'/*TS*/':safe(ts),'/*SRC*/':safe(sources)}.items():
     assert k in html,k
     if k in ('/*LIB*/','/*GFX*/','/*APP*/'): assert '</script' not in v,k
     html=html.replace(k,v,1)

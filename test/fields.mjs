@@ -25,4 +25,13 @@ const b=M.Ingest.build(p,spec),labels=b.graph.vertices.map(v=>v.group+'='+v.labe
 ok(b.graph.vertices.length===6&&b.graph.edges.length===6,`chain graph has 6 vertices and 6 edges (${b.graph.vertices.length}, ${b.graph.edges.length})`);
 ok(labels.join()==='host=a,host=b,ifc=g1,ifc=g2,peer=b,peer=c','vertex ids are field=value');
 const b2=M.Ingest.build(p,{...spec,chain:'single'});ok(b2.graph.edges.length===3,'single-hop uses the first source and first target value');
+// edge-list rows rolled up onto their endpoints, then network semantics and the fields-plus-structure features
+{const csv='local,remote,medium,gbps,role,vendor,severity\nosl-cr1,trd-cr1,fiber,400,core,Cisco IOS-XR,5\nosl-cr1,bgo-cr1,fiber,100,core,Cisco IOS-XR,5\ntrd-cr1,bgo-cr1,radio,10,core,Juniper MX,2\nbgo-cr1,svg-acc1,copper,1,core,Juniper MX,2\n';
+ const p=M.Ingest.parse(csv,'inv.csv'),spec={mode:'edges',edgeTable:0,nodeTable:-1,roles:[{local:'source',remote:'target'}]},b=M.Ingest.build(p,spec),V=Object.fromEntries(b.graph.vertices.map(v=>[v.label,v.attrs||{}]));
+ ok(V['osl-cr1'].gbps===250&&V['osl-cr1'].medium==='fiber','source rows rolled up: mean 250 Gbit/s, most common medium fiber');
+ ok(V['svg-acc1'].gbps===1&&V['svg-acc1'].medium==='copper','target-only vertex takes its target rows');
+ ok(V['trd-cr1']['net.vendor']==='Juniper'&&V['osl-cr1']['net.alarm']==='ok'&&V['bgo-cr1']['net.alarm']==='critical','network semantics read the rolled-up fields');
+ ok(b.attrFields.includes('gbps')&&b.attrFields.includes('net.role'),'rolled-up fields are listed as vertex fields ('+b.attrFields.join(', ')+')');
+ const off=M.Ingest.build(p,{...spec,rollup:'off'});ok(off.graph.vertices.every(v=>!v.attrs),'rollup off leaves vertices without fields');
+ const f=M.Embed.features(b.graph.vertices,M.Engine.adjacency(b.graph.vertices.length,b.graph.edges),'mixed',null);ok(f.src==='mixed'&&/attributes/.test(f.name)&&f.X[0].length>4,'mixed features combine vertex fields and structure: '+f.name);}
 process.exit(bad?1:0);

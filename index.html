@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Unit Distance Field Explorer</title>
-<meta name="version" content="1.0.1">
+<meta name="version" content="1.1.0">
 <meta name="claude:search" content="Engine and visual workbench for unit-distance graphs over radical number fields (Hadwiger-Nelson, chromatic number of the plane): exact construction language, de Grey graphs and benchmark datasets, SAT colouring with proofs, Lovasz theta and fractional bounds, layouts and code map. Generic import of CSV, JSON, GraphML, GML and more with field detection and role mapping, scaled to tens of thousands of vertices.">
 <style>
 :root{color-scheme:dark;--bg:#070e18;--panel:#0c1724;--line:#213443;--ink:#dce9f2;--mut:#7893a6;--acc:#65e1df}
@@ -50,7 +50,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #182a38;
 .chart-tick{fill:#8ea6b8;font:10.5px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}.chart-axis{fill:#8ea6b8;font:11px system-ui,sans-serif}.chart-ref{fill:#8ea6b8;font:10.5px ui-monospace,Menlo,monospace}
 .chart-empty{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;text-align:center;padding:0 16px;border:1px dashed #1d3242;border-radius:6px}
 .chart-tip{position:absolute;z-index:3;pointer-events:none;background:#04090ff2;border:1px solid #2b4558;border-radius:6px;padding:6px 9px;font:11px ui-monospace,Menlo,monospace;min-width:90px;max-width:280px;box-shadow:0 4px 16px #0008}
-a{color:#6fb0f2;text-underline-offset:2px}a:hover{color:#9cc9f6}a:focus-visible{outline:2px solid #6fb0f2;outline-offset:2px;border-radius:2px}.tip-head{color:var(--mut);margin-bottom:3px}.tip-row{display:flex;align-items:center;gap:6px}.tip-row b{color:var(--ink);font-weight:600}.tip-row span,.tip-extra{color:var(--mut)}.tip-row i{width:9px;height:9px;border-radius:2px;flex:none}.tip-row i.line{height:2px;width:12px;border-radius:1px}
+a{color:#6fb0f2;text-underline-offset:2px}a:hover{color:#9cc9f6}a:focus-visible{outline:2px solid #6fb0f2;outline-offset:2px;border-radius:2px}#glyphkey{position:absolute;left:10px;top:10px;z-index:2;background:#04090fe6;border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:270px;font-size:11px}#glyphkey svg{display:block;max-width:100%;height:auto}#glyphkey p{margin:2px 0 0;max-width:250px}.gk-head{display:flex;gap:8px;align-items:center}.gk-head button{margin-left:auto;padding:0 6px}#dimset .pop{left:0;right:auto}.dimpop{min-width:min(300px,calc(100vw - 24px));max-width:min(380px,calc(100vw - 24px))}.dimpop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}.glyphfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:2px 10px;max-height:160px;overflow:auto;font-size:11px}.glyphfields label{display:flex;gap:5px;align-items:center;flex-direction:row;color:var(--ink)}.bivlegend{display:flex;gap:6px;align-items:center}.bivlegend canvas{width:32px;height:32px;image-rendering:pixelated;border:1px solid var(--line)}.selsig{margin-top:10px}.selsig h4{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:500}.selsig svg{max-width:100%;height:auto}.swline{display:inline-block;width:16px;border-top:2px solid;margin-right:5px;vertical-align:middle}.swline.dash{border-top-style:dashed}.fsig{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:8px}.fsigcell{display:flex;flex-direction:column;align-items:center;gap:2px;background:#0a1622;border:1px solid #1c3242;border-radius:6px;padding:6px 4px;color:var(--ink);font:11px ui-monospace,Menlo,monospace;cursor:pointer;min-width:0}.fsigcell:hover,.fsigcell:focus-visible{border-color:var(--acc)}.fsigcell.cur{border-color:#ffd183;background:#1a1a12}.fsigname{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fsigcell small{color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tip-head{color:var(--mut);margin-bottom:3px}.tip-row{display:flex;align-items:center;gap:6px}.tip-row b{color:var(--ink);font-weight:600}.tip-row span,.tip-extra{color:var(--mut)}.tip-row i{width:9px;height:9px;border-radius:2px;flex:none}.tip-row i.line{height:2px;width:12px;border-radius:1px}
 .chart-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mut)}.chart-legend:empty,.chart-note:empty{display:none}.chart-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}.chart-legend i.line{height:2px;width:14px;vertical-align:3px}
 .chart-note{font-size:11px;color:var(--mut)}.chart-table{max-height:260px;overflow:auto;border-top:1px solid var(--line);padding-top:6px}.chart-table td{font-variant-numeric:tabular-nums}
 /* shell */
@@ -76,7 +76,7 @@ progress{accent-color:var(--acc);height:8px;width:160px}
 #legend .rampbar{display:inline-block;width:90px;height:8px;border-radius:4px;vertical-align:middle}
 .selbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);background:#04090fe6;border:1px solid #6b5a33;border-radius:8px;padding:6px 8px;z-index:3;font-size:12px}
 .selbar button{padding:3px 8px;font-size:11px}#mini{position:absolute;inset:auto 10px 10px auto;width:150px;height:150px;background:#04090fd9;border:1px solid var(--line);border-radius:6px;cursor:pointer;z-index:2;touch-action:none}
-#selmode.on{background:#3a3220;border-color:#ffd183;color:#ffd183}@media(max-width:760px){#mini{width:104px;height:104px}}
+#selmode.on{background:#3a3220;border-color:#ffd183;color:#ffd183}@media(max-width:760px){#legend{max-height:34%;overflow:auto}#glyphkey{max-width:180px;padding:4px 6px}#glyphkey svg{width:150px}#glyphkey p{display:none}#mini{width:104px;height:104px}}
 #dtip{position:absolute;pointer-events:none;background:#04090fee;border:1px solid var(--line);border-radius:6px;padding:7px 9px;white-space:pre;font:11px ui-monospace,monospace;z-index:2}
 /* tables */
 .sortbtn{background:none;border:0;padding:0;color:var(--mut);font:inherit;cursor:pointer;text-align:left}.sortbtn:hover{color:var(--ink)}
@@ -132,7 +132,7 @@ G = spindle(T, 3)</textarea></label>
 <main>
  <nav id="tabs" role="tablist" aria-label="Views"></nav>
  <section class="view" data-v="Graph">
-  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="mark">Highlight: marked vertices</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
+  <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="dim:biv">Colour: embedding 1 × 2</option><option value="dim:1">Colour: embedding 1</option><option value="dim:2">Colour: embedding 2</option><option value="dim:out">Colour: embedding outlier score</option><option value="mark">Highlight: marked vertices</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
    <input id="gsearch" type="search" placeholder="Find, or query: degree >= 6   /" aria-label="Find a vertex by label, id or field value, or select vertices with a query such as degree >= 6 and site = osl"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
    <button id="selmode" type="button" aria-pressed="false" title="Select mode: drag a box to select vertices (or hold Shift while dragging; Shift- or Ctrl-click toggles one) · S">Select</button>
@@ -145,8 +145,23 @@ G = spindle(T, 3)</textarea></label>
     <label>Focus<select id="focusk"><option value="0">off</option><option value="1">1 hop around the pinned vertex</option><option value="2">2 hops around the pinned vertex</option><option value="3">3 hops around the pinned vertex</option></select></label>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fx" checked> Particles along edges</label>
     <button id="copylink" type="button" title="A link that reopens this dataset with the same layout, colouring, edges, size and pinned vertex">Copy link to this view</button><button id="exportpng" type="button">Export image (PNG)…</button><button id="exportsvg" type="button">Export SVG…</button>
+   </div></details>
+   <details class="viewset" id="dimset"><summary>Dimensions ▾</summary><div class="pop dimpop">
+    <b>Reduce the vertices’ features to two components</b>
+    <p class="hint" style="margin:0">They become colour and size channels, glyph category order, query fields (<code>embedding 1</code>, <code>embedding 2</code>, <code>embedding outlier</code>), Copy CSV columns and Data fields rows.</p>
+    <label>Method<select id="dimm"></select></label>
+    <label>Features<select id="dims"></select></label>
+    <div class="row"><button id="dimrun" class="pri" type="button">Compute</button><span id="dimstat" class="hint" aria-live="polite">not computed for this graph</span></div>
+    <p id="dimexplain" class="hint" style="margin:0"></p>
+    <hr>
+    <b>Glyph signatures</b>
+    <label>Glyphs<select id="glyphmode"><option value="off">off</option><option value="star">star: one polygon through every field</option><option value="rose">rose: one wedge per field</option></select></label>
+    <div class="row"><span class="hint">Fields</span><button id="glyphauto" type="button" aria-pressed="true" title="Up to 8 informative fields, imported ones first">Auto</button><button id="glyphnone" type="button">Hide glyphs</button></div>
+    <div id="glyphfields" class="glyphfields" role="group" aria-label="Glyph fields"></div>
+    <hr>
+    <button id="mapall" class="pri" type="button" title="Compute the dimensions, then colour by embedding 1 × 2, size by the outlier score and draw glyphs over the most informative fields">Map every channel</button>
    </div></details><span id="pdesc"></span></div>
-  <div class="stage"><canvas id="gg" aria-hidden="true"></canvas><canvas id="gc" aria-label="Graph: drag to pan, scroll or pinch to zoom, click a vertex to pin it"></canvas><div id="tip" class="mono"></div><div id="selbar" class="selbar" role="toolbar" aria-label="Selection" hidden></div><canvas id="mini" hidden aria-label="Overview: click or drag to move the view"></canvas><div id="legend" class="mono" hidden></div><div id="graphtitle" class="mono"></div><div id="inspector" hidden aria-live="polite"></div></div>
+  <div class="stage"><canvas id="gg" aria-hidden="true"></canvas><canvas id="gc" aria-label="Graph: drag to pan, scroll or pinch to zoom, click a vertex to pin it"></canvas><div id="tip" class="mono"></div><div id="selbar" class="selbar" role="toolbar" aria-label="Selection" hidden></div><canvas id="mini" hidden aria-label="Overview: click or drag to move the view"></canvas><div id="glyphkey" hidden></div><div id="legend" class="mono" hidden></div><div id="graphtitle" class="mono"></div><div id="inspector" hidden aria-live="polite"></div></div>
  </section>
  <section class="view" data-v="Directions">
   <div class="bar"><button id="prev" aria-label="Previous pair">←</button><button id="play">Pause</button><button id="next" aria-label="Next pair">→</button><span id="pairn"></span><button id="plasma" class="on" aria-pressed="true">Plasma (GPU)</button></div>
@@ -159,7 +174,7 @@ G = spindle(T, 3)</textarea></label>
    <div class="toolrow"><span class="toolname">Limits</span><label class="inl">time <input id="budget" type="number" value="60" min="1" max="3600" style="width:70px"> s</label><button id="stop">Stop</button><button id="cnfbtn" disabled>Copy CNF</button><button id="dratbtn" disabled>Copy DRAT proof</button><span id="solvemsg" class="mono" role="status"></span></div>
    <div class="toolrow"><span class="toolname">Bounds</span><button data-bound="spectrum">Spectrum</button><button data-bound="theta" title="Up to 150 vertices">Lovász ϑ</button><button data-bound="fractional" title="Up to 200 vertices">Fractional χ</button><span id="boundmsg" class="mono" role="status"></span></div>
   </div>
-  <div class="card" id="selcard" hidden style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Selection</h3><span class="hint">vertices selected in the Graph view (Shift-drag, Select, or a query such as degree &gt;= 6)</span><button id="selclear" style="margin-left:auto">Clear selection</button><button id="selgo">Show in Graph view</button></div><div class="stats" id="selstats" style="margin-top:8px"></div></div>
+  <div class="card" id="selcard" hidden style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Selection</h3><span class="hint">vertices selected in the Graph view (Shift-drag, Select, or a query such as degree &gt;= 6)</span><button id="selclear" style="margin-left:auto">Clear selection</button><button id="selgo">Show in Graph view</button></div><div class="stats" id="selstats" style="margin-top:8px"></div><div id="selsig" class="selsig" hidden></div></div>
   <div class="cards wide"><div class="card"><h3>Invariants</h3><table id="inv"></table></div><div class="card"><h3>Bounds on χ</h3><table id="bounds"></table></div><div class="card" id="ch-degree"></div><div class="card" id="ch-colour"></div><div class="card" id="ch-spectrum"></div><div class="card" id="ch-hop"></div><div class="card" id="ch-core"></div><div class="card" id="ch-clust"></div><div class="card" id="ch-comp"></div><div class="card" style="grid-column:1/-1;max-height:420px"><h3 class="row">Vertices (click to pin) <input id="vq" placeholder="search id, label or field value" aria-label="Search vertices" style="flex:1;max-width:320px"></h3><table id="vtab"></table><div id="vnote" class="mono" style="color:var(--mut);margin-top:6px"></div></div></div>
  </div></section>
  <section class="view" data-v="Import">
@@ -177,7 +192,7 @@ G = spindle(T, 3)</textarea></label>
       <label data-mode="edges adjacency">Vertex table<select id="imnode"></select></label>
       <div id="imdelimrow" class="row3"><label>Delimiter<select id="imdelim"><option value="auto">auto</option><option value=",">comma</option><option value=";">semicolon</option><option value="tab">tab</option><option value="|">pipe</option><option value="space">whitespace</option></select></label><label>Header row<select id="imhead"><option>auto</option><option>yes</option><option>no</option></select></label><label>Decimal comma<select id="imdec"><option>auto</option><option>yes</option><option>no</option></select></label></div>
       <label>Row filter on the records table<input id="imfilter" spellcheck="false" placeholder="e.g. bandwidth_gbps >= 100 and medium != copper"></label>
-      <div class="row3" data-mode="edges"><label>Chains<select id="imchain"><option value="multi">multi-hop: src₁ → … → dst₁ → …</option><option value="single">single-hop: first source → first target</option></select></label><label>Vertex ids<select id="imidmode"><option value="auto">auto (field=value with several fields)</option><option value="value">value</option><option value="field-value">field=value</option><option value="role-field-value">role:field=value</option></select></label><label>Max chain length<input id="immaxchain" type="number" min="2" max="32" step="1"></label></div>
+      <div class="row3" data-mode="edges"><label>Chains<select id="imchain"><option value="multi">multi-hop: src₁ → … → dst₁ → …</option><option value="single">single-hop: first source → first target</option></select></label><label>Vertex ids<select id="imidmode"><option value="auto">auto (field=value with several fields)</option><option value="value">value</option><option value="field-value">field=value</option><option value="role-field-value">role:field=value</option></select></label><label>Max chain length<input id="immaxchain" type="number" min="2" max="32" step="1"></label><label title="Without a node table, give every vertex the fields of its rows: those where it is the source (or, if never, the target); numbers averaged, other values by the most common one">Vertex fields<select id="imrollup"><option value="on">from incident rows</option><option value="off">none</option></select></label></div>
       <p class="hint" data-mode="edges" style="margin:0">Give several fields the source or target role to build chains: each row becomes a path through its values.</p>
       <div class="row3" data-mode="points"><label>Unit length<input id="imunit" spellcheck="false" placeholder="1, √3/2 or auto"></label><label>Tolerance (float)<input id="imtol" spellcheck="false"></label><label>Exact<select id="imexact"><option value="auto">auto</option><option value="on">always</option><option value="off">never</option></select></label></div>
       <label data-mode="matrix">Edge when |entry| greater than<input id="imthr" type="number" step="any"></label>
@@ -210,6 +225,7 @@ G = spindle(T, 3)</textarea></label>
      <div class="card" style="grid-column:span 2"><div class="row"><h3 style="margin:0">Relationship matrix</h3><select id="flens" aria-label="Matrix lens" style="margin-left:auto"><option value="score">relationship (NMI × coverage)</option><option value="determines">row determines column (uncertainty coefficient)</option><option value="stability">stability between halves</option></select></div>
       <div class="fheatbox"><canvas id="fheat" aria-label="Matrix of relationship scores between fields, in spectral order; the table of strongest relationships lists the same values"></canvas><div id="fheattip" class="mono" hidden></div></div><div id="fheatlegend" class="mono legendrow"></div></div>
      <div class="card"><h3>Insights</h3><ol id="finsights" class="insights"></ol></div>
+     <div class="card" style="grid-column:1/-1"><div class="row"><h3 style="margin:0">Field signatures</h3><span class="hint">each field’s rose: one wedge per other field, in matrix order, sized by the lens above; the outlined wedge is its strongest partner. Click a field to open that pair.</span><button id="fsigglyph" style="margin-left:auto" disabled>Glyph the graph by the most related fields</button></div><div id="fsig" class="fsig"></div></div>
      <div class="card" style="grid-column:1/-1"><div class="row"><h3 style="margin:0" id="fpairtitle">Pair</h3><span id="fpairsub" class="hint"></span></div>
       <div class="row" style="margin:8px 0"><button id="fmap">Lay out by this pair</button><button id="fcolour">Colour the graph by A</button><button id="fcontra" class="pri">Find contradictions</button><button id="fmark" disabled>Mark in graph</button><button id="fcopy" disabled>Copy contradictions (CSV)</button></div>
       <div class="fpair"><div><div id="ch-fpair"></div><div class="tablewrap"><table id="fcross" hidden></table></div></div><div class="tablewrap"><table id="fpmi"></table></div></div>
@@ -241,7 +257,7 @@ G = spindle(T, 3)</textarea></label>
     <p id="ldesc" class="hint" style="margin:0"></p>
     <div id="lparams" class="form">
      <div class="row3" data-p="fx" style="grid-template-columns:1fr 1fr"><label>X field<select id="lfx"></select></label><label>Y field<select id="lfy"></select></label></div><label data-p="jitter">Jitter within categories<input id="ljit" type="number" min="0" max="1" step="0.05"></label>
-     <label data-p="input">Input features<select id="linput"><option value="auto">auto (field conjugates if exact, else graph structure)</option><option value="conjugates">field conjugates: all Galois images of x, y</option><option value="coefficients">field coefficients in the ℚ-basis</option><option value="coords">coordinates x, y</option><option value="structure">graph structure: hop distances to landmarks</option><option value="sketch">graph structure: random sketch of adjacency</option><option value="attributes">vertex attributes: imported fields</option></select></label>
+     <label data-p="input">Input features<select id="linput"><option value="auto">auto (field conjugates if exact, else graph structure)</option><option value="conjugates">field conjugates: all Galois images of x, y</option><option value="coefficients">field coefficients in the ℚ-basis</option><option value="coords">coordinates x, y</option><option value="structure">graph structure: hop distances to landmarks</option><option value="sketch">graph structure: random sketch of adjacency</option><option value="mixed">imported fields + graph structure</option><option value="attributes">vertex attributes: imported fields</option></select></label>
      <label data-p="std">Feature scaling<select id="lstd"><option value="auto">auto (z-scores for coefficients and graph sketches)</option><option value="on">z-scores</option><option value="off">centre only</option></select></label>
      <div class="row3">
       <label data-p="perplexity">Perplexity<input id="lperp" type="number" min="2" max="200" step="1"></label>
@@ -276,14 +292,14 @@ G = spindle(T, 3)</textarea></label>
   <div class="card" style="grid-column:1/-1"><h3>Basis multiplication table (eᵢ·eⱼ)</h3><div id="mtab"></div></div>
  </div></div></section>
  <section class="view" data-v="Code map">
-  <div class="bar"><input id="fq" placeholder="filter functions" aria-label="Filter functions"><label class="filebtn">Analyse other .js files…<input type="file" id="codefiles" class="vh" multiple accept=".js,.mjs,.ts"></label><span id="codesum"></span><span class="hint" style="margin-left:auto">version 1.0.1 · <a href="https://github.com/djayuffe/unit-distance-field-explorer" target="_blank" rel="noopener noreferrer">GitHub</a></span></div>
+  <div class="bar"><input id="fq" placeholder="filter functions" aria-label="Filter functions"><label class="filebtn">Analyse other .js files…<input type="file" id="codefiles" class="vh" multiple accept=".js,.mjs,.ts"></label><span id="codesum"></span><span class="hint" style="margin-left:auto">version 1.1.0 · <a href="https://github.com/djayuffe/unit-distance-field-explorer" target="_blank" rel="noopener noreferrer">GitHub</a></span></div>
   <div class="scroll"><div class="cards"><div class="card" style="grid-column:1/-1"><h3>Call graph by module (click a node)</h3><canvas id="cg" style="width:100%;height:560px"></canvas></div><div class="card" style="max-height:460px"><h3>Functions</h3><table id="ftab"></table></div><div class="card" style="max-height:460px;grid-column:span 2"><h3 id="ftitle">Source</h3><pre id="fsrc">Select a function.</pre></div><div class="card" style="grid-column:1/-1"><h3>Feature → function → where to see it</h3><table id="feat"></table></div></div></div>
  </section>
 </main></div>
 <div id="toasts" aria-live="polite"></div>
-<dialog id="help" aria-labelledby="helptitle"><h2 id="helptitle">Help <small class="hint" style="font-weight:400">Unit Distance Field Explorer 1.0.1</small></h2><p class="hint" style="margin:-4px 0 10px">MIT licence · <a href="https://github.com/djayuffe/unit-distance-field-explorer" target="_blank" rel="noopener noreferrer">source, releases and documentation on GitHub</a></p>
+<dialog id="help" aria-labelledby="helptitle"><h2 id="helptitle">Help <small class="hint" style="font-weight:400">Unit Distance Field Explorer 1.1.0</small></h2><p class="hint" style="margin:-4px 0 10px">MIT licence · <a href="https://github.com/djayuffe/unit-distance-field-explorer" target="_blank" rel="noopener noreferrer">source, releases and documentation on GitHub</a></p>
  <table><tr><th colspan="2">Graph view</th></tr>
- <tr><td>Shift-drag · Select then drag</td><td>select the vertices in a box</td></tr><tr><td>Shift- or Ctrl-click</td><td>add or remove one vertex from the selection</td></tr><tr><td>[ · ] · Enter</td><td>step round the pinned vertex’s neighbours · move to the current one</td></tr><tr><td>/ then a query</td><td>select by field: <code>degree &gt;= 6 and site = osl</code>, <code>label ~ ^cr</code>, <code>net.alarm in warning,critical</code>; Enter steps through the matches</td></tr><tr><td>N · I · S · Esc</td><td>add neighbours · isolate the selection · select mode · clear the selection</td></tr>
+ <tr><td>Shift-drag · Select then drag</td><td>select the vertices in a box</td></tr><tr><td>Shift- or Ctrl-click</td><td>add or remove one vertex from the selection</td></tr><tr><td>Dimensions ▾</td><td>reduce the vertices’ features (PCA, UMAP, t-SNE, spectral, …) to two components that drive colour (<i>embedding 1 × 2</i>), size (<i>outlier score</i>) and queries; glyphs draw each vertex’s fields as a star or a rose; <b>Map every channel</b> does all of it</td></tr><tr><td>[ · ] · Enter</td><td>step round the pinned vertex’s neighbours · move to the current one</td></tr><tr><td>/ then a query</td><td>select by field: <code>degree &gt;= 6 and site = osl</code>, <code>label ~ ^cr</code>, <code>net.alarm in warning,critical</code>; Enter steps through the matches</td></tr><tr><td>N · I · S · Esc</td><td>add neighbours · isolate the selection · select mode · clear the selection</td></tr>
  <tr><td>Drag · scroll or pinch · double-click</td><td>pan · zoom · zoom in</td></tr><tr><td>Click a vertex</td><td>pin it and open its details</td></tr>
  <tr><td><kbd>/</kbd></td><td>find a vertex (Enter for the next match)</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoom in, zoom out, fit</td></tr>
  <tr><td>arrow keys</td><td>pan</td></tr><tr><td><kbd>f</kbd> · <kbd>Esc</kbd></td><td>centre the pinned vertex · unpin</td></tr>
@@ -1522,7 +1538,7 @@ function build(parsed,spec,progress){
  const t=T[spec.edgeTable];if(!t)throw Error('Choose a table');
  const filt=compileFilter(spec.filter,t.columns);
  const rowOk=r=>!filt||filt(r);
- let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null,chained=false;const chainMeta=new Map();
+ let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null,chained=false,roll=null;const chainMeta=new Map();
  const vid=k=>{let i=ids.get(k);if(i===undefined){i=ids.size;ids.set(k,i);nodeRow.push(-1);}return i;};
  const seen=new Set();let self=0,dup=0,missing=0,filtered=0;const bad=[];
  const link=(a,b)=>{if(a===b){self++;return;}const k=a<b?a*67108864+b:b*67108864+a;if(seen.has(k)){dup++;return;}seen.add(k);edges.push(a<b?[a,b]:[b,a]);};
@@ -1560,11 +1576,16 @@ function build(parsed,spec,progress){
     const ks=new Set();let numeric=true;for(const r of t.rows){for(const v of[r[sc],r[tc]]){if(v===null)continue;if(typeof v!=='number'||!Number.isInteger(v)){numeric=false;break;}ks.add(v);}if(!numeric)break;}
     if(numeric)[...ks].sort((a,b)=>a-b).forEach(v=>vid(String(v)));
    }
+   if(spec.nodeTable<0&&spec.rollup!=='off'){ // fields of the rows, rolled up onto their endpoints below
+    const P=T[spec.edgeTable].profile,R0=spec.roles[spec.edgeTable]||{};
+    roll={t,cols:t.columns.map((c,i)=>i).filter(i=>i!==sc&&i!==tc&&!['source','target','id','label'].includes(R0[t.columns[i]])&&P[i]&&P[i].filled>0&&!['empty','list','exact'].includes(P[i].type)&&(P[i].type!=='string'||P[i].distinct<=Math.min(64,Math.max(8,.5*Math.max(P[sc].distinct,P[tc].distinct)))&&(P[i].filled<40||P[i].distinct<=P[i].filled*.5))).slice(0,12),src:[],tgt:[]};
+    if(!roll.cols.length)roll=null;}
    t.rows.forEach((r,k)=>{
     if(spec.nodeTable===spec.edgeTable&&r[sc]===null&&r[tc]===null)return;
     if(!rowOk(r)){filtered++;return;}
     const a=keyOf(r[sc]),b=keyOf(r[tc]);if(a===null||b===null){missing++;if(bad.length<5)bad.push(k+1);return;}
-    link(vid(a),vid(b));
+    const ia=vid(a),ib=vid(b);link(ia,ib);
+    if(roll){(roll.src[ia]||(roll.src[ia]=[])).push(k);(roll.tgt[ib]||(roll.tgt[ib]=[])).push(k);}
     if(edges.length>LIMIT.edges*4)throw Error('More than '+LIMIT.edges*4+' edges before reduction: add a filter');
    });
   }else{
@@ -1635,6 +1656,8 @@ function build(parsed,spec,progress){
   if(r){if(lc>=0&&r[lc]!==null)v.label=String(r[lc]);else if(ic>=0&&r[ic]!==null)v.label=String(r[ic]);if(gc>=0)v.group=r[gc]===null?'':String(r[gc]);
    if(attrCols.length){v.attrs={};for(const c of attrCols){const x=r[c];if(x!==null&&x!==undefined)v.attrs[NT.columns[c]]=Array.isArray(x)?'['+x.length+']':x;}}}
   const cm=chainMeta.get(o);if(cm){v.label=cm.value;v.group=cm.field;v.attrs={side:cm.role==='src'?'source':'target',rows:cm.rows};}
+  if(roll){const ks=roll.src[o]||roll.tgt[o];if(ks){v.attrs=v.attrs||{};for(const c of roll.cols){const tally=new Map();let sum=0,cnt=0,numeric=true,ints=true;for(const k of ks){const x=roll.t.rows[k][c];if(x===null||x===undefined||x==='')continue;if(typeof x==='number'){sum+=x;cnt++;if(!Number.isInteger(x))ints=false;}else numeric=false;const key=String(x);tally.set(key,(tally.get(key)||0)+1);}
+    if(!tally.size)continue;if(numeric&&cnt){const m=sum/cnt;v.attrs[roll.t.columns[c]]=ints&&Number.isInteger(m)?m:+m.toPrecision(6);}else{let best='',bc=-1;for(const[key,n]of tally)if(n>bc){bc=n;best=key;}v.attrs[roll.t.columns[c]]=best;}}}}
   if(exactPts){const p=exactPts.g.vertices[o];v.x=p.x;v.y=p.y;v.exact=p.exact;v.fieldVec=p.fieldVec;if(!r||lc<0&&ic<0)v.label='p'+((nodeRow[o]??o)+1);}
   else{
    let x=NaN,y=NaN;
@@ -1659,11 +1682,13 @@ function build(parsed,spec,progress){
   for(const[a,b]of edges){if(!P[a]||!P[b]){other++;continue;}const dx=F.sub(P[a][0],P[b][0]),dy=F.sub(P[a][1],P[b][1]);F.eq(F.add(F.mul(dx,dx),F.mul(dy,dy)),one)?unit++:other++;}
   unitInfo={unit,other};log.push(`exact check over ℚ(${gens.map(g=>'√'+g).join(', ')}): ${unit} edges have length exactly 1, ${other} do not`);
  }
+ const rolled=roll?roll.cols.map(c=>roll.t.columns[c]).filter(f=>vertices.some(v=>v.attrs&&v.attrs[f]!==undefined)):[];
+ if(rolled.length)log.push(`vertex fields from their rows: ${rolled.join(', ')} (rows where the vertex is the source, else where it is the target; numbers averaged, other values by the most common one)`);
  const sem=chained?[]:semantics(vertices);if(sem.length)log.push('network semantics derived: '+sem.join(', '));
  const groups=gc>=0||chained?new Set(vertices.map(v=>v.group)).size:0;
  const info={mode:spec.mode,source:parsed.format,vertices:n,edges:edges.length,hasCoords:!!hasCoords,exact:!!(exactPts||(unitInfo&&!unitInfo.other)),groups,unitInfo};
  log.unshift(`${parsed.format} → ${n} vertices, ${edges.length} edges (${spec.mode})`);
- return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:[...(chained?['side','rows']:attrCols.map(c=>NT.columns[c])),...sem],groupField:chained?'field':gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
+ return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:[...(chained?['side','rows']:attrCols.map(c=>NT.columns[c])),...rolled,...sem],groupField:chained?'field':gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
 }
 const isChained=(spec,T)=>{const t=T[spec.edgeTable];if(!t)return false;const R=spec.roles[spec.edgeTable]||{},n=r=>t.columns.filter(c=>R[c]===r).length;return n('source')>1||n('target')>1||spec.idMode==='field-value'||spec.idMode==='role-field-value';};
 /* network semantics (from Dabaru): device role class, vendor and alarm level from the usual inventory and syslog fields */
@@ -1887,6 +1912,13 @@ function features(vertices,adj,src,gens){
     for(const[c]of[...f.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)){cols.push(vals.map(x=>String(x)===c?1:0));names.push(label+'='+c);}}}
   if(cols.length<2)throw Error('Vertex attributes give fewer than two usable features; choose another input');
   return{X:Array.from({length:n},(_,i)=>Float64Array.from(cols,c=>c[i])),src,name:`vertex attributes (${cols.length} features: numbers z-scored, categories one-hot)`,scale:false,names};
+ }
+ if(src==='mixed'){ // imported fields and graph structure together, each block z-scored and weighted to equal total variance
+  const St=features(vertices,adj,'structure',gens);let A=null;try{A=features(vertices,adj,'attributes',gens);}catch(e){A=null;}
+  if(!A)return{...St,src:'mixed',name:St.name+' (no usable vertex fields, so structure alone)'};
+  const a=standardize(A.X,true),b=standardize(St.X,true),da=a[0].length,db=b[0].length,wa=1/Math.sqrt(da),wb=1/Math.sqrt(db);
+  const X=a.map((r,i)=>{const o=new Float64Array(da+db);for(let k=0;k<da;k++)o[k]=r[k]*wa;for(let k=0;k<db;k++)o[da+k]=b[i][k]*wb;return o;});
+  return{X,src:'mixed',name:`vertex attributes (${da} features) + graph structure (${db}), blocks weighted equally`,scale:false,names:[...A.names,...St.names]};
  }
  if(src==='sketch')return{X:Ingest.sketch(n,adj),src,name:'random sketch of adjacency rows (32 dimensions)',scale:true,names:Array.from({length:32},(_,i)=>'s'+(i+1))};
  const{rows,marks}=landmarkRows(n,adj,Math.min(n,32)),X=Array.from({length:n},(_,i)=>Float64Array.from(rows,r=>r[i]));
@@ -3944,7 +3976,7 @@ function create(canvas){
 return{create,rgba};
 })();
 
-const APP_VERSION='1.0.1';
+const APP_VERSION='1.1.0';
 const $=s=>document.querySelector(s),el=(t,x,p)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;p&&p.append(e);return e;};
 const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263','#65e1df','#f2f27a','#ff91df','#a8e063','#c9d6df','#b8865b']; // first 8: CVD-validated on the panel surface
 const RAMP=[[23,87,172],[37,125,224],[81,156,237],[157,200,247],[204,227,253]]; // one-hue sequential ramp, dark → light
@@ -4076,7 +4108,7 @@ function setGraph(g){
  S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.mark=null;S.markVer=(S.markVer||0)+1;S.alignKey=null;S.sel=new Set();S.selVer++;S.focusCache=null;S.sizeCache=null;S.miniCache=null;S.band=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
- sizeOptions();renderSelbar();projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Data fields')fieldsTab();if(S.pendingLink){const L=S.pendingLink;S.pendingLink=null;applyLink(L);}if(n<=3000&&n>1)setTimeout(()=>{if(S.g===g&&!S.spectrum&&!jobs.bound)bound('spectrum');},50);if(S.tab==='Layouts')layoutsTab();
+ sizeOptions();renderSelbar();channelsReset();projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Data fields')fieldsTab();if(S.pendingLink){const L=S.pendingLink;S.pendingLink=null;applyLink(L);}if(n<=3000&&n>1)setTimeout(()=>{if(S.g===g&&!S.spectrum&&!jobs.bound)bound('spectrum');},50);if(S.tab==='Layouts')layoutsTab();
  job('stats',{cmd:'stats',n,edges:g.edges,budget:n>20000?8000:6000},d=>{if(d.type==='stat'){S.stats[d.k]=d.v;if(['clique','alpha','coreNumbers','localClustering'].includes(d.k))S.colorCache=null;if(S.tab==='Analysis'||d.k==='alpha')analysis();if(d.k==='components'||d.k==='degeneracy')tiles();if(d.k==='coreNumbers'||d.k==='localClustering')S.inspected=-2;}else if(d.type==='error')toast('Invariants: '+d.m,'warn');});
 }
 const upperBound=()=>{const k=c=>c&&c.length?maxOf(c)+1:0,d=k(S.color);return S.coloring?Math.min(d,k(S.coloring)):d;};
@@ -4103,6 +4135,7 @@ const cat=i=>i<PAL.length?PAL[i]:`hsl(${(i*137.508)%360} 68% 63%)`;
 const NONE='#33414d';
 function vertexColors(m){
  const n=S.g.vertices.length,scale=(lo,hi,title)=>{S.legend={ramp:true,lo,hi,title};};S.legend=null;
+ if(m.startsWith('dim:'))return dimColours(m);
  if(m==='exact'&&S.coloring){S.legend={cat:true,title:'solver colouring',items:[...new Set(S.coloring)].sort((a,b)=>a-b).slice(0,24).map(c=>['c'+(c+1),cat(c)])};return S.coloring.map(c=>cat(c));}
  if(m==='degree'){const d=S.adj.map(a=>a.length),mx=Math.max(1,maxOf(d)),mn=minOf(d);scale(I(mn),I(mx),'degree (√ scale)');return d.map(x=>ramp(Math.sqrt((x-mn)/Math.max(1,mx-mn))));}
  if(m==='mark'){const M=S.mark;if(!M||!M.set.size){S.legend={note:'Nothing is marked yet: mark vertices from the Data fields view (pair focus or contradictions)'};return S.g.vertices.map(()=>NONE);}S.legend={cat:true,title:M.title,items:[[M.label+' ('+I(M.set.size)+')','#ffd183'],['other vertices','#2c4556']]};return Array.from({length:n},(_,i)=>M.set.has(i)?'#ffd183':'#2c4556');}
@@ -4121,7 +4154,7 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'')+'|'+focusKey()+'|'+sizeKey();
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'')+'|'+focusKey()+'|'+sizeKey()+'|'+(m.startsWith('dim:')?S.dimcVer+':'+dimReady():'');
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
  const base=vertexColors(m),F=focusSet(),cols=F?base.map((c,i)=>F.has(i)?c:DIMC):base,groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();
@@ -4129,6 +4162,7 @@ function colours(){
   if(L.title)el('b',L.title,lg);
   if(L.note)el('span',L.note,lg);
   if(L.ramp){el('span',L.lo,lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(ramp).join(',')})`;el('span',L.hi,lg);}
+  if(L.biv)bivLegend(lg,L);
   if(L.cat){for(const[k,c]of L.items.slice(0,24)){const s=el('span',undefined,lg),sw=el('i',undefined,s);sw.style.background=c;s.append(k===''?'(empty)':k);}if(L.items.length>24)el('span','+ '+(L.items.length-24)+' more',lg);}
  }
  if(F){const s=el('span',`focus: ${I(F.size)} of ${I(S.g.vertices.length)}${S.focusK>0&&S.pin>=0?` (${S.focusK} hop${S.focusK>1?'s':''} from the pinned vertex)`:' (selection)'}`,lg);s.className='hint';}
@@ -4234,7 +4268,7 @@ function drawGraph(t){
  if(S.inspected!==S.pin||S.inspectedGen!==S.gen)renderInspector();
  const tip=$('#tip'),hv=S.hover;
  if(hv>=0&&hv!==S.pin&&hv<n){const v=S.g.vertices[hv],at=v.attrs?Object.entries(v.attrs).filter(([k])=>k!==S.meta.groupField).slice(0,6).map(([k,x])=>k+': '+x).join('\n'):'';
-  tip.style.display='block';tip.textContent=`${v.label??'v'+hv}\nv${hv} · degree ${I(S.adj[hv].length)} · colour ${(S.coloring||S.color)[hv]+1}${S.meta.groupField&&v.group!==undefined?'\n'+S.meta.groupField+': '+v.group:''}${v.exact?'\nx = '+v.exact[0]+'\ny = '+v.exact[1]:''}${at?'\n'+at:''}\nclick to pin`;
+  tip.style.display='block';tip.textContent=`${v.label??'v'+hv}\nv${hv} · degree ${I(S.adj[hv].length)} · colour ${(S.coloring||S.color)[hv]+1}${S.meta.groupField&&v.group!==undefined?'\n'+S.meta.groupField+': '+v.group:''}${v.exact?'\nx = '+v.exact[0]+'\ny = '+v.exact[1]:''}${at?'\n'+at:''}${glyphTip(hv)}\nclick to pin`;
   const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.max(4,Math.min(w-tw-4,X[hv]+14))+'px';tip.style.top=Math.max(4,Math.min(h-th-4,Y[hv]+12))+'px';}
  else tip.style.display='none';
  if(S.zoomShown!==S.view.s){S.zoomShown=S.view.s;$('#zoomlvl').textContent=Math.round(S.view.s*100)+'%';}
@@ -4256,6 +4290,7 @@ function renderInspector(){
  if(v.exact){row('x',v.exact[0]);row('y',v.exact[1]);}else if(!S.abstract||S.g.info&&S.g.info.hasCoords){row('x',N(v.x));row('y',N(v.y));}
  if(S.meta.groupField&&v.group!==undefined)row(S.meta.groupField,v.group);
  if(v.attrs)for(const[k,x]of Object.entries(v.attrs).slice(0,14))if(k!==S.meta.groupField)row(k,x);
+ glyphInspector(box,i);
  const nb=S.adj[i];el('div','Neighbours ('+I(nb.length)+')',box).className='ins-sub';const list=el('div',undefined,box);list.className='ins-nb';
  for(const j of nb.slice(0,60)){const b=el('button',String(S.g.vertices[j].label??'v'+j),list);b.title='v'+j;b.onclick=()=>{S.pin=j;focusVertex(j);};}
  if(nb.length>60)el('span','+ '+I(nb.length-60)+' more',list);
@@ -4283,7 +4318,7 @@ function exportView(kind){
  const dlg=$('#exportdlg'),body=$('#exportbody');body.replaceChildren();
  if(kind==='png'){
   const sc=2,off=document.createElement('canvas');off.width=w*sc;off.height=h*sc;const c=off.getContext('2d');c.scale(sc,sc);c.fillStyle='#070e18';c.fillRect(0,0,w,h);
-  if(S.emode!=='off')paintEdges(c,X,Y,E,alpha,ecols);paintVertices(c,X,Y,groups,r,1);paintLabels(c,X,Y,w,h);c.fillStyle='#8ea6b8';c.font='12px system-ui,sans-serif';c.fillText(caption,12,h-12);
+  if(S.emode!=='off')paintEdges(c,X,Y,E,alpha,ecols);paintVertices(c,X,Y,groups,r,1);drawGlyphs(c,X,Y,w,h);paintLabels(c,X,Y,w,h);c.fillStyle='#8ea6b8';c.font='12px system-ui,sans-serif';c.fillText(caption,12,h-12);
   off.toBlob(b=>{if(!b)return toast('The image could not be created (canvas too large)','error');const url=URL.createObjectURL(b),img=el('img',undefined,body);img.src=url;img.alt=caption;
    el('p',`PNG, ${w*sc} × ${h*sc} px, ${bytes(b.size)}. Right-click the image to save it, or copy it.`,body).className='hint';
    const row=el('div',undefined,body);row.className='row';const cp=el('button','Copy image',row);cp.className='pri';
@@ -4293,7 +4328,9 @@ function exportView(kind){
   if(E.length>200000)return toast('SVG export is limited to 200,000 edges; use the PNG export','warn');
   const f=v=>v.toFixed(1),parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#070e18"/>`];
   if(S.emode!=='off'){const by=new Map();E.forEach(([i,j],k)=>{const col=ecols?ecols[k]:'#7fb4cc';let a=by.get(col);if(!a)by.set(col,a=[]);a.push(`M${f(X[i])} ${f(Y[i])}L${f(X[j])} ${f(Y[j])}`);});for(const[col,d]of by)parts.push(`<path d="${d.join('')}" stroke="${col}" stroke-opacity="${alpha.toFixed(3)}" stroke-width="0.7" fill="none"/>`);}
+  const gl=glyphSvgPaths(X,Y,w,h);
   for(const[col,idx]of groups)parts.push(`<path fill="${col}" d="${idx.map(i=>`M${f(X[i]-r)} ${f(Y[i])}a${r} ${r} 0 1 0 ${f(2*r)} 0a${r} ${r} 0 1 0 ${f(-2*r)} 0`).join('')}"/>`);
+  parts.push(...gl);
   const q=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'})[c]);
   parts.push(`<text x="12" y="${h-12}" fill="#8ea6b8" font-family="system-ui,sans-serif" font-size="12">${q(caption)}</text></svg>`);
   const svg=parts.join('\n');
@@ -4613,7 +4650,7 @@ function readSpec(){
  const sp=IM.spec;if(!sp)return;
  sp.mode=$('#immode').value;sp.edgeTable=+$('#imedge').value;sp.nodeTable=+$('#imnode').value;sp.filter=$('#imfilter').value;
  sp.unit=$('#imunit').value.trim()||'1';sp.tol=$('#imtol').value.trim()||'1e-6';sp.exact=$('#imexact').value;sp.threshold=+$('#imthr').value||0;
- sp.chain=$('#imchain').value;sp.idMode=$('#imidmode').value;sp.maxChain=Math.max(2,Math.min(32,+$('#immaxchain').value||10));
+ sp.chain=$('#imchain').value;sp.rollup=$('#imrollup').value;sp.idMode=$('#imidmode').value;sp.maxChain=Math.max(2,Math.min(32,+$('#immaxchain').value||10));
  sp.kcore=Math.max(0,+$('#imkcore').value||0);sp.largest=$('#imlargest').checked;sp.cap=Math.max(1,Math.min(LIMIT,+$('#imcap').value||LIMIT));
 }
 function setRole(ti,name,role){
@@ -4635,7 +4672,7 @@ function renderImport(){
  fillSelect($('#imnode'),[[-1,'none: vertices are the endpoint values'],...names.map((x,i)=>[i,x])],sp.nodeTable);
  $('#immode').value=sp.mode;
  for(const e of document.querySelectorAll('#imwork [data-mode]'))e.hidden=!e.dataset.mode.split(' ').includes(sp.mode);
- $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imchain').value=sp.chain||'multi';$('#imidmode').value=sp.idMode||'auto';$('#immaxchain').value=sp.maxChain||10;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
+ $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imchain').value=sp.chain||'multi';$('#imrollup').value=sp.rollup||'on';$('#imidmode').value=sp.idMode||'auto';$('#immaxchain').value=sp.maxChain||10;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
  const notes=s.notes&&s.notes.length?' · '+s.notes.join(' · '):'';$('#imnotes').textContent=notes.slice(3,400);
  fieldTable();previewTable();checkImport();
 }
@@ -4695,7 +4732,7 @@ function ingest(){
  $('#impasteparse').onclick=()=>{const t=$('#impaste').value;if(t.trim())openText(t,$('#impastename').value.trim()||'pasted.txt',{auto:true,stay:true});};
  $('#imtable').onchange=e=>{IM.table=+e.target.value;fieldTable();previewTable();};
  for(const id of['#immode','#imedge','#imnode'])$(id).onchange=()=>{readSpec();if(id==='#imedge')IM.table=IM.spec.edgeTable;renderImport();};
- for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap','#imchain','#imidmode','#immaxchain'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
+ for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap','#imchain','#imidmode','#immaxchain','#imrollup'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
  for(const id of['#imdelim','#imhead','#imdec'])$(id).onchange=()=>{const v=x=>$(x).value;IM.opt={delimiter:v('#imdelim')==='auto'?undefined:v('#imdelim'),header:v('#imhead')==='auto'?undefined:v('#imhead')==='yes',decimalComma:v('#imdec')==='auto'?undefined:v('#imdec')==='yes',format:'delimited'};IM.auto=false;inspect();};
  $('#imbuild').onclick=ingest;
  let depth=0;const files=e=>[...(e.dataTransfer?.types||[])].includes('Files');
@@ -4946,6 +4983,7 @@ function vertexFields(){
  if(S.meta.groupField)out.push({name:S.meta.groupField,get:i=>g.vertices[i].group});
  const keys=new Set();for(let i=0;i<Math.min(n,5000);i++){const a=g.vertices[i].attrs;if(a)for(const k in a)if(k!==S.meta.groupField)keys.add(k);}
  for(const k of keys)out.push({name:k,get:i=>{const a=g.vertices[i].attrs;return a?a[k]:undefined;}});
+ if(typeof dimReady==='function'&&dimReady()){const D=S.dimc;out.push({name:'embedding 1',get:i=>D.c1[i]},{name:'embedding 2',get:i=>D.c2[i]},{name:'embedding outlier',get:i=>D.out[i]});}
  return out;
 }
 const hashU=(i,s)=>{let h=Math.imul(i^Math.imul(s,0x9e3779b1),0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296;};
@@ -5269,6 +5307,7 @@ function drawHeat(){
   const v=Math.max(0,Math.min(1,lensValue(i,j)));c.fillStyle=v<.02?'#0f1f2c':ramp(Math.pow(v,.6));c.fillRect(x+.5,y+.5,cell-1,cell-1);}
  if(FD.sel){const ia=r.fields.indexOf(FD.sel.a),ib=r.fields.indexOf(FD.sel.b),pa=ord.indexOf(ia),pb=ord.indexOf(ib);if(pa>=0&&pb>=0){c.strokeStyle='#ffd183';c.lineWidth=2;for(const[p,q]of[[pa,pb],[pb,pa]])c.strokeRect(lab+q*cell+1,top+p*cell+1,cell-2,cell-2);}}
  cv.__heat={lab,top,cell,N};
+ drawFieldSignatures();
  const lg=$('#fheatlegend');lg.replaceChildren();el('span',FD.lens==='stability'?'stability 0':FD.lens==='determines'?'row determines column 0':'relationship 0',lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,#0f1f2c,${[.1,.3,.55,.8,1].map(ramp).join(',')})`;el('span','1',lg);
 }
 function heatHit(e){const cv=$('#fheat'),G=cv.__heat;if(!G||!FD.res)return null;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,col=Math.floor((x-G.lab)/G.cell),row=Math.floor((y-G.top)/G.cell);if(col<0||row<0||col>=G.N||row>=G.N)return null;const o=FD.res.order;return{i:o[row],j:o[col],x,y};}
@@ -5419,12 +5458,13 @@ function sizeOptions(){
   if(seen&&num>=seen*.9)el('option',f,sel).value='num:'+f;}
  S.sizeBy=[...sel.options].some(o=>o.value===cur)?cur:'uniform';sel.value=S.sizeBy;
 }
-const sizeKey=()=>S.sizeBy==='uniform'||!S.g?'':[S.gen,S.sizeBy,S.sizeBy==='core'?!!S.stats.coreNumbers:S.sizeBy==='clustering'?!!S.stats.localClustering:S.sizeBy==='distort'?S.proj+':'+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):''].join('|');
+const sizeKey=()=>S.sizeBy==='uniform'||!S.g?'':[S.gen,S.sizeBy,S.sizeBy==='core'?!!S.stats.coreNumbers:S.sizeBy==='clustering'?!!S.stats.localClustering:S.sizeBy==='distort'?S.proj+':'+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):S.sizeBy.startsWith('dim:')?S.dimcVer+':'+dimReady():''].join('|');
 function vertexSizes(){
  const key=sizeKey();if(!key)return null;if(S.sizeCache&&S.sizeCache.key===key)return S.sizeCache.sz;
  const n=S.g.vertices.length,m=S.sizeBy;let get=null;
  if(m==='degree')get=i=>S.adj[i].length;else if(m==='core'&&S.stats.coreNumbers)get=i=>S.stats.coreNumbers[i];else if(m==='clustering'&&S.stats.localClustering)get=i=>S.stats.localClustering[i];
  else if(m==='distort'){const q=S.linfo[S.proj]&&S.linfo[S.proj].quality;if(q&&q.local)get=i=>q.local[i];}
+ else if(m.startsWith('dim:'))get=dimSizeGetter(m);
  else if(m.startsWith('num:')){const f=m.slice(4),g=f===S.meta.groupField?v=>v.group:v=>v.attrs?.[f];get=i=>{const x=g(S.g.vertices[i]);return x===undefined||x===null||x===''?NaN:Number(x);};}
  let sz=null;
  if(get){const vals=new Float64Array(n);for(let i=0;i<n;i++)vals[i]=get(i);const fin=Array.from(vals).filter(Number.isFinite).sort((a,b)=>a-b);
@@ -5433,7 +5473,7 @@ function vertexSizes(){
    S.sizeRange=[lo,hi];}}
  S.sizeCache={key,sz};return sz;
 }
-const sizeLabel=()=>S.sizeBy==='uniform'?'':S.sizeBy.startsWith('num:')?S.sizeBy.slice(4):SIZE_NAMES[S.sizeBy];
+const sizeLabel=()=>S.sizeBy==='uniform'?'':S.sizeBy.startsWith('num:')?S.sizeBy.slice(4):SIZE_NAMES[S.sizeBy]+(S.sizeBy.startsWith('dim:')&&dimReady()?` (${dimLabel(S.dimc.method)})`:'');
 
 /* selection: Shift-drag (or Select mode) draws a box, Shift- or Ctrl-click toggles a vertex */
 function selChanged(){S.selVer++;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;renderSelbar();if(S.tab==='Analysis'){updateCharts();selCard();}}
@@ -5506,10 +5546,11 @@ function selCard(){
  tile(I(k),'selected vertices',`${(k/n*100).toFixed(1)}% of the graph`);tile(I(inside),'edges inside');tile(k>1?(2*inside/(k*(k-1))).toFixed(3):'—','density inside','edges inside / possible pairs');
  tile(`${meanIn.toFixed(2)} / ${meanAll.toFixed(2)}`,'mean degree inside / overall');tile(I(cut),'boundary edges','edges with one end selected');
  tile(cond===null?'—':cond.toFixed(3),'conductance','boundary edges / smaller side’s edge volume: low means a well separated cluster');tile(I(comps),'components inside');tile(cols,'colour classes used');
+ selSignature(card);
 }
 /* overlay drawn on top of either renderer: selection rings, the selection box, the minimap */
 function drawOverlay(c,X,Y,w,h,V,moved){
- const n=X.length;
+ const n=X.length,gnote=drawGlyphs(c,X,Y,w,h);renderGlyphKey(gnote);
  if(S.sel.size&&S.sel.size<=8000){c.strokeStyle='#ffd183';c.lineWidth=1.3;c.beginPath();const r=vRadius(n)+2.5;for(const i of S.sel){if(X[i]<-10||X[i]>w+10||Y[i]<-10||Y[i]>h+10)continue;c.moveTo(X[i]+r,Y[i]);c.arc(X[i],Y[i],r,0,6.2832);}c.stroke();}
  const b=S.band;if(b){c.fillStyle='rgba(255,209,131,.08)';c.strokeStyle='#ffd183';c.lineWidth=1;c.setLineDash([4,3]);const x=Math.min(b.x0,b.x1),y=Math.min(b.y0,b.y1);c.fillRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.strokeRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.setLineDash([]);}
  drawMinimap(w,h,V,moved);
@@ -5531,7 +5572,7 @@ function drawMinimap(w,h,V,moved){
 
 /* saved settings (per browser) */
 const PREF_KEY='udfe.settings.v1';
-function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor}));}catch{}},250);}
+function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor,glyph:S.glyph,dim:{m:$('#dimm').value,s:$('#dims').value,touched:!!S.dimTouched}}));}catch{}},250);}
 function loadPrefs(){
  let p=null;try{p=JSON.parse(localStorage.getItem(PREF_KEY)||'null');}catch{}if(!p||typeof p!=='object')return;
  const num=(v,lo,hi,d)=>Number.isFinite(+v)?Math.min(hi,Math.max(lo,+v)):d;
@@ -5552,14 +5593,18 @@ function viewLink(){
  const q=new URLSearchParams(),pre=S.meta.preset;
  if(pre&&(PRESETS[pre]||Datasets.all.some(d=>d.name===pre)))q.set('preset',pre);
  q.set('layout',S.proj);q.set('colour',$('#cmode').value);if(S.emode!=='plain')q.set('edges',S.emode);if(S.sizeBy!=='uniform')q.set('size',S.sizeBy);if(S.pin>=0)q.set('pin',String(S.pin));
+ if($('#cmode').value.startsWith('dim:')||S.sizeBy.startsWith('dim:')||dimReady())q.set('dim',$('#dimm').value+':'+$('#dims').value);
+ if(S.glyph.mode!=='off'){q.set('glyph',S.glyph.mode);if(!S.glyph.auto)q.set('gf',S.glyph.fields.join('|'));}
  return{url:location.href.split('#')[0]+'#'+encodeURIComponent(S.tab)+'?'+q.toString(),dataset:q.has('preset')};
 }
 function parseHash(){
  const h=location.hash.slice(1),i=h.indexOf('?'),tab=decodeURIComponent(i<0?h:h.slice(0,i)),q=new URLSearchParams(i<0?'':h.slice(i+1));
- return{tab:tab||'Graph',preset:q.get('preset'),layout:q.get('layout'),colour:q.get('colour'),edges:q.get('edges'),size:q.get('size'),pin:q.get('pin')};
+ return{tab:tab||'Graph',preset:q.get('preset'),layout:q.get('layout'),colour:q.get('colour'),edges:q.get('edges'),size:q.get('size'),pin:q.get('pin'),dim:q.get('dim'),glyph:q.get('glyph'),gf:q.get('gf')};
 }
 function applyLink(L){
  if(L.edges&&['plain','direction','off'].includes(L.edges)){S.emode=L.edges;$('#emode').value=L.edges;}
+ if(L.dim){const[m,src]=L.dim.split(':');if(DIM_METHODS.some(d=>d[0]===m))$('#dimm').value=m;if(DIM_SRC.some(d=>d[0]===src))$('#dims').value=src;S.dimTouched=true;}
+ if(L.glyph&&['star','rose','off'].includes(L.glyph)){S.glyph.mode=L.glyph;$('#glyphmode').value=L.glyph;if(L.gf){S.glyph.auto=false;S.glyph.fields=L.gf.split('|').filter(Boolean).slice(0,12);}else{S.glyph.auto=true;S.glyph.fields=[];}S.glyphAuto=null;renderGlyphFields();}
  if(L.colour&&[...$('#cmode').options].some(o=>o.value===L.colour)){$('#cmode').value=L.colour;S.colorCache=null;}
  if(L.size&&[...$('#sizeby').options].some(o=>o.value===L.size)){S.sizeBy=L.size;$('#sizeby').value=L.size;}
  if(L.pin!==null&&L.pin!==undefined){const p=+L.pin;if(Number.isInteger(p)&&p>=0&&p<S.g.vertices.length){S.pin=p;}}
@@ -5581,6 +5626,331 @@ $('#lctl').addEventListener('change',savePrefs);$('#lcolor').addEventListener('c
 {const mm=$('#mini');const go=e=>{const G=S.miniGeom;if(!G)return;const r=mm.getBoundingClientRect(),cv=$('#gc'),Vs=Math.min(cv.clientWidth,cv.clientHeight)*.45*S.view.s,qx=(e.clientX-r.left-G.cx)/G.s,qy=(e.clientY-r.top-G.cy)/G.s;S.view.x=-qx*Vs;S.view.y=-qy*Vs;};
  mm.addEventListener('pointerdown',e=>{e.stopPropagation();mm.setPointerCapture(e.pointerId);go(e);});mm.addEventListener('pointermove',e=>{if(mm.hasPointerCapture(e.pointerId))go(e);});}
 loadPrefs();
+
+/* ── Dimensions → channels, and glyph signatures ──
+   A reduction of the vertices' features (any embedding method over any feature source) gives two components and
+   an outlier score per vertex. They drive colour (a one-hue ramp, or a bivariate map of both components), vertex
+   size, the category order of glyph axes, queries, Copy CSV, the field-dimensions layout and the Data fields view.
+   Glyphs draw each vertex's fields as a star (one polygon through every axis) or a rose (one wedge per field);
+   the median of every field is the reference signature. Field signatures in the Data fields view draw each field's
+   relationships to all the others as a rose. */
+S.dimc=null;S.dimcVer=0;S.dimPending=false;S.glyph={mode:'off',fields:[],auto:true};
+const DIM_METHODS=[['pca','PCA (linear, exact)'],['umap','UMAP'],['tsne','t-SNE'],['spectral','Laplacian eigenmaps'],['diffusion','diffusion map'],['kernel','kernel PCA'],['mds','classical MDS'],['landmark','landmark MDS'],['isomap','Isomap']];
+const DIM_SRC=[['auto','auto (exact graphs: Galois conjugates; otherwise fields + structure)'],['mixed','imported fields + graph structure'],['attributes','imported fields'],['structure','graph structure'],['conjugates','Galois conjugates (exact graphs)'],['coefficients','field coefficients (exact graphs)'],['coords','coordinates'],['sketch','adjacency sketch']];
+const DIM_NAMES={'dim:1':'embedding 1','dim:2':'embedding 2','dim:out':'embedding outlier score','dim:rad':'embedding distance from centre'};
+Object.assign(SIZE_NAMES,DIM_NAMES);
+JOBNAME.chan='dimensions';
+const GLYPH_MAX=2500,GLYPH_SKIP=new Set(['x','y','component','colour class','embedding 1','embedding 2','embedding outlier']);
+const dimLabel=m=>(DIM_METHODS.find(d=>d[0]===m)||[m,m])[1];
+const srcLabel=s=>(DIM_SRC.find(d=>d[0]===s)||[s,s])[1];
+const dimReady=()=>!!(S.dimc&&S.g&&S.dimc.gen===S.gen);
+const clamp01=t=>t<0?0:t>1?1:t;
+const okVal=x=>x!==undefined&&x!==null&&x!=='';
+const qSorted=(a,p)=>a.length?a[Math.min(a.length-1,Math.max(0,Math.floor(p*(a.length-1))))]:NaN;
+function medianOf(a){const s=Float64Array.from(a).filter(Number.isFinite).sort();return qSorted(s,.5);}
+
+/* ── computing the reduction ── */
+function computeDim(then){
+ if(!S.g)return;let method=$('#dimm').value;const pick=$('#dims').value,src=pick==='auto'?(exactGens()?'conjugates':'mixed'):pick,n=S.g.vertices.length,meta=Embed.METHODS[method];
+ if(meta&&n>meta.limit){toast(`${dimLabel(method)} is limited to ${I(meta.limit)} vertices: using PCA`,'warn');method='pca';$('#dimm').value='pca';}
+ const gen=S.gen,st=$('#dimstat');st.textContent=`${dimLabel(method)}: starting…`;S.dimPending=true;
+ job('chan',{cmd:'project',keys:[method],verts:S.g.vertices,edges:S.g.edges,gens:exactGens(),opts:{[method]:{src,standardize:'auto',seed:1}}},d=>{
+  if(gen!==S.gen)return;
+  if(d.type==='progress'){st.textContent=`${dimLabel(method)}: ${Math.round(100*(d.f||0))} %`;return;}
+  if(d.type==='layout'){S.dimPending=false;if(d.error){st.textContent=d.error;toast('Dimensions: '+d.error,'error');return;}setDim(method,src,d.pos,d.info,d.quality);if(then)then();}
+  else if(d.type==='error'){S.dimPending=false;st.textContent=d.m;}
+ });
+}
+/* the sign of a component is arbitrary: point the long tail to the positive side, so "high" reads the same each run */
+function orient(a){const s=Float64Array.from(a).sort(),lo=qSorted(s,.02),hi=qSorted(s,.98),m=qSorted(s,.5);if(m-lo>hi-m)for(let i=0;i<a.length;i++)a[i]=-a[i];}
+function setDim(method,src,pos,info,quality){
+ const n=pos.length,c1=new Float32Array(n),c2=new Float32Array(n);
+ for(let i=0;i<n;i++){c1[i]=pos[i].x;c2[i]=-pos[i].y;}
+ orient(c1);orient(c2);
+ const out=knnOutlier(c1,c2,Math.min(10,n-1)),mx=medianOf(c1),my=medianOf(c2),rad=new Float32Array(n);for(let i=0;i<n;i++)rad[i]=Math.hypot(c1[i]-mx,c2[i]-my);
+ S.dimc={gen:S.gen,method,src,c1,c2,out,rad,u:rankNorm(c1),v:rankNorm(c2),input:info&&info.input||srcLabel(src),seconds:info&&info.seconds,quality};
+ S.dimc.explain=dimExplain();
+ S.dimcVer++;S.colorCache=null;S.sizeCache=null;S.glyphCache=null;S.miniCache=null;
+ renderDimStatus();renderGlyphFields();if(S.tab==='Analysis')selCard();
+}
+/* outlier score: distance to the k-th nearest neighbour in the embedding, over its median (1 = typical density) */
+function knnOutlier(x,y,k){
+ const n=x.length,out=new Float32Array(n);if(n<3||k<1)return out;
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(let i=0;i<n;i++){if(x[i]<x0)x0=x[i];if(x[i]>x1)x1=x[i];if(y[i]<y0)y0=y[i];if(y[i]>y1)y1=y[i];}
+ const area=Math.max(1e-12,(x1-x0||1e-6)*(y1-y0||1e-6)),h=Math.max(1e-9,Math.sqrt(area*k/n)),gw=Math.min(4096,Math.floor((x1-x0)/h)+1),gh=Math.min(4096,Math.floor((y1-y0)/h)+1);
+ const cell=(v,o,g)=>Math.min(g-1,Math.max(0,Math.floor((v-o)/h))),head=new Int32Array(gw*gh).fill(-1),next=new Int32Array(n);
+ for(let i=0;i<n;i++){const c=cell(y[i],y0,gh)*gw+cell(x[i],x0,gw);next[i]=head[c];head[c]=i;}
+ const best=new Float64Array(k),maxR=Math.max(gw,gh);let i=0;
+ const scan=(gx,gy)=>{if(gx<0||gy<0||gx>=gw||gy>=gh)return;for(let j=head[gy*gw+gx];j>=0;j=next[j]){if(j===i)continue;const d=(x[j]-x[i])**2+(y[j]-y[i])**2;if(d<best[k-1]){let p=k-1;while(p>0&&best[p-1]>d){best[p]=best[p-1];p--;}best[p]=d;}}};
+ for(i=0;i<n;i++){
+  best.fill(Infinity);const cx=cell(x[i],x0,gw),cy=cell(y[i],y0,gh);
+  for(let r=0;r<=maxR;r++){
+   if(r===0)scan(cx,cy);
+   else{for(let gx=cx-r;gx<=cx+r;gx++){scan(gx,cy-r);scan(gx,cy+r);}for(let gy=cy-r+1;gy<=cy+r-1;gy++){scan(cx-r,gy);scan(cx+r,gy);}}
+   if(best[k-1]<=r*h*r*h)break;
+  }
+  out[i]=Math.sqrt(best[k-1]);
+ }
+ const med=medianOf(out)||1;for(let i=0;i<n;i++)out[i]/=med;return out;
+}
+function rankNorm(a){const n=a.length,o=Array.from({length:n},(_,i)=>i).sort((p,q)=>a[p]-a[q]),r=new Float32Array(n);for(let k=0;k<n;k++)r[o[k]]=n>1?k/(n-1):.5;return r;}
+/* which vertex fields each component follows: |Spearman ρ| for numbers, correlation ratio η for categories */
+function dimExplain(){
+ const D=S.dimc,n=D.c1.length,step=Math.max(1,Math.floor(n/4000)),idx=[];for(let i=0;i<n;i+=step)idx.push(i);
+ const F=vertexFields().filter(f=>!/^embedding /.test(f.name)),ranks=a=>{const o=a.map((_,k)=>k).sort((p,q)=>a[p]-a[q]),r=new Float64Array(a.length);for(let k=0;k<o.length;){let j=k;while(j+1<o.length&&a[o[j+1]]===a[o[k]])j++;for(let t=k;t<=j;t++)r[o[t]]=(k+j)/2;k=j+1;}return r;};
+ const corr=(a,b)=>{const n=a.length;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i];}ma/=n;mb/=n;let s=0,sa=0,sb=0;for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;s+=x*y;sa+=x*x;sb+=y*y;}return sa&&sb?s/Math.sqrt(sa*sb):0;};
+ const res=[[],[]];
+ for(const f of F.slice(0,40)){
+  const vals=idx.map(i=>f.get(i)),keep=[];vals.forEach((v,k)=>{if(okVal(v))keep.push(k);});if(keep.length<12)continue;
+  const nums=keep.map(k=>Number(vals[k])),isNum=nums.every(Number.isFinite);
+  for(const[ci,C]of[[0,D.c1],[1,D.c2]]){
+   const cs=keep.map(k=>C[idx[k]]);let s=0,how='';
+   if(isNum){if(new Set(nums).size<3)continue;s=Math.abs(corr(ranks(nums),ranks(cs)));how='ρ';}
+   else{const g=new Map();keep.forEach((k,t)=>{const key=String(vals[k]);let a=g.get(key);if(!a)g.set(key,a=[]);a.push(cs[t]);});if(g.size<2||g.size>40)continue;
+    const m=cs.reduce((a,b)=>a+b,0)/cs.length,nn=cs.length,kk=g.size;if(nn-kk<5)continue;let tot=0,btw=0;for(const c of cs)tot+=(c-m)**2;for(const a of g.values()){const mg=a.reduce((x,y)=>x+y,0)/a.length;btw+=a.length*(mg-m)**2;}
+    const e2=tot?btw/tot:0,adj=1-(1-e2)*(nn-1)/(nn-kk);s=Math.sqrt(Math.max(0,adj));how='η';} // η adjusted for the number of categories, so many small groups do not look related by chance
+   res[ci].push({name:f.name,s,how});
+  }
+ }
+ return res.map(r=>r.sort((a,b)=>b.s-a.s).filter(x=>x.s>=.3).slice(0,2));
+}
+const explainText=k=>{const e=dimReady()&&S.dimc.explain&&S.dimc.explain[k];return e&&e.length?' · follows '+e.map(x=>`${x.name} (${x.how} ${x.s.toFixed(2)})`).join(', '):'';};
+function renderDimStatus(){
+ const st=$('#dimstat'),ex=$('#dimexplain');if(!st)return;
+ if(!dimReady()){st.textContent=S.dimPending?st.textContent:'not computed for this graph';ex.textContent='';return;}
+ const D=S.dimc,q=D.quality;st.textContent=`${dimLabel(D.method)} of ${D.input}${D.seconds!==undefined?' · '+Charts.fmt(D.seconds,'s'):''}${q&&Number.isFinite(q.np)?' · neighbour recall '+q.np.toFixed(2):''}`;
+ ex.textContent=['Embedding 1'+(explainText(0)||': no single field explains it'),'embedding 2'+(explainText(1)||': no single field explains it')].join(' · ');
+}
+
+/* ── colour and size from the components ── */
+const BIV=[[58,74,90],[51,140,237],[231,102,36],[243,217,166]]; // low-low, high 1, high 2, high both
+const bivRGB=(u,v)=>BIV[0].map((_,c)=>Math.round(BIV[0][c]*(1-u)*(1-v)+BIV[1][c]*u*(1-v)+BIV[2][c]*(1-u)*v+BIV[3][c]*u*v));
+const BIVQ=Array.from({length:16},(_,a)=>Array.from({length:16},(_,b)=>`rgb(${bivRGB(a/15,b/15).join(',')})`));
+function robustRange(a,plo,phi){const s=Float64Array.from(a).filter(Number.isFinite).sort();const lo=qSorted(s,plo),hi=qSorted(s,phi);return[lo,hi>lo?hi:lo+1e-12];}
+function dimColours(m){
+ const n=S.g.vertices.length;
+ if(!dimReady()){if(!S.dimPending)computeDim(()=>{S.colorCache=null;});S.legend={note:`Computing the dimensions (${dimLabel($('#dimm').value)} of ${srcLabel($('#dims').value)}): change them under Dimensions ▾`};return new Array(n).fill(NONE);}
+ const D=S.dimc,lab=`${dimLabel(D.method)} of ${D.input}`;
+ if(m==='dim:biv'){S.legend={biv:true,title:`embedding 1 × 2 (${lab}; percentile ranks)`,xl:'embedding 1'+explainText(0),yl:'embedding 2'+explainText(1)};
+  return Array.from({length:n},(_,i)=>BIVQ[Math.round(D.u[i]*15)][Math.round(D.v[i]*15)]);}
+ const a=m==='dim:1'?D.c1:m==='dim:2'?D.c2:D.out,[lo,hi]=m==='dim:out'?[0,robustRange(a,0,.98)[1]]:robustRange(a,.02,.98),tr=m==='dim:out'?Math.sqrt:t=>t;
+ S.legend={ramp:true,lo:Charts.fmt(lo),hi:Charts.fmt(hi),title:`${DIM_NAMES[m]} (${lab}${m==='dim:out'?'; 1 = typical density, √ scale':''})${m==='dim:1'?explainText(0):m==='dim:2'?explainText(1):''}`};
+ return Array.from(a,x=>ramp(Math.round(tr(clamp01((x-lo)/(hi-lo)))*47)/47));
+}
+function bivLegend(lg,L){
+ const s=el('span',undefined,lg);s.className='bivlegend';const cv=el('canvas',undefined,s);cv.width=cv.height=32;cv.setAttribute('aria-hidden','true');
+ const c=cv.getContext('2d');for(let a=0;a<16;a++)for(let b=0;b<16;b++){c.fillStyle=BIVQ[a][b];c.fillRect(a*2,30-b*2,2,2);}
+ const t=el('span',undefined,s);t.append('→ '+L.xl);el('br',undefined,t);t.append('↑ '+L.yl);
+}
+function dimSizeGetter(m){
+ if(!dimReady()){if(!S.dimPending)computeDim(()=>{S.sizeCache=null;S.colorCache=null;});return null;}
+ const D=S.dimc,a=m==='dim:1'?D.c1:m==='dim:2'?D.c2:m==='dim:out'?D.out:D.rad;return i=>a[i];
+}
+
+/* ── glyph signatures ── */
+function glyphCandidates(){return vertexFields().filter(f=>!GLYPH_SKIP.has(f.name));}
+/* up to 8 informative fields: numbers with 3+ values or categories with 2 to 16 values, filled in 30 %+ of
+   vertices; imported fields before structural ones; ranked by their strongest relationship when the Data fields
+   view has analysed the graph's vertices */
+function autoGlyphFields(){
+ const F=glyphCandidates(),n=S.g.vertices.length,step=Math.max(1,Math.floor(n/3000)),seen=Math.ceil(n/step),out=[];
+ const rel=new Map();if(typeof FD!=='undefined'&&FD.res&&FD.res.fields){const r=FD.res,N=r.fields.length;r.fields.forEach((f,i)=>{let m=0;for(let j=0;j<N;j++)if(j!==i)m=Math.max(m,r.matrix[i*N+j]||0);rel.set(f,m);});}
+ const structural=new Set(['degree','core number','local clustering']);
+ for(const f of F){let fill=0,num=0,ints=0;const vals=new Set(),all=new Set();for(let i=0;i<n;i+=step){const v=f.get(i);if(!okVal(v))continue;fill++;const x=Number(v);if(Number.isFinite(x)){num++;if(Number.isInteger(x))ints++;}if(vals.size<=64)vals.add(String(v));all.add(String(v));}
+  if(fill<seen*.3)continue;const isNum=num>=fill*.9;if(isNum?vals.size<3:vals.size<2||vals.size>16)continue;
+  if(isNum&&ints===num&&all.size>=fill*.95&&!structural.has(f.name))continue; // a unique integer per vertex is an identifier
+  out.push({name:f.name,s:(structural.has(f.name)?0:2)+(rel.get(f.name)||0)+fill/seen*.5});}
+ out.sort((a,b)=>b.s-a.s);
+ const r=typeof FD!=='undefined'&&FD.res&&FD.res.fields?FD.res:null,ix=f=>r?r.fields.indexOf(f):-1,pick=[];
+ for(const x of out){if(pick.length>=8)break;const i=ix(x.name);if(r&&i>=0&&pick.some(p=>{const j=ix(p);return j>=0&&Math.max(r.matrix[i*r.fields.length+j]||0,r.matrix[j*r.fields.length+i]||0)>=.9;}))continue;
+  if(/^net\./.test(x.name)&&!r)continue; // derived from a field already on the list
+  pick.push(x.name);}
+ return pick;
+}
+function glyphAxis(f,n){
+ const raw=new Array(n),v=new Float32Array(n).fill(NaN);let fill=0,num=0;
+ for(let i=0;i<n;i++){const x=f.get(i);raw[i]=x;if(!okVal(x))continue;fill++;if(Number.isFinite(Number(x)))num++;}
+ if(fill&&num>=fill*.9){
+  const xs=[];for(let i=0;i<n;i++)if(okVal(raw[i])&&Number.isFinite(Number(raw[i])))xs.push(Number(raw[i]));xs.sort((a,b)=>a-b);
+  const lo=qSorted(xs,.02),hi=qSorted(xs,.98),log=lo>0&&hi/lo>=1000,tr=log?Math.log10:x=>x,L=tr(lo),H=tr(hi),sp=H-L||1;
+  for(let i=0;i<n;i++){const x=Number(raw[i]);if(okVal(raw[i])&&Number.isFinite(x))v[i]=clamp01((tr(log?Math.max(x,lo):x)-L)/sp);}
+  return{name:f.name,kind:'num',v,raw,xs,log,med:clamp01((tr(qSorted(xs,.5))-L)/sp),scale:`${Charts.fmt(lo)} … ${Charts.fmt(hi)}${log?' (log)':''}`};
+ }
+ const cnt=new Map();for(let i=0;i<n;i++)if(okVal(raw[i])){const k=String(raw[i]);cnt.set(k,(cnt.get(k)||0)+1);}
+ const byFreq=[...cnt.entries()].sort((a,b)=>b[1]-a[1]),top=byFreq.slice(0,15).map(e=>e[0]),hasOther=byFreq.length>15,keyOf=k=>top.includes(k)?k:'(other)';
+ let order=hasOther?[...top,'(other)']:top,by='frequency, most common first';
+ if(dimReady()){const s=new Map();for(let i=0;i<n;i++)if(okVal(raw[i])){const k=keyOf(String(raw[i]));const a=s.get(k)||[0,0];a[0]+=S.dimc.c1[i];a[1]++;s.set(k,a);}
+  order=[...order].sort((a,b)=>(s.get(a)?s.get(a)[0]/s.get(a)[1]:0)-(s.get(b)?s.get(b)[0]/s.get(b)[1]:0));by='mean of embedding 1';}
+ const pos=new Map(order.map((k,i)=>[k,order.length>1?i/(order.length-1):.5]));
+ for(let i=0;i<n;i++)if(okVal(raw[i]))v[i]=pos.get(keyOf(String(raw[i])));
+ return{name:f.name,kind:'cat',v,raw,cats:order,by,med:byFreq.length?pos.get(keyOf(byFreq[0][0])):.5,scale:`${order.length} categories by ${by}`};
+}
+function glyphData(fields){
+ const want=fields||(S.glyph.auto?null:S.glyph.fields),flags=[S.gen,S.dimcVer,!!S.stats.coreNumbers,!!S.stats.localClustering].join('|');
+ const names=want||(S.glyphAuto&&S.glyphAuto.flags===flags?S.glyphAuto.names:(S.glyphAuto={flags,names:autoGlyphFields()}).names);
+ const key=flags+'|'+names.join('\u0001');S.glyphCaches=S.glyphCaches||new Map();if(S.glyphCaches.has(key))return S.glyphCaches.get(key);
+ if(S.glyphCaches.size>6)S.glyphCaches.clear();
+ const F=vertexFields(),n=S.g.vertices.length,axes=[];for(const nm of names){const f=F.find(x=>x.name===nm);if(f)axes.push(glyphAxis(f,n));}
+ const D={key,axes,K:axes.length};S.glyphCaches.set(key,D);return D;
+}
+const glyphAngles=K=>Array.from({length:K},(_,k)=>-Math.PI/2+2*Math.PI*k/K);
+/* geometry into anything with moveTo/lineTo/arc/closePath (a Path2D, or the SVG recorder below) */
+function glyphShape(p,x,y,R,i,D,mode,ang){
+ const K=D.K,r0=.14;
+ if(mode==='rose'||K<3){const half=Math.PI/K*.82;for(let k=0;k<K;k++){const t=D.axes[k].v[i];if(!(t>=0))continue;const rr=R*(r0+(1-r0)*t);p.moveTo(x,y);p.arc(x,y,rr,ang[k]-half,ang[k]+half);p.closePath();}}
+ else{for(let k=0;k<K;k++){const t=D.axes[k].v[i],rr=R*(r0+(1-r0)*(t>=0?t:0)),px=x+Math.cos(ang[k])*rr,py=y+Math.sin(ang[k])*rr;if(k)p.lineTo(px,py);else p.moveTo(px,py);}p.closePath();}
+}
+class SvgPath{constructor(){this.d=[];this.x=0;this.y=0;}
+ moveTo(x,y){this.d.push(`M${x.toFixed(1)} ${y.toFixed(1)}`);this.x=x;this.y=y;}
+ lineTo(x,y){this.d.push(`L${x.toFixed(1)} ${y.toFixed(1)}`);this.x=x;this.y=y;}
+ arc(cx,cy,r,a0,a1){const sx=cx+r*Math.cos(a0),sy=cy+r*Math.sin(a0),ex=cx+r*Math.cos(a1),ey=cy+r*Math.sin(a1);this.d.push(`L${sx.toFixed(1)} ${sy.toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 ${a1-a0>Math.PI?1:0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}`);this.x=ex;this.y=ey;}
+ closePath(){this.d.push('Z');}toString(){return this.d.join('');}}
+/* which vertices get glyphs, and how big: everything in view up to the limit, sized to the space each one has */
+function glyphPlan(X,Y,w,h){
+ const n=X.length;let vis=[];for(let i=0;i<n;i++)if(X[i]>-30&&X[i]<w+30&&Y[i]>-30&&Y[i]<h+30)vis.push(i);let note='';
+ if(vis.length>GLYPH_MAX){const keep=new Set();if(S.pin>=0)keep.add(S.pin);if(S.hover>=0)keep.add(S.hover);for(const i of S.sel){if(keep.size>=GLYPH_MAX)break;keep.add(i);}
+  note=`${I(vis.length)} vertices in view (limit ${I(GLYPH_MAX)}): ${keep.size?'glyphs for the pinned, hovered and selected ones; ':''}zoom in or select to see more`;vis=vis.filter(i=>keep.has(i));}
+ const R=Math.max(7,Math.min(30,.42*Math.sqrt(w*h/Math.max(1,vis.length))))*Math.sqrt(S.vsize);
+ return{vis,R,note};
+}
+function drawGlyphs(c,X,Y,w,h){
+ const G=S.glyph;if(G.mode==='off'||!S.g)return'';const D=glyphData();if(!D.K)return'no field qualifies: choose fields under Dimensions ▾';
+ const{vis,R,note}=glyphPlan(X,Y,w,h),{cols}=colours(),ang=glyphAngles(D.K),by=new Map();
+ for(const i of vis){let a=by.get(cols[i]);if(!a)by.set(cols[i],a=[]);a.push(i);}
+ c.save();c.lineJoin='round';
+ if(R>=12){c.strokeStyle='rgba(142,166,184,.2)';c.lineWidth=.8;c.beginPath();for(const i of vis){c.moveTo(X[i]+R,Y[i]);c.arc(X[i],Y[i],R,0,6.2832);}c.stroke();}
+ for(const[col,idx]of by){const p=new Path2D();for(const i of idx)glyphShape(p,X[i],Y[i],R,i,D,G.mode,ang);
+  c.globalAlpha=G.mode==='rose'?.6:.24;c.fillStyle=col;c.fill(p);c.globalAlpha=.92;c.strokeStyle=col;c.lineWidth=1;c.stroke(p);}
+ c.restore();return note;
+}
+function glyphSvgPaths(X,Y,w,h){
+ const G=S.glyph;if(G.mode==='off'||!S.g)return[];const D=glyphData();if(!D.K)return[];
+ const{vis,R}=glyphPlan(X,Y,w,h),{cols}=colours(),ang=glyphAngles(D.K),by=new Map();for(const i of vis){let a=by.get(cols[i]);if(!a)by.set(cols[i],a=[]);a.push(i);}
+ const out=[];for(const[col,idx]of by){const p=new SvgPath();for(const i of idx)glyphShape(p,X[i],Y[i],R,i,D,G.mode,ang);out.push(`<path d="${p}" fill="${col}" fill-opacity="${G.mode==='rose'?.6:.24}" stroke="${col}" stroke-opacity=".92" stroke-width="1" stroke-linejoin="round"/>`);}
+ return out;
+}
+/* an SVG signature: axes, labels and one polygon per series (vertex, selection, median) */
+const SVGNS='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.append(e);return e;}
+function glyphSVG(D,series,{size=170,labels=true}={}){
+ const pad=labels?92:6,W=size+2*pad,H=size+(labels?34:12),cx=W/2,cy=H/2,R=size/2-4,ang=glyphAngles(D.K),r0=.14;
+ const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img'});
+ svgEl('circle',{cx,cy,r:R,fill:'none',stroke:'#2b4558'},svg);svgEl('circle',{cx,cy,r:R*(r0+(1-r0)*.5),fill:'none',stroke:'#1c3242','stroke-dasharray':'2 3'},svg);
+ D.axes.forEach((a,k)=>{const x=cx+Math.cos(ang[k])*R,y=cy+Math.sin(ang[k])*R;svgEl('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:'#1f3647'},svg);
+  if(labels){const lx=cx+Math.cos(ang[k])*(R+7),ly=cy+Math.sin(ang[k])*(R+7),co=Math.cos(ang[k]),t=svgEl('text',{x:lx,y:ly+3.5,'text-anchor':Math.abs(co)<.3?'middle':co>0?'start':'end','font-size':10.5,fill:'#a9bfcf','font-family':'ui-monospace,Menlo,monospace'},svg);t.textContent=a.name.length>14?a.name.slice(0,13)+'…':a.name;
+   const ti=svgEl('title',{},t);ti.textContent=`${a.name}: ${a.scale}`;}});
+ for(const s of series){const pts=s.vals.map((t,k)=>{const rr=R*(r0+(1-r0)*(Number.isFinite(t)?clamp01(t):0));return`${(cx+Math.cos(ang[k])*rr).toFixed(1)},${(cy+Math.sin(ang[k])*rr).toFixed(1)}`;}).join(' ');
+  svgEl('polygon',{points:pts,fill:s.fill?s.colour:'none','fill-opacity':s.fill?.28:0,stroke:s.colour,'stroke-width':s.width||1.6,'stroke-dasharray':s.dash||'','stroke-linejoin':'round'},svg);}
+ return svg;
+}
+const glyphMedian=D=>D.axes.map(a=>a.med);
+function seriesFor(D,idx){ // per-axis median of a set of vertices (categories: the most common one)
+ return D.axes.map(a=>{if(a.kind==='num'){const s=[];for(const i of idx){const t=a.v[i];if(t>=0)s.push(t);}s.sort((x,y)=>x-y);return s.length?qSorted(s,.5):NaN;}
+  const c=new Map();for(const i of idx){const t=a.v[i];if(t>=0)c.set(t,(c.get(t)||0)+1);}let best=NaN,bc=-1;for(const[t,k]of c)if(k>bc){bc=k;best=t;}return best;});
+}
+const pctOf=(a,x)=>{let lo=0,hi=a.xs.length;while(lo<hi){const m=lo+hi>>1;if(a.xs[m]<x)lo=m+1;else hi=m;}return Math.round(100*lo/Math.max(1,a.xs.length-1));};
+function glyphTip(i){
+ if(S.glyph.mode==='off'||!S.g)return'';const D=glyphData();if(!D.K)return'';
+ return'\n— glyph —\n'+D.axes.map(a=>{const x=a.raw[i];if(!okVal(x))return`${a.name}: (missing)`;return a.kind==='num'?`${a.name}: ${Charts.fmt(Number(x))} (p${pctOf(a,Number(x))})`:`${a.name}: ${x}`;}).join('\n');
+}
+function glyphInspector(box,i){
+ if(S.glyph.mode==='off')return;const D=glyphData();if(D.K<3)return;
+ el('div','Signature: this vertex against the median',box).className='ins-sub';
+ const col=colours().cols[i],svg=glyphSVG(D,[{vals:glyphMedian(D),colour:'#8ea6b8',dash:'4 3',width:1.2},{vals:D.axes.map(a=>a.v[i]),colour:col,fill:true}],{size:150});
+ svg.setAttribute('aria-label',`Signature of ${S.g.vertices[i].label??'v'+i}: `+D.axes.map(a=>`${a.name} ${okVal(a.raw[i])?a.raw[i]:'missing'}`).join(', '));box.append(svg);
+}
+function selSignature(card){
+ const host=$('#selsig');if(!host)return;host.replaceChildren();const k=S.sel.size;if(!k||!S.g)return;
+ const names=S.glyph.mode!=='off'&&!S.glyph.auto?S.glyph.fields:null,D=glyphData(names);if(D.K<3){host.hidden=true;return;}host.hidden=false;
+ el('h4','Signature: selection median against all vertices',host);
+ const svg=glyphSVG(D,[{vals:glyphMedian(D),colour:'#8ea6b8',dash:'4 3',width:1.2},{vals:seriesFor(D,S.sel),colour:'#e76624',fill:true}],{size:170});
+ svg.setAttribute('aria-label','Selection signature: '+D.axes.map((a,j)=>a.name).join(', '));host.append(svg);
+ const lg=el('div',undefined,host);lg.className='legendrow mono';const a=el('span',undefined,lg),b=el('span',undefined,lg);const sa=el('i',undefined,a);sa.className='swline';sa.style.borderColor='#e76624';a.append('selection ('+I(k)+')');const sb=el('i',undefined,b);sb.className='swline dash';sb.style.borderColor='#8ea6b8';b.append('all vertices');
+ el('p','Each axis runs from the field’s 2nd to its 98th percentile (log scale for numbers spanning three decades); categories sit in the order named in the axis tooltip.',host).className='hint';
+}
+function renderGlyphKey(note){
+ const box=$('#glyphkey');if(!box)return;const on=S.glyph.mode!=='off'&&S.g&&S.tab==='Graph';
+ if(!on){if(!box.hidden)box.hidden=true;return;}
+ const D=glyphData(),key=D.key+'|'+S.glyph.mode+'|'+note;if(box.__k===key&&!box.hidden)return;box.__k=key;box.hidden=false;box.replaceChildren();
+ const head=el('div',undefined,box);head.className='gk-head';el('b','Glyph',head);el('span',S.glyph.mode==='rose'?'one wedge per field':'star through every field',head).className='hint';
+ const x=el('button','×',head);x.setAttribute('aria-label','Turn glyphs off');x.onclick=()=>{S.glyph.mode='off';$('#glyphmode').value='off';savePrefs();};
+ if(!D.K){el('p',note,box).className='hint';return;}
+ box.append(glyphSVG(D,[{vals:glyphMedian(D),colour:'#8ea6b8',fill:true}],{size:118}));
+ el('p','Grey: the median vertex. Hover a vertex for its values; pin it to compare.'+(note?' '+note:''),box).className='hint';
+}
+
+/* ── controls ── */
+function renderGlyphFields(){
+ const box=$('#glyphfields');if(!box||!S.g)return;box.replaceChildren();
+ const F=glyphCandidates(),cur=new Set(glyphData().axes.map(a=>a.name));
+ for(const f of F.slice(0,40)){const l=el('label',undefined,box),cb=el('input',undefined,l);cb.type='checkbox';cb.value=f.name;cb.checked=cur.has(f.name);l.append(' '+f.name);
+  cb.onchange=()=>{const pick=[...box.querySelectorAll('input:checked')].map(x=>x.value);S.glyph.auto=false;S.glyph.fields=pick.slice(0,12);if(pick.length>12)toast('Glyphs use at most 12 fields','warn');if(S.glyph.mode==='off'){S.glyph.mode='star';$('#glyphmode').value='star';}$('#glyphauto').setAttribute('aria-pressed','false');savePrefs();};}
+ $('#glyphauto').setAttribute('aria-pressed',String(S.glyph.auto));
+}
+function mapEveryChannel(){
+ if(!S.g)return;const n=S.g.vertices.length;
+ if(!dimReady()&&$('#dimm').value==='pca'&&n<=20000&&!S.dimTouched)$('#dimm').value='umap';
+ const go=()=>{
+  $('#cmode').value='dim:biv';S.colorCache=null;
+  S.sizeBy='dim:out';sizeOptions();$('#sizeby').value='dim:out';S.sizeBy='dim:out';S.sizeCache=null;
+  S.glyph.mode=S.glyph.mode==='off'?'star':S.glyph.mode;$('#glyphmode').value=S.glyph.mode;S.glyphAuto=null;renderGlyphFields();
+  const D=glyphData();savePrefs();show('Graph');
+  toast(`Colour: embedding 1 × 2 · size: outlier score · glyphs: ${D.K} field${D.K===1?'':'s'}${D.K?' ('+D.axes.map(a=>a.name).join(', ')+')':''}`);
+ };
+ if(dimReady())go();else computeDim(go);
+}
+function channelsReset(){ // a new graph
+ S.glyphAuto=null;S.glyphCaches=null;
+ if(!S.glyph.auto&&S.glyph.fields.length){const names=new Set(glyphCandidates().map(f=>f.name));if(!S.glyph.fields.some(f=>names.has(f))){S.glyph.auto=true;S.glyph.fields=[];}}
+ renderDimStatus();renderGlyphFields();
+}
+{
+ const fill=(sel,list)=>{for(const[v,l]of list)el('option',l,sel).value=v;};fill($('#dimm'),DIM_METHODS);fill($('#dims'),DIM_SRC);
+ $('#dimm').onchange=$('#dims').onchange=()=>{S.dimTouched=true;savePrefs();};
+ $('#dimrun').onclick=()=>computeDim(()=>{const m=$('#cmode').value;if(!m.startsWith('dim:')){$('#cmode').value='dim:biv';S.colorCache=null;}toast('Dimensions ready: colour, size, glyphs and queries can use embedding 1, 2 and the outlier score');});
+ $('#glyphmode').onchange=e=>{S.glyph.mode=e.target.value;renderGlyphFields();savePrefs();};
+ $('#glyphauto').onclick=()=>{S.glyph.auto=true;S.glyph.fields=[];S.glyphAuto=null;if(S.glyph.mode==='off'){S.glyph.mode='star';$('#glyphmode').value='star';}renderGlyphFields();savePrefs();};
+ $('#glyphnone').onclick=()=>{S.glyph.mode='off';$('#glyphmode').value='off';savePrefs();};
+ $('#mapall').onclick=mapEveryChannel;
+ try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||'null');
+  if(p&&p.glyph&&typeof p.glyph==='object'){const g=p.glyph;if(['off','star','rose'].includes(g.mode))S.glyph.mode=g.mode;S.glyph.auto=g.auto!==false;S.glyph.fields=Array.isArray(g.fields)?g.fields.filter(x=>typeof x==='string').slice(0,12):[];$('#glyphmode').value=S.glyph.mode;}
+  if(p&&p.dim&&typeof p.dim==='object'){if(DIM_METHODS.some(d=>d[0]===p.dim.m))$('#dimm').value=p.dim.m;if(DIM_SRC.some(d=>d[0]===p.dim.s))$('#dims').value=p.dim.s;S.dimTouched=!!p.dim.touched;}
+ }catch{}
+}
+
+/* ── field signatures (Data fields view): each field's relationships to all the others, as a rose ── */
+function drawFieldSignatures(){
+ const host=$('#fsig');if(!host||typeof FD==='undefined'||!FD.res)return;const r=FD.res,N=r.fields.length,ord=r.order;
+ const key=[r.rows,r.seconds,r.fields.join('\u0001'),FD.lens,FD.sel?FD.sel.a+'\u0001'+FD.sel.b:''].join('|');if(host.__k===key)return;host.__k=key;host.replaceChildren();
+ const lens=FD.lens==='stability'?'stability':FD.lens==='determines'?'how much it determines':'relationship';
+ const vf=S.g?new Set(vertexFields().map(f=>f.name)):new Set(),useBtn=$('#fsigglyph');
+ for(let a=0;a<N;a++){
+  const i=ord[a],others=ord.filter(j=>j!==i),vals=others.map(j=>Math.max(0,Math.min(1,lensValue(i,j)||0)));
+  let best=-1,bv=-1,sum=0;others.forEach((j,t)=>{sum+=vals[t];if(vals[t]>bv){bv=vals[t];best=j;}});
+  const fig=el('button',undefined,host);fig.className='fsigcell'+(FD.sel&&(r.fields[i]===FD.sel.a||r.fields[i]===FD.sel.b)?' cur':'');fig.type='button';
+  const S0=84,c0=S0/2,R=S0/2-3,K=others.length,half=Math.PI/Math.max(1,K)*.86,svg=svgEl('svg',{viewBox:`0 0 ${S0} ${S0}`,width:S0,height:S0,'aria-hidden':'true'},fig);
+  svgEl('circle',{cx:c0,cy:c0,r:R,fill:'none',stroke:'#1f3647'},svg);
+  others.forEach((j,t)=>{const v=vals[t];if(v<.02)return;const a0=-Math.PI/2+2*Math.PI*t/K-half,a1=a0+2*half,rr=R*(.12+.88*Math.sqrt(v)),p=new SvgPath();p.moveTo(c0,c0);p.arc(c0,c0,rr,a0,a1);p.closePath();
+   svgEl('path',{d:String(p),fill:ramp(Math.pow(v,.6)),stroke:j===best?'#ffd183':'none','stroke-width':j===best?1:0},svg);});
+  svgEl('circle',{cx:c0,cy:c0,r:2.2,fill:'#8ea6b8'},svg);
+  const nm=el('span',r.fields[i],fig);nm.className='fsigname';
+  el('small',best>=0&&bv>=.02?`→ ${r.fields[best]} ${bv.toFixed(2)}`:'no strong partner',fig);
+  fig.title=`${r.fields[i]}: ${lens} with each other field, in matrix order (wedge area ∝ value). Strongest: ${best>=0?r.fields[best]+' '+bv.toFixed(2):'none'}; mean ${(sum/Math.max(1,K)).toFixed(2)}. Click to open the pair.`;
+  fig.setAttribute('aria-label',`${r.fields[i]}, strongest ${lens}: ${best>=0?r.fields[best]+' '+bv.toFixed(2):'none'}`);
+  fig.onclick=()=>{if(best>=0)selectPair(r.fields[i],r.fields[best]);};
+ }
+ const usable=r.fields.filter(f=>vf.has(f));useBtn.disabled=usable.length<3;
+ useBtn.title=usable.length<3?'These fields are not fields of the graph’s vertices (analyse the graph vertices, or import with node attributes)':'Draw a glyph on every vertex over the most related of these fields';
+}
+function glyphFromFields(){
+ const r=FD.res;if(!r||!S.g)return;const N=r.fields.length,vf=new Set(vertexFields().map(f=>f.name));
+ const ranked=r.fields.map((f,i)=>{let s=0;for(let j=0;j<N;j++)if(j!==i)s+=r.matrix[i*N+j]||0;return{f,i,s};}).filter(x=>vf.has(x.f)&&!GLYPH_SKIP.has(x.f)).sort((a,b)=>b.s-a.s),cent=[],used=[];
+ for(const x of ranked){if(cent.length>=8)break;if(used.some(j=>Math.max(r.matrix[x.i*N+j]||0,r.matrix[j*N+x.i]||0)>=.9))continue;cent.push(x.f);used.push(x.i);} // skip near-copies (role and net.role)
+ if(cent.length<3)return toast('Fewer than three of these fields belong to the graph’s vertices','warn');
+ S.glyph={mode:S.glyph.mode==='off'?'star':S.glyph.mode,auto:false,fields:cent};$('#glyphmode').value=S.glyph.mode;renderGlyphFields();savePrefs();show('Graph');
+ toast('Glyphs: '+cent.join(', '));
+}
+$('#fsigglyph').onclick=glyphFromFields;
 
 /* ── code map: static function / call analysis of any JS sources ── */
 const Code={files:{},fns:[],sel:null,nodes:[]};

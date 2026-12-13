@@ -130,7 +130,7 @@ function setGraph(g){
  S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.mark=null;S.markVer=(S.markVer||0)+1;S.alignKey=null;S.sel=new Set();S.selVer++;S.focusCache=null;S.sizeCache=null;S.miniCache=null;S.band=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
- sizeOptions();renderSelbar();projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Data fields')fieldsTab();if(S.pendingLink){const L=S.pendingLink;S.pendingLink=null;applyLink(L);}if(n<=3000&&n>1)setTimeout(()=>{if(S.g===g&&!S.spectrum&&!jobs.bound)bound('spectrum');},50);if(S.tab==='Layouts')layoutsTab();
+ sizeOptions();renderSelbar();channelsReset();projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Data fields')fieldsTab();if(S.pendingLink){const L=S.pendingLink;S.pendingLink=null;applyLink(L);}if(n<=3000&&n>1)setTimeout(()=>{if(S.g===g&&!S.spectrum&&!jobs.bound)bound('spectrum');},50);if(S.tab==='Layouts')layoutsTab();
  job('stats',{cmd:'stats',n,edges:g.edges,budget:n>20000?8000:6000},d=>{if(d.type==='stat'){S.stats[d.k]=d.v;if(['clique','alpha','coreNumbers','localClustering'].includes(d.k))S.colorCache=null;if(S.tab==='Analysis'||d.k==='alpha')analysis();if(d.k==='components'||d.k==='degeneracy')tiles();if(d.k==='coreNumbers'||d.k==='localClustering')S.inspected=-2;}else if(d.type==='error')toast('Invariants: '+d.m,'warn');});
 }
 const upperBound=()=>{const k=c=>c&&c.length?maxOf(c)+1:0,d=k(S.color);return S.coloring?Math.min(d,k(S.coloring)):d;};
@@ -157,6 +157,7 @@ const cat=i=>i<PAL.length?PAL[i]:`hsl(${(i*137.508)%360} 68% 63%)`;
 const NONE='#33414d';
 function vertexColors(m){
  const n=S.g.vertices.length,scale=(lo,hi,title)=>{S.legend={ramp:true,lo,hi,title};};S.legend=null;
+ if(m.startsWith('dim:'))return dimColours(m);
  if(m==='exact'&&S.coloring){S.legend={cat:true,title:'solver colouring',items:[...new Set(S.coloring)].sort((a,b)=>a-b).slice(0,24).map(c=>['c'+(c+1),cat(c)])};return S.coloring.map(c=>cat(c));}
  if(m==='degree'){const d=S.adj.map(a=>a.length),mx=Math.max(1,maxOf(d)),mn=minOf(d);scale(I(mn),I(mx),'degree (√ scale)');return d.map(x=>ramp(Math.sqrt((x-mn)/Math.max(1,mx-mn))));}
  if(m==='mark'){const M=S.mark;if(!M||!M.set.size){S.legend={note:'Nothing is marked yet: mark vertices from the Data fields view (pair focus or contradictions)'};return S.g.vertices.map(()=>NONE);}S.legend={cat:true,title:M.title,items:[[M.label+' ('+I(M.set.size)+')','#ffd183'],['other vertices','#2c4556']]};return Array.from({length:n},(_,i)=>M.set.has(i)?'#ffd183':'#2c4556');}
@@ -175,7 +176,7 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'')+'|'+focusKey()+'|'+sizeKey();
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'')+'|'+focusKey()+'|'+sizeKey()+'|'+(m.startsWith('dim:')?S.dimcVer+':'+dimReady():'');
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
  const base=vertexColors(m),F=focusSet(),cols=F?base.map((c,i)=>F.has(i)?c:DIMC):base,groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();
@@ -183,6 +184,7 @@ function colours(){
   if(L.title)el('b',L.title,lg);
   if(L.note)el('span',L.note,lg);
   if(L.ramp){el('span',L.lo,lg);const bar=el('i',undefined,lg);bar.className='rampbar';bar.style.background=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(ramp).join(',')})`;el('span',L.hi,lg);}
+  if(L.biv)bivLegend(lg,L);
   if(L.cat){for(const[k,c]of L.items.slice(0,24)){const s=el('span',undefined,lg),sw=el('i',undefined,s);sw.style.background=c;s.append(k===''?'(empty)':k);}if(L.items.length>24)el('span','+ '+(L.items.length-24)+' more',lg);}
  }
  if(F){const s=el('span',`focus: ${I(F.size)} of ${I(S.g.vertices.length)}${S.focusK>0&&S.pin>=0?` (${S.focusK} hop${S.focusK>1?'s':''} from the pinned vertex)`:' (selection)'}`,lg);s.className='hint';}
@@ -288,7 +290,7 @@ function drawGraph(t){
  if(S.inspected!==S.pin||S.inspectedGen!==S.gen)renderInspector();
  const tip=$('#tip'),hv=S.hover;
  if(hv>=0&&hv!==S.pin&&hv<n){const v=S.g.vertices[hv],at=v.attrs?Object.entries(v.attrs).filter(([k])=>k!==S.meta.groupField).slice(0,6).map(([k,x])=>k+': '+x).join('\n'):'';
-  tip.style.display='block';tip.textContent=`${v.label??'v'+hv}\nv${hv} · degree ${I(S.adj[hv].length)} · colour ${(S.coloring||S.color)[hv]+1}${S.meta.groupField&&v.group!==undefined?'\n'+S.meta.groupField+': '+v.group:''}${v.exact?'\nx = '+v.exact[0]+'\ny = '+v.exact[1]:''}${at?'\n'+at:''}\nclick to pin`;
+  tip.style.display='block';tip.textContent=`${v.label??'v'+hv}\nv${hv} · degree ${I(S.adj[hv].length)} · colour ${(S.coloring||S.color)[hv]+1}${S.meta.groupField&&v.group!==undefined?'\n'+S.meta.groupField+': '+v.group:''}${v.exact?'\nx = '+v.exact[0]+'\ny = '+v.exact[1]:''}${at?'\n'+at:''}${glyphTip(hv)}\nclick to pin`;
   const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.max(4,Math.min(w-tw-4,X[hv]+14))+'px';tip.style.top=Math.max(4,Math.min(h-th-4,Y[hv]+12))+'px';}
  else tip.style.display='none';
  if(S.zoomShown!==S.view.s){S.zoomShown=S.view.s;$('#zoomlvl').textContent=Math.round(S.view.s*100)+'%';}
@@ -310,6 +312,7 @@ function renderInspector(){
  if(v.exact){row('x',v.exact[0]);row('y',v.exact[1]);}else if(!S.abstract||S.g.info&&S.g.info.hasCoords){row('x',N(v.x));row('y',N(v.y));}
  if(S.meta.groupField&&v.group!==undefined)row(S.meta.groupField,v.group);
  if(v.attrs)for(const[k,x]of Object.entries(v.attrs).slice(0,14))if(k!==S.meta.groupField)row(k,x);
+ glyphInspector(box,i);
  const nb=S.adj[i];el('div','Neighbours ('+I(nb.length)+')',box).className='ins-sub';const list=el('div',undefined,box);list.className='ins-nb';
  for(const j of nb.slice(0,60)){const b=el('button',String(S.g.vertices[j].label??'v'+j),list);b.title='v'+j;b.onclick=()=>{S.pin=j;focusVertex(j);};}
  if(nb.length>60)el('span','+ '+I(nb.length-60)+' more',list);
@@ -337,7 +340,7 @@ function exportView(kind){
  const dlg=$('#exportdlg'),body=$('#exportbody');body.replaceChildren();
  if(kind==='png'){
   const sc=2,off=document.createElement('canvas');off.width=w*sc;off.height=h*sc;const c=off.getContext('2d');c.scale(sc,sc);c.fillStyle='#070e18';c.fillRect(0,0,w,h);
-  if(S.emode!=='off')paintEdges(c,X,Y,E,alpha,ecols);paintVertices(c,X,Y,groups,r,1);paintLabels(c,X,Y,w,h);c.fillStyle='#8ea6b8';c.font='12px system-ui,sans-serif';c.fillText(caption,12,h-12);
+  if(S.emode!=='off')paintEdges(c,X,Y,E,alpha,ecols);paintVertices(c,X,Y,groups,r,1);drawGlyphs(c,X,Y,w,h);paintLabels(c,X,Y,w,h);c.fillStyle='#8ea6b8';c.font='12px system-ui,sans-serif';c.fillText(caption,12,h-12);
   off.toBlob(b=>{if(!b)return toast('The image could not be created (canvas too large)','error');const url=URL.createObjectURL(b),img=el('img',undefined,body);img.src=url;img.alt=caption;
    el('p',`PNG, ${w*sc} × ${h*sc} px, ${bytes(b.size)}. Right-click the image to save it, or copy it.`,body).className='hint';
    const row=el('div',undefined,body);row.className='row';const cp=el('button','Copy image',row);cp.className='pri';
@@ -347,7 +350,9 @@ function exportView(kind){
   if(E.length>200000)return toast('SVG export is limited to 200,000 edges; use the PNG export','warn');
   const f=v=>v.toFixed(1),parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="#070e18"/>`];
   if(S.emode!=='off'){const by=new Map();E.forEach(([i,j],k)=>{const col=ecols?ecols[k]:'#7fb4cc';let a=by.get(col);if(!a)by.set(col,a=[]);a.push(`M${f(X[i])} ${f(Y[i])}L${f(X[j])} ${f(Y[j])}`);});for(const[col,d]of by)parts.push(`<path d="${d.join('')}" stroke="${col}" stroke-opacity="${alpha.toFixed(3)}" stroke-width="0.7" fill="none"/>`);}
+  const gl=glyphSvgPaths(X,Y,w,h);
   for(const[col,idx]of groups)parts.push(`<path fill="${col}" d="${idx.map(i=>`M${f(X[i]-r)} ${f(Y[i])}a${r} ${r} 0 1 0 ${f(2*r)} 0a${r} ${r} 0 1 0 ${f(-2*r)} 0`).join('')}"/>`);
+  parts.push(...gl);
   const q=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'})[c]);
   parts.push(`<text x="12" y="${h-12}" fill="#8ea6b8" font-family="system-ui,sans-serif" font-size="12">${q(caption)}</text></svg>`);
   const svg=parts.join('\n');
@@ -667,7 +672,7 @@ function readSpec(){
  const sp=IM.spec;if(!sp)return;
  sp.mode=$('#immode').value;sp.edgeTable=+$('#imedge').value;sp.nodeTable=+$('#imnode').value;sp.filter=$('#imfilter').value;
  sp.unit=$('#imunit').value.trim()||'1';sp.tol=$('#imtol').value.trim()||'1e-6';sp.exact=$('#imexact').value;sp.threshold=+$('#imthr').value||0;
- sp.chain=$('#imchain').value;sp.idMode=$('#imidmode').value;sp.maxChain=Math.max(2,Math.min(32,+$('#immaxchain').value||10));
+ sp.chain=$('#imchain').value;sp.rollup=$('#imrollup').value;sp.idMode=$('#imidmode').value;sp.maxChain=Math.max(2,Math.min(32,+$('#immaxchain').value||10));
  sp.kcore=Math.max(0,+$('#imkcore').value||0);sp.largest=$('#imlargest').checked;sp.cap=Math.max(1,Math.min(LIMIT,+$('#imcap').value||LIMIT));
 }
 function setRole(ti,name,role){
@@ -689,7 +694,7 @@ function renderImport(){
  fillSelect($('#imnode'),[[-1,'none: vertices are the endpoint values'],...names.map((x,i)=>[i,x])],sp.nodeTable);
  $('#immode').value=sp.mode;
  for(const e of document.querySelectorAll('#imwork [data-mode]'))e.hidden=!e.dataset.mode.split(' ').includes(sp.mode);
- $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imchain').value=sp.chain||'multi';$('#imidmode').value=sp.idMode||'auto';$('#immaxchain').value=sp.maxChain||10;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
+ $('#imfilter').value=sp.filter;$('#imunit').value=sp.unit;$('#imtol').value=sp.tol;$('#imexact').value=sp.exact;$('#imthr').value=sp.threshold;$('#imchain').value=sp.chain||'multi';$('#imrollup').value=sp.rollup||'on';$('#imidmode').value=sp.idMode||'auto';$('#immaxchain').value=sp.maxChain||10;$('#imkcore').value=sp.kcore;$('#imlargest').checked=sp.largest;$('#imcap').value=sp.cap;
  const notes=s.notes&&s.notes.length?' · '+s.notes.join(' · '):'';$('#imnotes').textContent=notes.slice(3,400);
  fieldTable();previewTable();checkImport();
 }
@@ -749,7 +754,7 @@ function ingest(){
  $('#impasteparse').onclick=()=>{const t=$('#impaste').value;if(t.trim())openText(t,$('#impastename').value.trim()||'pasted.txt',{auto:true,stay:true});};
  $('#imtable').onchange=e=>{IM.table=+e.target.value;fieldTable();previewTable();};
  for(const id of['#immode','#imedge','#imnode'])$(id).onchange=()=>{readSpec();if(id==='#imedge')IM.table=IM.spec.edgeTable;renderImport();};
- for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap','#imchain','#imidmode','#immaxchain'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
+ for(const id of['#imfilter','#imunit','#imtol','#imexact','#imthr','#imkcore','#imlargest','#imcap','#imchain','#imidmode','#immaxchain','#imrollup'])$(id).addEventListener('input',()=>{readSpec();checkImport();});
  for(const id of['#imdelim','#imhead','#imdec'])$(id).onchange=()=>{const v=x=>$(x).value;IM.opt={delimiter:v('#imdelim')==='auto'?undefined:v('#imdelim'),header:v('#imhead')==='auto'?undefined:v('#imhead')==='yes',decimalComma:v('#imdec')==='auto'?undefined:v('#imdec')==='yes',format:'delimited'};IM.auto=false;inspect();};
  $('#imbuild').onclick=ingest;
  let depth=0;const files=e=>[...(e.dataTransfer?.types||[])].includes('Files');

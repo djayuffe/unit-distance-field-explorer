@@ -412,7 +412,7 @@ function build(parsed,spec,progress){
  const t=T[spec.edgeTable];if(!t)throw Error('Choose a table');
  const filt=compileFilter(spec.filter,t.columns);
  const rowOk=r=>!filt||filt(r);
- let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null,chained=false;const chainMeta=new Map();
+ let ids=new Map(),nodeRow=[],nodeTab=-1,edges=[],gens=null,exactPts=null,chained=false,roll=null;const chainMeta=new Map();
  const vid=k=>{let i=ids.get(k);if(i===undefined){i=ids.size;ids.set(k,i);nodeRow.push(-1);}return i;};
  const seen=new Set();let self=0,dup=0,missing=0,filtered=0;const bad=[];
  const link=(a,b)=>{if(a===b){self++;return;}const k=a<b?a*67108864+b:b*67108864+a;if(seen.has(k)){dup++;return;}seen.add(k);edges.push(a<b?[a,b]:[b,a]);};
@@ -450,11 +450,16 @@ function build(parsed,spec,progress){
     const ks=new Set();let numeric=true;for(const r of t.rows){for(const v of[r[sc],r[tc]]){if(v===null)continue;if(typeof v!=='number'||!Number.isInteger(v)){numeric=false;break;}ks.add(v);}if(!numeric)break;}
     if(numeric)[...ks].sort((a,b)=>a-b).forEach(v=>vid(String(v)));
    }
+   if(spec.nodeTable<0&&spec.rollup!=='off'){ // fields of the rows, rolled up onto their endpoints below
+    const P=T[spec.edgeTable].profile,R0=spec.roles[spec.edgeTable]||{};
+    roll={t,cols:t.columns.map((c,i)=>i).filter(i=>i!==sc&&i!==tc&&!['source','target','id','label'].includes(R0[t.columns[i]])&&P[i]&&P[i].filled>0&&!['empty','list','exact'].includes(P[i].type)&&(P[i].type!=='string'||P[i].distinct<=Math.min(64,Math.max(8,.5*Math.max(P[sc].distinct,P[tc].distinct)))&&(P[i].filled<40||P[i].distinct<=P[i].filled*.5))).slice(0,12),src:[],tgt:[]};
+    if(!roll.cols.length)roll=null;}
    t.rows.forEach((r,k)=>{
     if(spec.nodeTable===spec.edgeTable&&r[sc]===null&&r[tc]===null)return;
     if(!rowOk(r)){filtered++;return;}
     const a=keyOf(r[sc]),b=keyOf(r[tc]);if(a===null||b===null){missing++;if(bad.length<5)bad.push(k+1);return;}
-    link(vid(a),vid(b));
+    const ia=vid(a),ib=vid(b);link(ia,ib);
+    if(roll){(roll.src[ia]||(roll.src[ia]=[])).push(k);(roll.tgt[ib]||(roll.tgt[ib]=[])).push(k);}
     if(edges.length>LIMIT.edges*4)throw Error('More than '+LIMIT.edges*4+' edges before reduction: add a filter');
    });
   }else{
@@ -525,6 +530,8 @@ function build(parsed,spec,progress){
   if(r){if(lc>=0&&r[lc]!==null)v.label=String(r[lc]);else if(ic>=0&&r[ic]!==null)v.label=String(r[ic]);if(gc>=0)v.group=r[gc]===null?'':String(r[gc]);
    if(attrCols.length){v.attrs={};for(const c of attrCols){const x=r[c];if(x!==null&&x!==undefined)v.attrs[NT.columns[c]]=Array.isArray(x)?'['+x.length+']':x;}}}
   const cm=chainMeta.get(o);if(cm){v.label=cm.value;v.group=cm.field;v.attrs={side:cm.role==='src'?'source':'target',rows:cm.rows};}
+  if(roll){const ks=roll.src[o]||roll.tgt[o];if(ks){v.attrs=v.attrs||{};for(const c of roll.cols){const tally=new Map();let sum=0,cnt=0,numeric=true,ints=true;for(const k of ks){const x=roll.t.rows[k][c];if(x===null||x===undefined||x==='')continue;if(typeof x==='number'){sum+=x;cnt++;if(!Number.isInteger(x))ints=false;}else numeric=false;const key=String(x);tally.set(key,(tally.get(key)||0)+1);}
+    if(!tally.size)continue;if(numeric&&cnt){const m=sum/cnt;v.attrs[roll.t.columns[c]]=ints&&Number.isInteger(m)?m:+m.toPrecision(6);}else{let best='',bc=-1;for(const[key,n]of tally)if(n>bc){bc=n;best=key;}v.attrs[roll.t.columns[c]]=best;}}}}
   if(exactPts){const p=exactPts.g.vertices[o];v.x=p.x;v.y=p.y;v.exact=p.exact;v.fieldVec=p.fieldVec;if(!r||lc<0&&ic<0)v.label='p'+((nodeRow[o]??o)+1);}
   else{
    let x=NaN,y=NaN;
@@ -549,11 +556,13 @@ function build(parsed,spec,progress){
   for(const[a,b]of edges){if(!P[a]||!P[b]){other++;continue;}const dx=F.sub(P[a][0],P[b][0]),dy=F.sub(P[a][1],P[b][1]);F.eq(F.add(F.mul(dx,dx),F.mul(dy,dy)),one)?unit++:other++;}
   unitInfo={unit,other};log.push(`exact check over ℚ(${gens.map(g=>'√'+g).join(', ')}): ${unit} edges have length exactly 1, ${other} do not`);
  }
+ const rolled=roll?roll.cols.map(c=>roll.t.columns[c]).filter(f=>vertices.some(v=>v.attrs&&v.attrs[f]!==undefined)):[];
+ if(rolled.length)log.push(`vertex fields from their rows: ${rolled.join(', ')} (rows where the vertex is the source, else where it is the target; numbers averaged, other values by the most common one)`);
  const sem=chained?[]:semantics(vertices);if(sem.length)log.push('network semantics derived: '+sem.join(', '));
  const groups=gc>=0||chained?new Set(vertices.map(v=>v.group)).size:0;
  const info={mode:spec.mode,source:parsed.format,vertices:n,edges:edges.length,hasCoords:!!hasCoords,exact:!!(exactPts||(unitInfo&&!unitInfo.other)),groups,unitInfo};
  log.unshift(`${parsed.format} → ${n} vertices, ${edges.length} edges (${spec.mode})`);
- return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:[...(chained?['side','rows']:attrCols.map(c=>NT.columns[c])),...sem],groupField:chained?'field':gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
+ return{graph:{vertices,edges,info},gens:exactPts||unitInfo&&!unitInfo.other?gens:null,attrFields:[...(chained?['side','rows']:attrCols.map(c=>NT.columns[c])),...rolled,...sem],groupField:chained?'field':gc>=0?NT.columns[gc]:null,log,warn,abstract:!(exactPts||(unitInfo&&!unitInfo.other))};
 }
 const isChained=(spec,T)=>{const t=T[spec.edgeTable];if(!t)return false;const R=spec.roles[spec.edgeTable]||{},n=r=>t.columns.filter(c=>R[c]===r).length;return n('source')>1||n('target')>1||spec.idMode==='field-value'||spec.idMode==='role-field-value';};
 /* network semantics (from Dabaru): device role class, vendor and alarm level from the usual inventory and syslog fields */
