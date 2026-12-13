@@ -39,7 +39,7 @@ with sync_playwright() as p:
     # datasets: filter, sort, short benchmark
     pg.click('#tabs >> text="Datasets"'); pg.fill('#dq','grey'); pg.wait_for_timeout(200); print('filtered rows',pg.locator('#dtab tbody tr').count())
     pg.fill('#dq',''); pg.fill('#bms','1'); pg.click('#bench'); wait("/Done|Stopped/.test(document.querySelector('#benchmsg').textContent)",300000); print('bench',txt('#benchmsg'),txt('#dtiles'))
-    pg.click("#dtab thead button >> nth=7"); pg.click("#dtab thead button >> nth=7"); pg.wait_for_timeout(200); print('sorted first',txt('#dtab tbody tr:first-child')[:80])
+    pg.click("#dtab thead button:has-text(\"time\")"); pg.click("#dtab thead button:has-text(\"time\")"); pg.wait_for_timeout(200); print('sorted first',txt('#dtab tbody tr:first-child')[:80])
     pg.screenshot(path=str(OUT)+'/d2.png')
     # proof: run 12 s then stop
     pg.click('#tabs >> text="Proof"'); pg.click('#prove'); pg.wait_for_timeout(14000); print('jobs',txt('#jobs')); pg.screenshot(path=str(OUT)+'/p2.png'); pg.click('#proofstop'); pg.wait_for_timeout(300); print('proof',txt('#proof')[-140:])

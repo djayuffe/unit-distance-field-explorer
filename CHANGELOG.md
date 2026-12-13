@@ -1,0 +1,136 @@
+# Changelog
+
+All notable changes to Unit Distance Field Explorer. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.html`: the `<meta name="version">` tag, `APP_VERSION`, the help dialog and the Code map view.
+
+## [Unreleased]
+
+## [1.0.0] — 2026-12-13
+
+First tagged release.
+
+### Added
+- **Query selection.** The Find box (`/`) accepts field queries and turns the matches into the selection, for example `degree >= 6 and site = osl`, `label ~ ^cr`, `net.alarm in warning,critical`, `core number = 3 or degree > 10`.
+  - Queries see label, index, degree, core number, local clustering, component, colour class, coordinates and every imported attribute.
+  - Operators: `= == != <> < <= > >= ~ !~ contains in exists empty`, joined with `and` / `or`.
+  - Enter steps through the matches.
+  - Errors name the problem (unknown field, missing value), and the tooltip lists the fields and operators.
+- **Copy CSV** in the selection bar copies index, label, x, y, degree and every field of the selected vertices.
+- **Labels without overlaps.** Labels are placed greedily on an 8 px occupancy grid, trying four positions per label.
+  - Order: pinned, hovered and selected vertices first (highlighted), then by degree.
+  - In auto mode, a crowded view labels only the hubs.
+- **Selection card in Analysis**: size, edges inside, density, mean degree inside against overall, boundary edges, conductance, components inside and colour classes used.
+- **Selection in the degree histogram.** With a selection, the histogram shows the selection's degree shares next to the whole graph's on one share axis.
+- **Neighbour walking.** `[` and `]` step round the pinned vertex's neighbours; Enter moves the walk there.
+- **Version stamp.** A `VERSION` file is injected by `build.py` and shown in the help dialog and the Code map view.
+- **Documentation**: `ARCHITECTURE.md`, `CHANGELOG.md`, an expanded `README.md`, and screenshots in `docs/screenshots/`.
+
+### Changed
+- **Datasets table**:
+  - vertex counts and known χ come from the dataset descriptions until a benchmark measures them (shown muted);
+  - the group column appears only when the table is sorted;
+  - a third click on a column header restores the grouped order.
+- `build.py` validates the version string and reports the version and page size.
+
+## [0.6.0] — 2026-12-12
+
+### Added
+- **Selection.** Shift-drag or Select mode draws a box; Shift- or Ctrl-click toggles a vertex. The selection bar offers:
+  - `+ neighbours`, Invert, Isolate (the induced subgraph, with Back to return), Mark and Copy labels;
+  - fading of everything outside the selection.
+- **Focus**: fade everything beyond 1, 2 or 3 hops of the pinned vertex.
+- **Vertex size by field**: degree, core number, clustering, layout distortion or any numeric imported field. Uses a robust 2–98 % range and a square-root scale, in both the 2D and WebGL renderers (a per-vertex size attribute).
+- **Minimap** with the visible region, shown when zoomed or panned; click or drag it to move.
+- **View links** (`#Graph?preset=…&layout=…&colour=…&edges=…&size=…&pin=…`) that reopen a dataset with its view. Display and layout settings are kept per browser (`localStorage` key `udfe.settings.v1`).
+- The spectrum and Hoffman bound are computed automatically for graphs up to 3,000 vertices.
+- Global error and unhandled-rejection notices, deduplicated.
+
+## [0.5.0] — 2026-12-11
+
+Field logic integrated from Dabaru v41, then reworked.
+
+### Added
+- **Multi-field chains in the importer.** Several source or target fields turn each row into a path src₁ → src₂ → … → dst₁ → …, or one edge in single-hop mode.
+  - Vertex ids can be the value, `field=value` or `role:field=value`, with a maximum chain length of 2–32.
+- **Network semantics.** Role, vendor, severity and status fields add `net.role`, `net.vendor` and `net.alarm` attributes. Chained graphs skip this.
+- **Suggested use per field** (identifier, category for colour, measure for size or axis, flag) and **mapping suggestions** (axes, colour, size).
+- **Data fields view** (`src/fieldml.js`, `src/datafields.js`), in a persistent worker with request ids:
+  - every field is profiled and encoded (quantile bins up to 16; the top 1,022 categories plus "(other)");
+  - every pair is scored by normalised mutual information adjusted for chance against two shuffled baselines, weighted by √(coverage product);
+  - uncertainty coefficients in both directions, Spearman ρ and split-half stability;
+  - a relationship matrix in spectral order, a sortable pair table, insights and a parallel-coordinates bundle;
+  - pair detail (scatter, quartile groups or crosstab, PMI over- and under-represented value pairs);
+  - contradictions (mode per category, robust z per category, mode per quintile, Theil–Sen residuals), copied as CSV or marked in the graph;
+  - Automagic: analyse, lay out by the suggestion, colour and mark contradictions.
+- **Field dimensions layout**: X and Y from any vertex field or invariant (numbers scaled, log when they span decades; categories as frequency-ordered bands).
+- **Attributes** as an embedding input (numbers z-scored, the top 6 categories one-hot).
+- "Network inventory links" sample in the Import view.
+
+### Fixed (relative to Dabaru v41)
+- Pairs of high-cardinality fields no longer get spurious high scores. The old raw NMI is now adjusted for chance, and the category cap rose from 255 to 1,022, so `host → site` is no longer inflated by "(other)".
+- Contradictions no longer flag every row when the median absolute deviation is 0: the scale falls back to the mean absolute deviation, and the median is a true median.
+- Three bugs in the original:
+  - the corrupted `computeVixMatrix` fallback;
+  - the swapped arguments in the second `computeVixStabilityMatrix` call;
+  - the scale-biased raw-variance field suggestion.
+
+## [0.4.0] — 2026-12-11
+
+### Added
+- **Barnes–Hut t-SNE** (quadtree, θ = 0.5) above 1,500 vertices, up to 20,000 vertices.
+- UMAP stochastic gradient descent on typed arrays.
+- **Procrustes alignment.** Every layout is aligned to a reference by orthogonal Procrustes (rotation or reflection), so switching layouts morphs instead of spinning. The disparity is reported.
+- **Per-vertex distortion** within two hops, from `Embed.quality`. It is shown as a Graph view colour mode and in the Layouts preview.
+- **Compare mode** in the Layouts view: two layouts side by side, with linked hover and both Shepard medians.
+
+### Fixed
+- t-SNE could underflow during early exaggeration; it now rescales.
+
+## [0.3.0] — 2026-12-11
+
+### Added
+- **Embedding engine** (`src/embed.js`), deterministic and run in a worker with progress:
+  - exact PCA with scree and loadings, and random projection;
+  - classical and landmark MDS, SMACOF stress majorisation, Kamada–Kawai and Sammon mapping, the iterative ones with monotone line search;
+  - Laplacian eigenmaps, diffusion maps and kernel PCA;
+  - Isomap, LLE (shift-invert), t-SNE and UMAP;
+  - Galois conjugate drawings.
+- **Eigensolver that keeps multiplicities**: dense below 400 vertices; above, Lanczos with full reorthogonalisation (repeated by the Kahan–Parlett test), Chebyshev filtering and deflated restarts.
+- **Layout quality metrics**: neighbour recall, Spearman ρ, normalised stress, edge-length variation and a Shepard diagram.
+- **Layouts view**: method parameters, preview, Shepard/spectrum/convergence/loadings charts and a scored comparison table.
+
+## [0.2.0] — 2026-12-11
+
+### Added
+- **SVG chart component**:
+  - linear and log axes, formatted ticks and reference lines;
+  - hover and keyboard tooltips, a legend, and a table view with CSV copy;
+  - a colour-blind-validated categorical palette and a one-hue sequential ramp.
+- **Analysis charts**: degree histogram or log–log tail, colour class sizes, spectrum (sorted or density), distance distribution, core decomposition, clustering by degree and component sizes.
+- **Benchmark and progress charts**: benchmark time against size; a sortable, filterable dataset table; live SAT progress in the Proof view.
+- **WebGL2 graph renderer.** Positions live in an RG32F texture and everything is drawn in two calls. Software GPUs are detected, with a cached 2D canvas fallback.
+- **Graph view tools**: find a vertex, a details panel, pinch, keyboard zoom and pan, edge colouring by direction, core and clustering colouring with legends, view settings, and PNG/SVG export.
+- **Interface**: toasts, a background-work indicator with Stop all, ARIA tabs with the URL hash, a help dialog and a mobile layout.
+
+## [0.1.0] — 2026-12-08
+
+### Added
+- **Exact arithmetic** in multiquadratic fields ℚ(√g₁, …, √g₅) with BigInt coefficients. Every unit edge is verified exactly.
+- **Construction language** (`point hex lattice union sum rotate turn60 mirror orbit translate within remove spin spindle core trim`).
+- **51 datasets**: Moser spindle, Golomb, the de Grey family rebuilt from the paper, and 33 abstract benchmarks.
+- **CDCL SAT solver**: exact χ, k-colourability with CNF and DRAT export, vertex-critical subgraphs and forced colour equality.
+- **In-browser proof that χ(plane) ≥ 5** (de Grey's graph G: 1,581 vertices, 7,877 edges).
+- **Bounds**: clique number, Hoffman bound, certified Lovász ϑ, fractional χ by column generation, degeneracy + 1.
+- **Generic importer** for CSV/TSV, JSON, NDJSON, GeoJSON, GraphML, GEXF, GML, Pajek, Matrix Market and DIMACS:
+  - field profiling, role guessing and row filters;
+  - size reductions, up to 60,000 vertices and 600,000 edges.
+
+[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.6.0...v1.0.0
+[0.6.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/djayuffe/unit-distance-field-explorer/releases/tag/v0.1.0

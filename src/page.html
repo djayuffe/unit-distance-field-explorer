@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Unit Distance Field Explorer</title>
+<meta name="version" content="%%VERSION%%">
 <meta name="claude:search" content="Engine and visual workbench for unit-distance graphs over radical number fields (Hadwiger-Nelson, chromatic number of the plane): exact construction language, de Grey graphs and benchmark datasets, SAT colouring with proofs, Lovasz theta and fractional bounds, layouts and code map. Generic import of CSV, JSON, GraphML, GML and more with field detection and role mapping, scaled to tens of thousands of vertices.">
 <style>
 :root{color-scheme:dark;--bg:#070e18;--panel:#0c1724;--line:#213443;--ink:#dce9f2;--mut:#7893a6;--acc:#65e1df}
@@ -275,12 +276,12 @@ G = spindle(T, 3)</textarea></label>
   <div class="card" style="grid-column:1/-1"><h3>Basis multiplication table (eᵢ·eⱼ)</h3><div id="mtab"></div></div>
  </div></div></section>
  <section class="view" data-v="Code map">
-  <div class="bar"><input id="fq" placeholder="filter functions" aria-label="Filter functions"><label class="filebtn">Analyse other .js files…<input type="file" id="codefiles" class="vh" multiple accept=".js,.mjs,.ts"></label><span id="codesum"></span></div>
+  <div class="bar"><input id="fq" placeholder="filter functions" aria-label="Filter functions"><label class="filebtn">Analyse other .js files…<input type="file" id="codefiles" class="vh" multiple accept=".js,.mjs,.ts"></label><span id="codesum"></span><span class="hint" style="margin-left:auto">version %%VERSION%%</span></div>
   <div class="scroll"><div class="cards"><div class="card" style="grid-column:1/-1"><h3>Call graph by module (click a node)</h3><canvas id="cg" style="width:100%;height:560px"></canvas></div><div class="card" style="max-height:460px"><h3>Functions</h3><table id="ftab"></table></div><div class="card" style="max-height:460px;grid-column:span 2"><h3 id="ftitle">Source</h3><pre id="fsrc">Select a function.</pre></div><div class="card" style="grid-column:1/-1"><h3>Feature → function → where to see it</h3><table id="feat"></table></div></div></div>
  </section>
 </main></div>
 <div id="toasts" aria-live="polite"></div>
-<dialog id="help" aria-labelledby="helptitle"><h2 id="helptitle">Help</h2>
+<dialog id="help" aria-labelledby="helptitle"><h2 id="helptitle">Help <small class="hint" style="font-weight:400">Unit Distance Field Explorer %%VERSION%%</small></h2>
  <table><tr><th colspan="2">Graph view</th></tr>
  <tr><td>Shift-drag · Select then drag</td><td>select the vertices in a box</td></tr><tr><td>Shift- or Ctrl-click</td><td>add or remove one vertex from the selection</td></tr><tr><td>[ · ] · Enter</td><td>step round the pinned vertex’s neighbours · move to the current one</td></tr><tr><td>/ then a query</td><td>select by field: <code>degree &gt;= 6 and site = osl</code>, <code>label ~ ^cr</code>, <code>net.alarm in warning,critical</code>; Enter steps through the matches</td></tr><tr><td>N · I · S · Esc</td><td>add neighbours · isolate the selection · select mode · clear the selection</td></tr>
  <tr><td>Drag · scroll or pinch · double-click</td><td>pan · zoom · zoom in</td></tr><tr><td>Click a vertex</td><td>pin it and open its details</td></tr>

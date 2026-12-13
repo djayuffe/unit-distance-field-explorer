@@ -1,3 +1,4 @@
+const APP_VERSION='%%VERSION%%';
 const $=s=>document.querySelector(s),el=(t,x,p)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;p&&p.append(e);return e;};
 const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263','#65e1df','#f2f27a','#ff91df','#a8e063','#c9d6df','#b8865b']; // first 8: CVD-validated on the panel surface
 const RAMP=[[23,87,172],[37,125,224],[81,156,237],[157,200,247],[204,227,253]]; // one-hue sequential ramp, dark → light

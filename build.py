@@ -4,6 +4,8 @@ import re,json,pathlib
 ROOT=pathlib.Path(__file__).resolve().parent
 X=ROOT/'original'; B=ROOT/'src'
 read=lambda n:(X/n).read_text()
+VERSION=(ROOT/'VERSION').read_text().strip()
+assert re.fullmatch(r'\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?',VERSION),VERSION
 def module(name,src,exports):
     src=re.sub(r'^import .*?;\s*$','',src,flags=re.M)
     src=re.sub(r'^export\s+','',src,flags=re.M)
@@ -38,5 +40,7 @@ for k,v in {'/*LIB*/':lib,'/*GFX*/':proj+gfx,'/*APP*/':''.join((B/f).read_text()
     assert k in html,k
     if k in ('/*LIB*/','/*GFX*/','/*APP*/'): assert '</script' not in v,k
     html=html.replace(k,v,1)
+assert html.count('%%VERSION%%')>=2
+html=html.replace('%%VERSION%%',VERSION)
 (ROOT/'index.html').write_text(html)
-print(len(html),len(ts),'t-values')
+print(f'index.html {len(html):,} bytes · version {VERSION} · {len(ts)} t-values')
