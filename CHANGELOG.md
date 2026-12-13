@@ -25,6 +25,7 @@ First tagged release.
 - **Neighbour walking.** `[` and `]` step round the pinned vertex's neighbours; Enter moves the walk there.
 - **Version stamp.** A `VERSION` file is injected by `build.py` and shown in the help dialog and the Code map view.
 - **Documentation**: `ARCHITECTURE.md`, `CHANGELOG.md`, an expanded `README.md`, and screenshots in `docs/screenshots/`.
+- **Release tooling.** `scripts/release.sh` tags the version from `VERSION`, pushes, and creates or updates the GitHub release with `index.html` and the changelog section as notes. `scripts/github-meta.sh` sets the repository description and topics.
 
 ### Changed
 - **Datasets table**:

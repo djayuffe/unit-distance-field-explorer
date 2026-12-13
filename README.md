@@ -397,6 +397,7 @@ The browser tests need `pip install playwright && playwright install chromium`.
 index.html          built app (open this)
 VERSION             version stamped into the build
 build.py            build script
+scripts/            release.sh (tag + GitHub release), github-meta.sh (description, topics)
 ARCHITECTURE.md     how it works inside
 CHANGELOG.md        release history
 src/                engine and UI:
@@ -428,15 +429,17 @@ test/               tests and fixtures
 
 The project follows [Semantic Versioning](https://semver.org/). The version lives in `VERSION`, is stamped into `index.html` by `build.py`, and is shown in the help dialog and the Code map view. Each release is a git tag `vX.Y.Z` with `index.html` attached as a release asset. History is in [CHANGELOG.md](CHANGELOG.md).
 
-To cut a release:
+To cut a release (needs the GitHub CLI: `brew install gh`, `gh auth login`):
 
 ```sh
-echo 1.1.0 > VERSION                       # bump
-# add a [1.1.0] section to CHANGELOG.md
+echo 1.1.0 > VERSION                                  # bump
+$EDITOR CHANGELOG.md                                  # move Unreleased into a [1.1.0] section
 python3 build.py && node test/datasets.mjs && node test/ingest.mjs
-git commit -am "Release 1.1.0" && git tag -a v1.1.0 -m "v1.1.0" && git push --follow-tags
-gh release create v1.1.0 index.html --title "v1.1.0" --notes-file <(sed -n '/## \[1.1.0\]/,/## \[/p' CHANGELOG.md | sed '$d')
+git commit -am "Release 1.1.0"
+scripts/release.sh                                    # tag v1.1.0, push, create the release with index.html
 ```
+
+`scripts/release.sh` refuses a dirty tree, a stale `index.html`, a non-semantic version, or a version without a changelog section. It takes the release notes from the version's changelog section. Run again, it updates the existing release. `scripts/release.sh --history` also creates the v0.1.0 … v0.6.0 tags. `scripts/github-meta.sh` sets the repository description and topics.
 
 ## Notes
 
