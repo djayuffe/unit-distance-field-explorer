@@ -42,7 +42,7 @@ function vertexSizes(){
 const sizeLabel=()=>S.sizeBy==='uniform'?'':S.sizeBy.startsWith('num:')?S.sizeBy.slice(4):SIZE_NAMES[S.sizeBy];
 
 /* selection: Shift-drag (or Select mode) draws a box, Shift- or Ctrl-click toggles a vertex */
-function selChanged(){S.selVer++;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;renderSelbar();}
+function selChanged(){S.selVer++;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;renderSelbar();if(S.tab==='Analysis'){updateCharts();selCard();}}
 function selectIn(x0,y0,x1,y1,add){
  const cv=$('#gc'),w=cv.clientWidth,h=cv.clientHeight,{X,Y}=viewArrays(w,h),lx=Math.min(x0,x1),hx=Math.max(x0,x1),ly=Math.min(y0,y1),hy=Math.max(y0,y1);
  if(!add)S.sel=new Set();let k=0;for(let i=0;i<X.length;i++)if(X[i]>=lx&&X[i]<=hx&&Y[i]>=ly&&Y[i]<=hy){S.sel.add(i);k++;}selChanged();return k;
@@ -56,6 +56,7 @@ function renderSelbar(){
  B('+ neighbours',expandSel,'Add every neighbour of the selection (N)');B('Invert',()=>{const s=new Set();for(let i=0;i<S.g.vertices.length;i++)if(!S.sel.has(i))s.add(i);S.sel=s;selChanged();});
  B('Isolate',isolateSel,'Show only the selected vertices and the edges among them (I); Back returns');
  B('Mark',()=>{S.mark={set:new Set(S.sel),title:'selection',label:'selected'};S.markVer=(S.markVer||0)+1;S.colorCache=null;$('#cmode').value='mark';toast(`Marked ${I(n)} vertices`);});
+ B('Copy CSV',copySelCsv,'id, label, x, y, degree and every imported field of the selected vertices');
  B('Copy labels',()=>copy([...S.sel].sort((a,b)=>a-b).map(i=>String(S.g.vertices[i].label??i)).join('\n'),`${I(n)} vertex labels`));
  B('Clear',clearSel,'Esc');
 }
@@ -69,6 +70,49 @@ function isolateSel(){
  toast(`Isolated ${I(ids.length)} vertices, ${I(E.length)} edges · Back returns`);
 }
 
+/* "Find" also takes queries over vertex fields, e.g. degree >= 6 and site = osl · label ~ ^cr · net.alarm in warning,critical */
+const QUERY_RE=/(==|!=|<>|<=|>=|=|<|>|!~|~)|\s(contains|in|exists|empty)(\s|$)/i;
+function vertexRows(){
+ const F=vertexFields(),n=S.g.vertices.length,cols=['label','index',...F.map(f=>f.name)];
+ const rows=Array.from({length:n},(_,i)=>[S.g.vertices[i].label??'v'+i,i,...F.map(f=>{const v=f.get(i);return v===undefined?null:v;})]);
+ return{cols,rows};
+}
+function selectWhere(q,out){
+ let fn,data;try{data=vertexRows();if(/(==|!=|<>|<=|>=|=|<|>|!~|~)\s*$/.test(q)||/(==|!=|<>|<=|>=|=|<|>|!~|~)\s*(and|or|&&|\|\|)\s/i.test(q))throw Error('Filter: a comparison is missing its value');fn=Ingest.compileFilter(q,data.cols);}catch(e){const msg=e.message.replace(/^Filter: /,'');S.queryHelp='Query fields: '+(data?data.cols.join(', '):'')+'\nOperators: = != < <= > >= ~ (regex) !~ contains in exists empty, joined with and / or';
+  if(/unknown field/.test(msg)){S.queryErr=msg;return false;}out.textContent=msg;out.title=S.queryHelp;return true;}
+ out.title='';
+ if(!fn)return false;const m=[];data.rows.forEach((r,i)=>{if(fn(r))m.push(i);});
+ if(!m.length){out.textContent='no vertex matches';return true;}
+ if(!S.find||S.find.q!==q||S.find.gen!==S.gen){S.sel=new Set(m);selChanged();S.find={q,m,k:0,gen:S.gen};out.textContent=`${I(m.length)} selected · Enter steps through them`;return true;}
+ const f=S.find,i=f.m[f.k%f.m.length];out.textContent=`${f.k%f.m.length+1} of ${I(f.m.length)} selected`;f.k++;S.pin=i;focusVertex(i);return true;
+}
+function copySelCsv(){
+ if(!S.sel.size)return;const F=vertexFields(),q=v=>v===undefined||v===null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+ const ids=[...S.sel].sort((a,b)=>a-b),head=['index','label','x','y',...F.map(f=>f.name)];
+ copy(head.map(q).join(',')+'\n'+ids.map(i=>[i,S.g.vertices[i].label??'v'+i,S.pos[i].x.toFixed(6),(-S.pos[i].y).toFixed(6),...F.map(f=>f.get(i))].map(q).join(',')).join('\n'),`${I(ids.length)} vertices as CSV`);
+}
+/* [ and ] walk round the neighbours of the pinned vertex; Enter makes the current neighbour the new centre */
+function walkStep(d){
+ if(!S.g||S.pin<0)return toast('Pin a vertex first (click it)','warn');
+ if(!S.walk||S.walk.gen!==S.gen||S.walk.on!==S.pin)S.walk={gen:S.gen,from:S.pin,k:-1+(d<0?1:0),on:S.pin};
+ const nb=[...S.adj[S.walk.from]].sort((a,b)=>String(S.g.vertices[a].label??a).localeCompare(String(S.g.vertices[b].label??b),'en',{numeric:true}));if(!nb.length)return toast('This vertex has no neighbours','warn');
+ S.walk.k=(S.walk.k+d+nb.length)%nb.length;const v=nb[S.walk.k];S.walk.on=v;S.pin=v;S.colorCache=null;S.edgeCols=null;
+ $('#gfind').textContent=`neighbour ${S.walk.k+1} of ${nb.length} of ${S.g.vertices[S.walk.from].label??'v'+S.walk.from} · Enter to move there`;
+ S.focusCache=null;
+}
+function walkInto(){S.walk={gen:S.gen,from:S.pin,k:-1,on:S.pin};$('#gfind').textContent=`now at ${S.g.vertices[S.pin].label??'v'+S.pin} · [ ] for its ${S.adj[S.pin].length} neighbours`;}
+/* Analysis: how the selection sits in the graph */
+function selCard(){
+ const card=$('#selcard');if(!card)return;const k=S.sel.size;card.hidden=!k;if(!k)return;const t=$('#selstats');t.replaceChildren();
+ const n=S.g.vertices.length;let inside=0,cut=0,vol=0;for(const i of S.sel)vol+=S.adj[i].length;for(const[a,b]of S.g.edges){const x=S.sel.has(a),y=S.sel.has(b);if(x&&y)inside++;else if(x||y)cut++;}
+ const totalVol=2*S.g.edges.length,cond=Math.min(vol,totalVol-vol)>0?cut/Math.min(vol,totalVol-vol):null;
+ const sub=[...S.sel],map=new Map(sub.map((v,j)=>[v,j])),E=[];for(const[a,b]of S.g.edges){const x=map.get(a),y=map.get(b);if(x!==undefined&&y!==undefined)E.push([x,y]);}
+ const comps=Engine.components(k,Engine.adjacency(k,E)).count,cols=new Set(sub.map(i=>(S.coloring||S.color)[i])).size,meanAll=totalVol/Math.max(1,n),meanIn=2*inside/k;
+ const tile=(v,l,tip)=>{const d=el('div',v,t);el('small',l,d);if(tip)d.title=tip;};
+ tile(I(k),'selected vertices',`${(k/n*100).toFixed(1)}% of the graph`);tile(I(inside),'edges inside');tile(k>1?(2*inside/(k*(k-1))).toFixed(3):'—','density inside','edges inside / possible pairs');
+ tile(`${meanIn.toFixed(2)} / ${meanAll.toFixed(2)}`,'mean degree inside / overall');tile(I(cut),'boundary edges','edges with one end selected');
+ tile(cond===null?'—':cond.toFixed(3),'conductance','boundary edges / smaller side’s edge volume: low means a well separated cluster');tile(I(comps),'components inside');tile(cols,'colour classes used');
+}
 /* overlay drawn on top of either renderer: selection rings, the selection box, the minimap */
 function drawOverlay(c,X,Y,w,h,V,moved){
  const n=X.length;
@@ -136,6 +180,7 @@ function applyLink(L){
 $('#sizeby').onchange=e=>{S.sizeBy=e.target.value;S.colorCache=null;savePrefs();};
 $('#focusk').onchange=e=>{S.focusK=+e.target.value;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;if(S.focusK&&S.pin<0)toast('Click a vertex to focus around it');savePrefs();};
 $('#selmode').onclick=e=>{S.selectMode=!S.selectMode;e.currentTarget.classList.toggle('on',S.selectMode);e.currentTarget.setAttribute('aria-pressed',String(S.selectMode));$('#gc').style.cursor=S.selectMode?'crosshair':'grab';};
+$('#selclear').onclick=clearSel;$('#selgo').onclick=()=>show('Graph');
 $('#copylink').onclick=()=>{const L=viewLink();copy(L.url,L.dataset?'Link to this view':'Link (the imported data itself is not part of a link)');};
 for(const id of['#vsize','#ealpha','#labels','#renderer','#fx','#emode'])$(id).addEventListener('change',savePrefs);
 $('#lctl').addEventListener('change',savePrefs);$('#lcolor').addEventListener('change',savePrefs);

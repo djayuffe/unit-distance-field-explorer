@@ -224,10 +224,27 @@ function paintVertices(c,X,Y,groups,r,alpha,sz){
  for(const[colr,idx]of groups){c.fillStyle=colr;c.beginPath();if(sq)for(const i of idx){const q=sz?r*sz[i]:r;c.rect(X[i]-q,Y[i]-q,2*q,2*q);}else for(const i of idx){const q=sz?r*sz[i]:r;c.moveTo(X[i]+q,Y[i]);c.arc(X[i],Y[i],q,0,6.2832);}c.fill();}
  c.globalAlpha=1;
 }
+/* labels without overlaps: pinned, hovered and selected vertices first, then by degree; an occupancy grid rejects
+   labels that would collide. Auto mode labels everything when few vertices are on screen, otherwise only the hubs */
 function paintLabels(c,X,Y,w,h){
- const n=X.length;if(S.labels==='off'||S.labels==='auto'&&n>40)return;
- c.font='11px ui-monospace,Menlo,monospace';c.lineWidth=3;c.strokeStyle='#070e18';c.fillStyle='#dce9f2';let drawn=0;
- for(let i=0;i<n&&drawn<1500;i++){if(X[i]<-30||X[i]>w+30||Y[i]<-30||Y[i]>h+30)continue;const s=String(S.g.vertices[i].label??i);c.strokeText(s,X[i]+6,Y[i]-6);c.fillText(s,X[i]+6,Y[i]-6);drawn++;}
+ const n=X.length;if(S.labels==='off'||!n)return;
+ const vis=[];for(let i=0;i<n;i++)if(X[i]>=-20&&X[i]<=w+20&&Y[i]>=-20&&Y[i]<=h+20)vis.push(i);
+ const deg=i=>S.adj[i].length,must=new Set();if(S.pin>=0)must.add(S.pin);if(S.hover>=0)must.add(S.hover);if(S.sel.size&&S.sel.size<=300)for(const i of S.sel)must.add(i);
+ let cand;
+ if(S.labels==='on'||vis.length<=60)cand=vis;
+ else{const ds=vis.map(deg).sort((a,b)=>a-b),med=ds[ds.length>>1]||0,top=ds[ds.length-1]||0;cand=top>=Math.max(3*med,med+4)?vis.filter(i=>deg(i)>=Math.max(med*2,ds[Math.floor(ds.length*.97)])):[];}
+ const order=[...must].filter(i=>i<n).concat([...cand].filter(i=>!must.has(i)).sort((a,b)=>deg(b)-deg(a))).slice(0,S.labels==='on'?1500:300);
+ if(!order.length)return;
+ c.font='11px ui-monospace,Menlo,monospace';c.lineWidth=3;c.strokeStyle='#070e18';
+ const G=8,cw=Math.ceil(w/G)+2,ch=Math.ceil(h/G)+2,occ=new Uint8Array(cw*ch),W=S.labelW&&S.labelW.gen===S.gen?S.labelW:(S.labelW={gen:S.gen,m:new Map()});
+ const box=(x0,y0,x1,y1,mark)=>{const a=Math.max(0,Math.floor(x0/G)+1),b=Math.min(cw-1,Math.floor(x1/G)+1),p=Math.max(0,Math.floor(y0/G)+1),q=Math.min(ch-1,Math.floor(y1/G)+1);for(let y=p;y<=q;y++)for(let x=a;x<=b;x++){const k=y*cw+x;if(mark)occ[k]=1;else if(occ[k])return false;}return true;};
+ for(const i of order){
+  const s=String(S.g.vertices[i].label??i).slice(0,48);let tw=W.m.get(s);if(tw===undefined){tw=c.measureText(s).width;W.m.set(s,tw);}
+  // try right-above, right-below, left-above, left-below
+  let placed=null;for(const[dx,dy]of[[6,-6],[6,14],[-6-tw,-6],[-6-tw,14]]){const x=X[i]+dx,y=Y[i]+dy;if(must.has(i)||box(x,y-10,x+tw,y+2,false)){placed=[x,y];break;}}
+  if(!placed)continue;box(placed[0],placed[1]-10,placed[0]+tw,placed[1]+2,true);
+  c.fillStyle=must.has(i)?'#ffd183':'#dce9f2';c.strokeText(s,placed[0],placed[1]);c.fillText(s,placed[0],placed[1]);
+ }
 }
 function viewArrays(w,h){const n=S.pos.length,s=Math.min(w,h)*.45*S.view.s,ox=w/2+S.view.x,oy=h/2+S.view.y,X=new Float32Array(n),Y=new Float32Array(n);for(let i=0;i<n;i++){X[i]=ox+S.pos[i].x*s;Y[i]=oy+S.pos[i].y*s;}return{X,Y,s,ox,oy};}
 function drawGraph(t){
@@ -301,6 +318,7 @@ function renderInspector(){
 }
 function findVertex(q){
  q=q.trim();const out=$('#gfind');if(!q||!S.g){out.textContent='';return;}
+ S.queryErr='';if(QUERY_RE.test(q)&&selectWhere(q,out))return;
  const lq=q.toLowerCase();
  if(!S.find||S.find.q!==lq||S.find.gen!==S.gen){
   const V=S.g.vertices,m=[],ix=/^v?(\d+)$/i.exec(q);
@@ -308,7 +326,7 @@ function findVertex(q){
   if(ix&&+ix[1]<V.length&&!m.includes(+ix[1]))m.splice(m.length&&String(V[m[0]].label).toLowerCase()===lq?1:0,0,+ix[1]);
   S.find={q:lq,m,k:0,gen:S.gen};
  }
- const f=S.find;if(!f.m.length){out.textContent='no match';return;}
+ const f=S.find;if(!f.m.length){out.textContent=S.queryErr?S.queryErr+' · no label matches either':'no match';out.title=S.queryErr?S.queryHelp:'';return;}
  const i=f.m[f.k%f.m.length];out.textContent=(f.k%f.m.length+1)+' of '+I(f.m.length)+(f.m.length>1?' · Enter for next':'');f.k++;S.pin=i;focusVertex(i);
 }
 function exportView(kind){
@@ -495,9 +513,13 @@ function updateCharts(force){
  if(!S.g||!CH.degree)return;const K=S.chartKeys||(S.chartKeys={});if(force)for(const k in K)K[k]=null;
  const n=S.g.vertices.length,deg=S.adj.map(a=>a.length),s=S.stats,key=(name,v)=>{if(K[name]===v)return false;K[name]=v;return true;};
  if(!CH.degree.user&&K.degreeAuto!==S.gen){K.degreeAuto=S.gen;const md=n?maxOf(deg):0,mean=n?deg.reduce((x,y)=>x+y,0)/n:0,mode=n>200&&md>12*Math.max(1,mean)?'ccdf':'hist';CH.degree.o.mode=mode;CH.degree.modeBtns.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(mode==='hist'?0:1))));}
- if(key('degree',S.gen+CH.degree.o.mode)){
-  if(CH.degree.o.mode==='hist'){const b=binned(deg,48);CH.degree.setOptions({kind:'columns',x:{title:'degree',log:false},y:{title:'vertices',kind:'int',log:false}});
-   CH.degree.set({categories:b.categories,categoryLabel:'degree',series:[{name:'vertices',points:b.counts.map(y=>({y}))}],summary:`degrees from ${minOf(deg)} to ${maxOf(deg)}`});}
+ if(key('degree',S.gen+CH.degree.o.mode+'|'+(S.sel.size?S.selVer:''))){
+  if(CH.degree.o.mode==='hist'){const b=binned(deg,48);
+   if(S.sel.size){const mn=minOf(deg),sc=new Array(b.counts.length).fill(0);for(const i of S.sel)sc[Math.floor((deg[i]-mn)/b.bw)]++;const k=S.sel.size;
+    CH.degree.setOptions({kind:'columns',x:{title:'degree',log:false},y:{title:'share of vertices',kind:'pct',log:false}});
+    CH.degree.set({categories:b.categories,categoryLabel:'degree',series:[{name:'all vertices',color:PAL[0],points:b.counts.map(y=>({y:y/n,extra:I(y)+' vertices'}))},{name:'selection',color:PAL[1],points:sc.map(y=>({y:y/k,extra:I(y)+' selected'}))}],summary:`degree shares: all ${I(n)} vertices against the ${I(k)} selected`});}
+   else{CH.degree.setOptions({kind:'columns',x:{title:'degree',log:false},y:{title:'vertices',kind:'int',log:false}});
+   CH.degree.set({categories:b.categories,categoryLabel:'degree',series:[{name:'vertices',points:b.counts.map(y=>({y}))}],summary:`degrees from ${minOf(deg)} to ${maxOf(deg)}`});}}
   else{const cnt=new Map();for(const d of deg)cnt.set(d,(cnt.get(d)||0)+1);const ks=[...cnt.keys()].filter(k=>k>0).sort((a,b)=>a-b);let tail=deg.filter(d=>d>0).length;const pts=[];for(const k of ks){pts.push({x:k,y:tail/n});tail-=cnt.get(k);}
    CH.degree.setOptions({kind:'line',x:{title:'degree k',log:true},y:{title:'share with degree ≥ k',kind:'pct',log:true}});
    CH.degree.set({series:[{name:'P(degree ≥ k)',points:pts}],note:'a straight line on these axes suggests a power-law tail',summary:'tail of the degree distribution'});}
@@ -547,21 +569,23 @@ const DCOLS=[['name','dataset'],['group','group'],['n','vertices'],['m','edges']
 const dval=(d,k)=>{const x=results[d.name]||{};return k==='name'?d.name:k==='group'?d.group:k==='chi'?(x.error?Infinity:x.lower===undefined?undefined:x.lower===x.upper?x.lower:x.lower+.5):x[k];};
 function datasetTable(){
  const t=$('#dtab');t.replaceChildren();const h=el('tr',undefined,el('thead',undefined,t)),tb=el('tbody',undefined,t);
- for(const[k,l]of DCOLS){const th=el('th',undefined,h);if(!k){th.textContent=l;continue;}th.setAttribute('aria-sort',DS.sort===k?(DS.dir>0?'ascending':'descending'):'none');const b=el('button',l+(DS.sort===k?(DS.dir>0?' ▲':' ▼'):''),th);b.className='sortbtn';b.onclick=()=>{if(DS.sort===k)DS.dir=-DS.dir;else{DS.sort=k;DS.dir=1;}datasetTable();};}
+ const cols=DS.sort?DCOLS:DCOLS.filter(c=>c[0]!=='group');
+ for(const[k,l]of cols){const th=el('th',undefined,h);if(!k){th.textContent=l;continue;}th.setAttribute('aria-sort',DS.sort===k?(DS.dir>0?'ascending':'descending'):'none');const b=el('button',l+(DS.sort===k?(DS.dir>0?' ▲':' ▼'):''),th);b.className='sortbtn';b.title='Sort; a third click returns to the grouped list';b.onclick=()=>{if(DS.sort===k){if(DS.dir>0)DS.dir=-1;else DS.sort='';}else{DS.sort=k;DS.dir=1;}datasetTable();};}
  const q=DS.q.toLowerCase();let list=Datasets.all.filter(d=>!q||(d.name+' '+d.group+' '+(d.note||'')).toLowerCase().includes(q));
  if(DS.sort)list=[...list].sort((a,b)=>{const x=dval(a,DS.sort),y=dval(b,DS.sort);if(x===undefined)return 1;if(y===undefined)return-1;return(typeof x==='string'?x.localeCompare(y):x-y)*DS.dir;});
  let group;
  for(const d of list){
-  if(!DS.sort&&d.group!==group){group=d.group;const r=el('tr',undefined,tb),c=el('th',group,r);c.colSpan=DCOLS.length;c.className='grouprow';}
+  if(!DS.sort&&d.group!==group){group=d.group;const r=el('tr',undefined,tb),c=el('th',group,r);c.colSpan=cols.length;c.className='grouprow';}
   const r=el('tr',undefined,tb),x=results[d.name]||{};
   const nm=el('td',undefined,r);el('div',d.name,nm);if(d.note)el('small',d.note,nm);
-  el('td',d.group,r);
-  for(const v of[x.n,x.m,x.clique])el('td',v===undefined?'':I(v),r).className='num';
-  const chi=el('td',x.error?'error':x.lower===undefined?'':x.lower===x.upper?String(x.lower):x.lower+' … '+x.upper,r);chi.className='num';if(x.error){chi.title=x.error;chi.classList.add('bad');}else if(x.lower!==undefined&&x.lower!==x.upper){chi.title='time limit reached: bounds only';chi.classList.add('open');}
+  if(DS.sort)el('td',d.group,r);
+  const kn=(d.note||'').match(/([\d,]+)\s*v\b/),kc=(d.note||'').match(/χ\s*=\s*(\d+)/);
+  for(const[v,known]of[[x.n,kn&&+kn[1].replace(/,/g,'')],[x.m],[x.clique]]){const td=el('td',v!==undefined?I(v):known?I(known):'',r);td.className='num';if(v===undefined&&known){td.classList.add('pending');td.title='from the dataset description; benchmark to measure';}}
+  const chi=el('td',x.error?'error':x.lower===undefined?(kc?kc[1]:''):x.lower===x.upper?String(x.lower):x.lower+' … '+x.upper,r);if(x.lower===undefined&&!x.error&&kc){chi.classList.add('pending');chi.title='known value; benchmark to prove it here';}chi.className='num';if(x.error){chi.title=x.error;chi.classList.add('bad');}else if(x.lower!==undefined&&x.lower!==x.upper){chi.title='time limit reached: bounds only';chi.classList.add('open');}
   el('td',x.conflicts===undefined?'':I(x.conflicts),r).className='num';el('td',x.seconds===undefined?'':Charts.fmt(x.seconds,'s'),r).className='num';
   const b=el('button','Load',el('td',undefined,r));b.setAttribute('aria-label','Load '+d.name);b.onclick=()=>{loadDataset(d);show('Graph');};
  }
- if(!list.length){const r=el('tr',undefined,tb),c=el('td','No dataset matches “'+DS.q+'”.',r);c.colSpan=DCOLS.length;}
+ if(!list.length){const r=el('tr',undefined,tb),c=el('td','No dataset matches “'+DS.q+'”.',r);c.colSpan=cols.length;}
  benchSummary();
 }
 function benchSummary(){
@@ -759,7 +783,7 @@ function show(tab){
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.v===tab));
  [...$('#tabs').children].forEach(b=>{const on=b.textContent===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
  try{if(location.hash.slice(1)!==encodeURIComponent(tab))history.replaceState(null,'','#'+encodeURIComponent(tab));}catch{}
- if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Data fields')fieldsTab();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
+ if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Data fields')fieldsTab();if(tab==='Analysis')selCard();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
 }
 TABS.forEach((t,i)=>{const b=el('button',t,$('#tabs'));b.type='button';b.id='tab-'+i;b.setAttribute('role','tab');
  const v=document.querySelector(`.view[data-v="${t}"]`);if(v){v.id='view-'+i;v.setAttribute('role','tabpanel');v.setAttribute('aria-labelledby',b.id);b.setAttribute('aria-controls',v.id);}
@@ -841,7 +865,7 @@ addEventListener('keydown',e=>{
  const pan=60;
  switch(e.key){
   case'+':case'=':zoomAt(0,0,S.view.s*1.5);break;case'-':case'_':zoomAt(0,0,S.view.s/1.5);break;case'0':S.view={s:1,x:0,y:0};break;
-  case'Escape':if(S.sel.size)clearSel();else{S.pin=-1;S.colorCache=null;}break;case'n':expandSel();break;case'i':isolateSel();break;case's':$('#selmode').click();break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case'/':e.preventDefault();$('#gsearch').focus();break;
+  case'Escape':if(S.sel.size)clearSel();else{S.pin=-1;S.colorCache=null;}break;case'n':expandSel();break;case'i':isolateSel();break;case's':$('#selmode').click();break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case']':walkStep(1);break;case'[':walkStep(-1);break;case'Enter':if(S.walk&&S.walk.on===S.pin)walkInto();break;case'/':e.preventDefault();$('#gsearch').focus();break;
   case'ArrowLeft':S.view.x+=pan;break;case'ArrowRight':S.view.x-=pan;break;case'ArrowUp':S.view.y+=pan;break;case'ArrowDown':S.view.y-=pan;break;
   default:return;
  }

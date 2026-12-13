@@ -132,7 +132,7 @@ G = spindle(T, 3)</textarea></label>
  <nav id="tabs" role="tablist" aria-label="Views"></nav>
  <section class="view" data-v="Graph">
   <div class="bar"><button id="back" disabled title="Previous graph">◀ Back</button><select id="proj" aria-label="Layout"></select><select id="cmode" aria-label="Colour vertices by"><option value="dsatur">Colour: DSATUR</option><option value="exact">Colour: solver result</option><option value="degree">Colour: degree</option><option value="core">Colour: core number</option><option value="clustering">Colour: local clustering</option><option value="distort">Colour: layout distortion</option><option value="mark">Highlight: marked vertices</option><option value="comp">Colour: component</option><option value="bfs">Colour: distance from pin</option><option value="clique">Highlight: max clique</option><option value="alpha">Highlight: independent set</option></select><select id="emode" aria-label="Edges"><option value="plain">Edges: plain</option><option value="direction">Edges: by direction</option><option value="off">Edges: hidden</option></select>
-   <input id="gsearch" type="search" placeholder="Find vertex  /" aria-label="Find a vertex by label, id or field value"><span id="gfind" aria-live="polite"></span>
+   <input id="gsearch" type="search" placeholder="Find, or query: degree >= 6   /" aria-label="Find a vertex by label, id or field value, or select vertices with a query such as degree >= 6 and site = osl"><span id="gfind" aria-live="polite"></span>
    <span class="row" style="gap:3px"><button id="zout" aria-label="Zoom out" title="Zoom out (−)">−</button><span id="zoomlvl">100%</span><button id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="fit" title="Reset view (0)">Fit</button></span>
    <button id="selmode" type="button" aria-pressed="false" title="Select mode: drag a box to select vertices (or hold Shift while dragging; Shift- or Ctrl-click toggles one) · S">Select</button>
    <details class="viewset"><summary>View ▾</summary><div class="pop">
@@ -158,6 +158,7 @@ G = spindle(T, 3)</textarea></label>
    <div class="toolrow"><span class="toolname">Limits</span><label class="inl">time <input id="budget" type="number" value="60" min="1" max="3600" style="width:70px"> s</label><button id="stop">Stop</button><button id="cnfbtn" disabled>Copy CNF</button><button id="dratbtn" disabled>Copy DRAT proof</button><span id="solvemsg" class="mono" role="status"></span></div>
    <div class="toolrow"><span class="toolname">Bounds</span><button data-bound="spectrum">Spectrum</button><button data-bound="theta" title="Up to 150 vertices">Lovász ϑ</button><button data-bound="fractional" title="Up to 200 vertices">Fractional χ</button><span id="boundmsg" class="mono" role="status"></span></div>
   </div>
+  <div class="card" id="selcard" hidden style="margin-bottom:12px"><div class="row"><h3 style="margin:0">Selection</h3><span class="hint">vertices selected in the Graph view (Shift-drag, Select, or a query such as degree &gt;= 6)</span><button id="selclear" style="margin-left:auto">Clear selection</button><button id="selgo">Show in Graph view</button></div><div class="stats" id="selstats" style="margin-top:8px"></div></div>
   <div class="cards wide"><div class="card"><h3>Invariants</h3><table id="inv"></table></div><div class="card"><h3>Bounds on χ</h3><table id="bounds"></table></div><div class="card" id="ch-degree"></div><div class="card" id="ch-colour"></div><div class="card" id="ch-spectrum"></div><div class="card" id="ch-hop"></div><div class="card" id="ch-core"></div><div class="card" id="ch-clust"></div><div class="card" id="ch-comp"></div><div class="card" style="grid-column:1/-1;max-height:420px"><h3 class="row">Vertices (click to pin) <input id="vq" placeholder="search id, label or field value" aria-label="Search vertices" style="flex:1;max-width:320px"></h3><table id="vtab"></table><div id="vnote" class="mono" style="color:var(--mut);margin-top:6px"></div></div></div>
  </div></section>
  <section class="view" data-v="Import">
@@ -281,7 +282,7 @@ G = spindle(T, 3)</textarea></label>
 <div id="toasts" aria-live="polite"></div>
 <dialog id="help" aria-labelledby="helptitle"><h2 id="helptitle">Help</h2>
  <table><tr><th colspan="2">Graph view</th></tr>
- <tr><td>Shift-drag · Select then drag</td><td>select the vertices in a box</td></tr><tr><td>Shift- or Ctrl-click</td><td>add or remove one vertex from the selection</td></tr><tr><td>N · I · S · Esc</td><td>add neighbours · isolate the selection · select mode · clear the selection</td></tr>
+ <tr><td>Shift-drag · Select then drag</td><td>select the vertices in a box</td></tr><tr><td>Shift- or Ctrl-click</td><td>add or remove one vertex from the selection</td></tr><tr><td>[ · ] · Enter</td><td>step round the pinned vertex’s neighbours · move to the current one</td></tr><tr><td>/ then a query</td><td>select by field: <code>degree &gt;= 6 and site = osl</code>, <code>label ~ ^cr</code>, <code>net.alarm in warning,critical</code>; Enter steps through the matches</td></tr><tr><td>N · I · S · Esc</td><td>add neighbours · isolate the selection · select mode · clear the selection</td></tr>
  <tr><td>Drag · scroll or pinch · double-click</td><td>pan · zoom · zoom in</td></tr><tr><td>Click a vertex</td><td>pin it and open its details</td></tr>
  <tr><td><kbd>/</kbd></td><td>find a vertex (Enter for the next match)</td></tr><tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoom in, zoom out, fit</td></tr>
  <tr><td>arrow keys</td><td>pan</td></tr><tr><td><kbd>f</kbd> · <kbd>Esc</kbd></td><td>centre the pinned vertex · unpin</td></tr>
@@ -4168,10 +4169,27 @@ function paintVertices(c,X,Y,groups,r,alpha,sz){
  for(const[colr,idx]of groups){c.fillStyle=colr;c.beginPath();if(sq)for(const i of idx){const q=sz?r*sz[i]:r;c.rect(X[i]-q,Y[i]-q,2*q,2*q);}else for(const i of idx){const q=sz?r*sz[i]:r;c.moveTo(X[i]+q,Y[i]);c.arc(X[i],Y[i],q,0,6.2832);}c.fill();}
  c.globalAlpha=1;
 }
+/* labels without overlaps: pinned, hovered and selected vertices first, then by degree; an occupancy grid rejects
+   labels that would collide. Auto mode labels everything when few vertices are on screen, otherwise only the hubs */
 function paintLabels(c,X,Y,w,h){
- const n=X.length;if(S.labels==='off'||S.labels==='auto'&&n>40)return;
- c.font='11px ui-monospace,Menlo,monospace';c.lineWidth=3;c.strokeStyle='#070e18';c.fillStyle='#dce9f2';let drawn=0;
- for(let i=0;i<n&&drawn<1500;i++){if(X[i]<-30||X[i]>w+30||Y[i]<-30||Y[i]>h+30)continue;const s=String(S.g.vertices[i].label??i);c.strokeText(s,X[i]+6,Y[i]-6);c.fillText(s,X[i]+6,Y[i]-6);drawn++;}
+ const n=X.length;if(S.labels==='off'||!n)return;
+ const vis=[];for(let i=0;i<n;i++)if(X[i]>=-20&&X[i]<=w+20&&Y[i]>=-20&&Y[i]<=h+20)vis.push(i);
+ const deg=i=>S.adj[i].length,must=new Set();if(S.pin>=0)must.add(S.pin);if(S.hover>=0)must.add(S.hover);if(S.sel.size&&S.sel.size<=300)for(const i of S.sel)must.add(i);
+ let cand;
+ if(S.labels==='on'||vis.length<=60)cand=vis;
+ else{const ds=vis.map(deg).sort((a,b)=>a-b),med=ds[ds.length>>1]||0,top=ds[ds.length-1]||0;cand=top>=Math.max(3*med,med+4)?vis.filter(i=>deg(i)>=Math.max(med*2,ds[Math.floor(ds.length*.97)])):[];}
+ const order=[...must].filter(i=>i<n).concat([...cand].filter(i=>!must.has(i)).sort((a,b)=>deg(b)-deg(a))).slice(0,S.labels==='on'?1500:300);
+ if(!order.length)return;
+ c.font='11px ui-monospace,Menlo,monospace';c.lineWidth=3;c.strokeStyle='#070e18';
+ const G=8,cw=Math.ceil(w/G)+2,ch=Math.ceil(h/G)+2,occ=new Uint8Array(cw*ch),W=S.labelW&&S.labelW.gen===S.gen?S.labelW:(S.labelW={gen:S.gen,m:new Map()});
+ const box=(x0,y0,x1,y1,mark)=>{const a=Math.max(0,Math.floor(x0/G)+1),b=Math.min(cw-1,Math.floor(x1/G)+1),p=Math.max(0,Math.floor(y0/G)+1),q=Math.min(ch-1,Math.floor(y1/G)+1);for(let y=p;y<=q;y++)for(let x=a;x<=b;x++){const k=y*cw+x;if(mark)occ[k]=1;else if(occ[k])return false;}return true;};
+ for(const i of order){
+  const s=String(S.g.vertices[i].label??i).slice(0,48);let tw=W.m.get(s);if(tw===undefined){tw=c.measureText(s).width;W.m.set(s,tw);}
+  // try right-above, right-below, left-above, left-below
+  let placed=null;for(const[dx,dy]of[[6,-6],[6,14],[-6-tw,-6],[-6-tw,14]]){const x=X[i]+dx,y=Y[i]+dy;if(must.has(i)||box(x,y-10,x+tw,y+2,false)){placed=[x,y];break;}}
+  if(!placed)continue;box(placed[0],placed[1]-10,placed[0]+tw,placed[1]+2,true);
+  c.fillStyle=must.has(i)?'#ffd183':'#dce9f2';c.strokeText(s,placed[0],placed[1]);c.fillText(s,placed[0],placed[1]);
+ }
 }
 function viewArrays(w,h){const n=S.pos.length,s=Math.min(w,h)*.45*S.view.s,ox=w/2+S.view.x,oy=h/2+S.view.y,X=new Float32Array(n),Y=new Float32Array(n);for(let i=0;i<n;i++){X[i]=ox+S.pos[i].x*s;Y[i]=oy+S.pos[i].y*s;}return{X,Y,s,ox,oy};}
 function drawGraph(t){
@@ -4245,6 +4263,7 @@ function renderInspector(){
 }
 function findVertex(q){
  q=q.trim();const out=$('#gfind');if(!q||!S.g){out.textContent='';return;}
+ S.queryErr='';if(QUERY_RE.test(q)&&selectWhere(q,out))return;
  const lq=q.toLowerCase();
  if(!S.find||S.find.q!==lq||S.find.gen!==S.gen){
   const V=S.g.vertices,m=[],ix=/^v?(\d+)$/i.exec(q);
@@ -4252,7 +4271,7 @@ function findVertex(q){
   if(ix&&+ix[1]<V.length&&!m.includes(+ix[1]))m.splice(m.length&&String(V[m[0]].label).toLowerCase()===lq?1:0,0,+ix[1]);
   S.find={q:lq,m,k:0,gen:S.gen};
  }
- const f=S.find;if(!f.m.length){out.textContent='no match';return;}
+ const f=S.find;if(!f.m.length){out.textContent=S.queryErr?S.queryErr+' · no label matches either':'no match';out.title=S.queryErr?S.queryHelp:'';return;}
  const i=f.m[f.k%f.m.length];out.textContent=(f.k%f.m.length+1)+' of '+I(f.m.length)+(f.m.length>1?' · Enter for next':'');f.k++;S.pin=i;focusVertex(i);
 }
 function exportView(kind){
@@ -4439,9 +4458,13 @@ function updateCharts(force){
  if(!S.g||!CH.degree)return;const K=S.chartKeys||(S.chartKeys={});if(force)for(const k in K)K[k]=null;
  const n=S.g.vertices.length,deg=S.adj.map(a=>a.length),s=S.stats,key=(name,v)=>{if(K[name]===v)return false;K[name]=v;return true;};
  if(!CH.degree.user&&K.degreeAuto!==S.gen){K.degreeAuto=S.gen;const md=n?maxOf(deg):0,mean=n?deg.reduce((x,y)=>x+y,0)/n:0,mode=n>200&&md>12*Math.max(1,mean)?'ccdf':'hist';CH.degree.o.mode=mode;CH.degree.modeBtns.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(mode==='hist'?0:1))));}
- if(key('degree',S.gen+CH.degree.o.mode)){
-  if(CH.degree.o.mode==='hist'){const b=binned(deg,48);CH.degree.setOptions({kind:'columns',x:{title:'degree',log:false},y:{title:'vertices',kind:'int',log:false}});
-   CH.degree.set({categories:b.categories,categoryLabel:'degree',series:[{name:'vertices',points:b.counts.map(y=>({y}))}],summary:`degrees from ${minOf(deg)} to ${maxOf(deg)}`});}
+ if(key('degree',S.gen+CH.degree.o.mode+'|'+(S.sel.size?S.selVer:''))){
+  if(CH.degree.o.mode==='hist'){const b=binned(deg,48);
+   if(S.sel.size){const mn=minOf(deg),sc=new Array(b.counts.length).fill(0);for(const i of S.sel)sc[Math.floor((deg[i]-mn)/b.bw)]++;const k=S.sel.size;
+    CH.degree.setOptions({kind:'columns',x:{title:'degree',log:false},y:{title:'share of vertices',kind:'pct',log:false}});
+    CH.degree.set({categories:b.categories,categoryLabel:'degree',series:[{name:'all vertices',color:PAL[0],points:b.counts.map(y=>({y:y/n,extra:I(y)+' vertices'}))},{name:'selection',color:PAL[1],points:sc.map(y=>({y:y/k,extra:I(y)+' selected'}))}],summary:`degree shares: all ${I(n)} vertices against the ${I(k)} selected`});}
+   else{CH.degree.setOptions({kind:'columns',x:{title:'degree',log:false},y:{title:'vertices',kind:'int',log:false}});
+   CH.degree.set({categories:b.categories,categoryLabel:'degree',series:[{name:'vertices',points:b.counts.map(y=>({y}))}],summary:`degrees from ${minOf(deg)} to ${maxOf(deg)}`});}}
   else{const cnt=new Map();for(const d of deg)cnt.set(d,(cnt.get(d)||0)+1);const ks=[...cnt.keys()].filter(k=>k>0).sort((a,b)=>a-b);let tail=deg.filter(d=>d>0).length;const pts=[];for(const k of ks){pts.push({x:k,y:tail/n});tail-=cnt.get(k);}
    CH.degree.setOptions({kind:'line',x:{title:'degree k',log:true},y:{title:'share with degree ≥ k',kind:'pct',log:true}});
    CH.degree.set({series:[{name:'P(degree ≥ k)',points:pts}],note:'a straight line on these axes suggests a power-law tail',summary:'tail of the degree distribution'});}
@@ -4491,21 +4514,23 @@ const DCOLS=[['name','dataset'],['group','group'],['n','vertices'],['m','edges']
 const dval=(d,k)=>{const x=results[d.name]||{};return k==='name'?d.name:k==='group'?d.group:k==='chi'?(x.error?Infinity:x.lower===undefined?undefined:x.lower===x.upper?x.lower:x.lower+.5):x[k];};
 function datasetTable(){
  const t=$('#dtab');t.replaceChildren();const h=el('tr',undefined,el('thead',undefined,t)),tb=el('tbody',undefined,t);
- for(const[k,l]of DCOLS){const th=el('th',undefined,h);if(!k){th.textContent=l;continue;}th.setAttribute('aria-sort',DS.sort===k?(DS.dir>0?'ascending':'descending'):'none');const b=el('button',l+(DS.sort===k?(DS.dir>0?' ▲':' ▼'):''),th);b.className='sortbtn';b.onclick=()=>{if(DS.sort===k)DS.dir=-DS.dir;else{DS.sort=k;DS.dir=1;}datasetTable();};}
+ const cols=DS.sort?DCOLS:DCOLS.filter(c=>c[0]!=='group');
+ for(const[k,l]of cols){const th=el('th',undefined,h);if(!k){th.textContent=l;continue;}th.setAttribute('aria-sort',DS.sort===k?(DS.dir>0?'ascending':'descending'):'none');const b=el('button',l+(DS.sort===k?(DS.dir>0?' ▲':' ▼'):''),th);b.className='sortbtn';b.title='Sort; a third click returns to the grouped list';b.onclick=()=>{if(DS.sort===k){if(DS.dir>0)DS.dir=-1;else DS.sort='';}else{DS.sort=k;DS.dir=1;}datasetTable();};}
  const q=DS.q.toLowerCase();let list=Datasets.all.filter(d=>!q||(d.name+' '+d.group+' '+(d.note||'')).toLowerCase().includes(q));
  if(DS.sort)list=[...list].sort((a,b)=>{const x=dval(a,DS.sort),y=dval(b,DS.sort);if(x===undefined)return 1;if(y===undefined)return-1;return(typeof x==='string'?x.localeCompare(y):x-y)*DS.dir;});
  let group;
  for(const d of list){
-  if(!DS.sort&&d.group!==group){group=d.group;const r=el('tr',undefined,tb),c=el('th',group,r);c.colSpan=DCOLS.length;c.className='grouprow';}
+  if(!DS.sort&&d.group!==group){group=d.group;const r=el('tr',undefined,tb),c=el('th',group,r);c.colSpan=cols.length;c.className='grouprow';}
   const r=el('tr',undefined,tb),x=results[d.name]||{};
   const nm=el('td',undefined,r);el('div',d.name,nm);if(d.note)el('small',d.note,nm);
-  el('td',d.group,r);
-  for(const v of[x.n,x.m,x.clique])el('td',v===undefined?'':I(v),r).className='num';
-  const chi=el('td',x.error?'error':x.lower===undefined?'':x.lower===x.upper?String(x.lower):x.lower+' … '+x.upper,r);chi.className='num';if(x.error){chi.title=x.error;chi.classList.add('bad');}else if(x.lower!==undefined&&x.lower!==x.upper){chi.title='time limit reached: bounds only';chi.classList.add('open');}
+  if(DS.sort)el('td',d.group,r);
+  const kn=(d.note||'').match(/([\d,]+)\s*v\b/),kc=(d.note||'').match(/χ\s*=\s*(\d+)/);
+  for(const[v,known]of[[x.n,kn&&+kn[1].replace(/,/g,'')],[x.m],[x.clique]]){const td=el('td',v!==undefined?I(v):known?I(known):'',r);td.className='num';if(v===undefined&&known){td.classList.add('pending');td.title='from the dataset description; benchmark to measure';}}
+  const chi=el('td',x.error?'error':x.lower===undefined?(kc?kc[1]:''):x.lower===x.upper?String(x.lower):x.lower+' … '+x.upper,r);if(x.lower===undefined&&!x.error&&kc){chi.classList.add('pending');chi.title='known value; benchmark to prove it here';}chi.className='num';if(x.error){chi.title=x.error;chi.classList.add('bad');}else if(x.lower!==undefined&&x.lower!==x.upper){chi.title='time limit reached: bounds only';chi.classList.add('open');}
   el('td',x.conflicts===undefined?'':I(x.conflicts),r).className='num';el('td',x.seconds===undefined?'':Charts.fmt(x.seconds,'s'),r).className='num';
   const b=el('button','Load',el('td',undefined,r));b.setAttribute('aria-label','Load '+d.name);b.onclick=()=>{loadDataset(d);show('Graph');};
  }
- if(!list.length){const r=el('tr',undefined,tb),c=el('td','No dataset matches “'+DS.q+'”.',r);c.colSpan=DCOLS.length;}
+ if(!list.length){const r=el('tr',undefined,tb),c=el('td','No dataset matches “'+DS.q+'”.',r);c.colSpan=cols.length;}
  benchSummary();
 }
 function benchSummary(){
@@ -4703,7 +4728,7 @@ function show(tab){
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.dataset.v===tab));
  [...$('#tabs').children].forEach(b=>{const on=b.textContent===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
  try{if(location.hash.slice(1)!==encodeURIComponent(tab))history.replaceState(null,'','#'+encodeURIComponent(tab));}catch{}
- if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Data fields')fieldsTab();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
+ if(tab==='Analysis')analysis();if(tab==='Layouts')layoutsTab();if(tab==='Data fields')fieldsTab();if(tab==='Analysis')selCard();if(tab==='Directions')pairInfo();if(tab==='Code map')drawCode();if(tab==='Datasets')datasetTable();if(tab==='Import')renderImport();
 }
 TABS.forEach((t,i)=>{const b=el('button',t,$('#tabs'));b.type='button';b.id='tab-'+i;b.setAttribute('role','tab');
  const v=document.querySelector(`.view[data-v="${t}"]`);if(v){v.id='view-'+i;v.setAttribute('role','tabpanel');v.setAttribute('aria-labelledby',b.id);b.setAttribute('aria-controls',v.id);}
@@ -4785,7 +4810,7 @@ addEventListener('keydown',e=>{
  const pan=60;
  switch(e.key){
   case'+':case'=':zoomAt(0,0,S.view.s*1.5);break;case'-':case'_':zoomAt(0,0,S.view.s/1.5);break;case'0':S.view={s:1,x:0,y:0};break;
-  case'Escape':if(S.sel.size)clearSel();else{S.pin=-1;S.colorCache=null;}break;case'n':expandSel();break;case'i':isolateSel();break;case's':$('#selmode').click();break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case'/':e.preventDefault();$('#gsearch').focus();break;
+  case'Escape':if(S.sel.size)clearSel();else{S.pin=-1;S.colorCache=null;}break;case'n':expandSel();break;case'i':isolateSel();break;case's':$('#selmode').click();break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case']':walkStep(1);break;case'[':walkStep(-1);break;case'Enter':if(S.walk&&S.walk.on===S.pin)walkInto();break;case'/':e.preventDefault();$('#gsearch').focus();break;
   case'ArrowLeft':S.view.x+=pan;break;case'ArrowRight':S.view.x-=pan;break;case'ArrowUp':S.view.y+=pan;break;case'ArrowDown':S.view.y-=pan;break;
   default:return;
  }
@@ -5409,7 +5434,7 @@ function vertexSizes(){
 const sizeLabel=()=>S.sizeBy==='uniform'?'':S.sizeBy.startsWith('num:')?S.sizeBy.slice(4):SIZE_NAMES[S.sizeBy];
 
 /* selection: Shift-drag (or Select mode) draws a box, Shift- or Ctrl-click toggles a vertex */
-function selChanged(){S.selVer++;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;renderSelbar();}
+function selChanged(){S.selVer++;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;renderSelbar();if(S.tab==='Analysis'){updateCharts();selCard();}}
 function selectIn(x0,y0,x1,y1,add){
  const cv=$('#gc'),w=cv.clientWidth,h=cv.clientHeight,{X,Y}=viewArrays(w,h),lx=Math.min(x0,x1),hx=Math.max(x0,x1),ly=Math.min(y0,y1),hy=Math.max(y0,y1);
  if(!add)S.sel=new Set();let k=0;for(let i=0;i<X.length;i++)if(X[i]>=lx&&X[i]<=hx&&Y[i]>=ly&&Y[i]<=hy){S.sel.add(i);k++;}selChanged();return k;
@@ -5423,6 +5448,7 @@ function renderSelbar(){
  B('+ neighbours',expandSel,'Add every neighbour of the selection (N)');B('Invert',()=>{const s=new Set();for(let i=0;i<S.g.vertices.length;i++)if(!S.sel.has(i))s.add(i);S.sel=s;selChanged();});
  B('Isolate',isolateSel,'Show only the selected vertices and the edges among them (I); Back returns');
  B('Mark',()=>{S.mark={set:new Set(S.sel),title:'selection',label:'selected'};S.markVer=(S.markVer||0)+1;S.colorCache=null;$('#cmode').value='mark';toast(`Marked ${I(n)} vertices`);});
+ B('Copy CSV',copySelCsv,'id, label, x, y, degree and every imported field of the selected vertices');
  B('Copy labels',()=>copy([...S.sel].sort((a,b)=>a-b).map(i=>String(S.g.vertices[i].label??i)).join('\n'),`${I(n)} vertex labels`));
  B('Clear',clearSel,'Esc');
 }
@@ -5436,6 +5462,49 @@ function isolateSel(){
  toast(`Isolated ${I(ids.length)} vertices, ${I(E.length)} edges · Back returns`);
 }
 
+/* "Find" also takes queries over vertex fields, e.g. degree >= 6 and site = osl · label ~ ^cr · net.alarm in warning,critical */
+const QUERY_RE=/(==|!=|<>|<=|>=|=|<|>|!~|~)|\s(contains|in|exists|empty)(\s|$)/i;
+function vertexRows(){
+ const F=vertexFields(),n=S.g.vertices.length,cols=['label','index',...F.map(f=>f.name)];
+ const rows=Array.from({length:n},(_,i)=>[S.g.vertices[i].label??'v'+i,i,...F.map(f=>{const v=f.get(i);return v===undefined?null:v;})]);
+ return{cols,rows};
+}
+function selectWhere(q,out){
+ let fn,data;try{data=vertexRows();if(/(==|!=|<>|<=|>=|=|<|>|!~|~)\s*$/.test(q)||/(==|!=|<>|<=|>=|=|<|>|!~|~)\s*(and|or|&&|\|\|)\s/i.test(q))throw Error('Filter: a comparison is missing its value');fn=Ingest.compileFilter(q,data.cols);}catch(e){const msg=e.message.replace(/^Filter: /,'');S.queryHelp='Query fields: '+(data?data.cols.join(', '):'')+'\nOperators: = != < <= > >= ~ (regex) !~ contains in exists empty, joined with and / or';
+  if(/unknown field/.test(msg)){S.queryErr=msg;return false;}out.textContent=msg;out.title=S.queryHelp;return true;}
+ out.title='';
+ if(!fn)return false;const m=[];data.rows.forEach((r,i)=>{if(fn(r))m.push(i);});
+ if(!m.length){out.textContent='no vertex matches';return true;}
+ if(!S.find||S.find.q!==q||S.find.gen!==S.gen){S.sel=new Set(m);selChanged();S.find={q,m,k:0,gen:S.gen};out.textContent=`${I(m.length)} selected · Enter steps through them`;return true;}
+ const f=S.find,i=f.m[f.k%f.m.length];out.textContent=`${f.k%f.m.length+1} of ${I(f.m.length)} selected`;f.k++;S.pin=i;focusVertex(i);return true;
+}
+function copySelCsv(){
+ if(!S.sel.size)return;const F=vertexFields(),q=v=>v===undefined||v===null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+ const ids=[...S.sel].sort((a,b)=>a-b),head=['index','label','x','y',...F.map(f=>f.name)];
+ copy(head.map(q).join(',')+'\n'+ids.map(i=>[i,S.g.vertices[i].label??'v'+i,S.pos[i].x.toFixed(6),(-S.pos[i].y).toFixed(6),...F.map(f=>f.get(i))].map(q).join(',')).join('\n'),`${I(ids.length)} vertices as CSV`);
+}
+/* [ and ] walk round the neighbours of the pinned vertex; Enter makes the current neighbour the new centre */
+function walkStep(d){
+ if(!S.g||S.pin<0)return toast('Pin a vertex first (click it)','warn');
+ if(!S.walk||S.walk.gen!==S.gen||S.walk.on!==S.pin)S.walk={gen:S.gen,from:S.pin,k:-1+(d<0?1:0),on:S.pin};
+ const nb=[...S.adj[S.walk.from]].sort((a,b)=>String(S.g.vertices[a].label??a).localeCompare(String(S.g.vertices[b].label??b),'en',{numeric:true}));if(!nb.length)return toast('This vertex has no neighbours','warn');
+ S.walk.k=(S.walk.k+d+nb.length)%nb.length;const v=nb[S.walk.k];S.walk.on=v;S.pin=v;S.colorCache=null;S.edgeCols=null;
+ $('#gfind').textContent=`neighbour ${S.walk.k+1} of ${nb.length} of ${S.g.vertices[S.walk.from].label??'v'+S.walk.from} · Enter to move there`;
+ S.focusCache=null;
+}
+function walkInto(){S.walk={gen:S.gen,from:S.pin,k:-1,on:S.pin};$('#gfind').textContent=`now at ${S.g.vertices[S.pin].label??'v'+S.pin} · [ ] for its ${S.adj[S.pin].length} neighbours`;}
+/* Analysis: how the selection sits in the graph */
+function selCard(){
+ const card=$('#selcard');if(!card)return;const k=S.sel.size;card.hidden=!k;if(!k)return;const t=$('#selstats');t.replaceChildren();
+ const n=S.g.vertices.length;let inside=0,cut=0,vol=0;for(const i of S.sel)vol+=S.adj[i].length;for(const[a,b]of S.g.edges){const x=S.sel.has(a),y=S.sel.has(b);if(x&&y)inside++;else if(x||y)cut++;}
+ const totalVol=2*S.g.edges.length,cond=Math.min(vol,totalVol-vol)>0?cut/Math.min(vol,totalVol-vol):null;
+ const sub=[...S.sel],map=new Map(sub.map((v,j)=>[v,j])),E=[];for(const[a,b]of S.g.edges){const x=map.get(a),y=map.get(b);if(x!==undefined&&y!==undefined)E.push([x,y]);}
+ const comps=Engine.components(k,Engine.adjacency(k,E)).count,cols=new Set(sub.map(i=>(S.coloring||S.color)[i])).size,meanAll=totalVol/Math.max(1,n),meanIn=2*inside/k;
+ const tile=(v,l,tip)=>{const d=el('div',v,t);el('small',l,d);if(tip)d.title=tip;};
+ tile(I(k),'selected vertices',`${(k/n*100).toFixed(1)}% of the graph`);tile(I(inside),'edges inside');tile(k>1?(2*inside/(k*(k-1))).toFixed(3):'—','density inside','edges inside / possible pairs');
+ tile(`${meanIn.toFixed(2)} / ${meanAll.toFixed(2)}`,'mean degree inside / overall');tile(I(cut),'boundary edges','edges with one end selected');
+ tile(cond===null?'—':cond.toFixed(3),'conductance','boundary edges / smaller side’s edge volume: low means a well separated cluster');tile(I(comps),'components inside');tile(cols,'colour classes used');
+}
 /* overlay drawn on top of either renderer: selection rings, the selection box, the minimap */
 function drawOverlay(c,X,Y,w,h,V,moved){
  const n=X.length;
@@ -5503,6 +5572,7 @@ function applyLink(L){
 $('#sizeby').onchange=e=>{S.sizeBy=e.target.value;S.colorCache=null;savePrefs();};
 $('#focusk').onchange=e=>{S.focusK=+e.target.value;S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;if(S.focusK&&S.pin<0)toast('Click a vertex to focus around it');savePrefs();};
 $('#selmode').onclick=e=>{S.selectMode=!S.selectMode;e.currentTarget.classList.toggle('on',S.selectMode);e.currentTarget.setAttribute('aria-pressed',String(S.selectMode));$('#gc').style.cursor=S.selectMode?'crosshair':'grab';};
+$('#selclear').onclick=clearSel;$('#selgo').onclick=()=>show('Graph');
 $('#copylink').onclick=()=>{const L=viewLink();copy(L.url,L.dataset?'Link to this view':'Link (the imported data itself is not part of a link)');};
 for(const id of['#vsize','#ealpha','#labels','#renderer','#fx','#emode'])$(id).addEventListener('change',savePrefs);
 $('#lctl').addEventListener('change',savePrefs);$('#lcolor').addEventListener('change',savePrefs);
