@@ -6,6 +6,17 @@ The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.ht
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-12-14
+
+### Changed
+- **Glyph axes for uniform graphs.** When no vertex field varies (vertex-transitive graphs such as Petersen, Kneser, Paley or Clebsch), auto glyphs fall back on `embedding 1`, `embedding 2` and `embedding outlier`, computing the dimensions if needed.
+- The embedding fields can be chosen as glyph axes by hand; auto mode still leaves them out when real fields exist.
+- The glyph key can be collapsed to its title bar (−/+) without turning glyphs off.
+- Signature graphics carry an accessible name listing their fields.
+
+### Verified
+- A sweep of all 51 datasets and 16 example files ran PCA and UMAP dimensions, every embedding colour mode, size by outlier score, star and rose glyphs and selection signatures, with no errors.
+
 ## [1.1.0] — 2026-12-13
 
 ### Added
@@ -41,7 +52,7 @@ The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.ht
   - Network semantics (`net.role`, `net.vendor`, `net.alarm`) now work for plain link lists.
 - **Imported fields + structure** as an embedding input (`mixed`): both blocks are z-scored and weighted to equal total variance. It is available in the Layouts view too.
 - View links and saved settings keep the dimension method and features, the glyph mode and the glyph fields.
-- `test/channels.py` (26 checks, run in CI) and roll-up and `mixed` feature checks in `test/fields.mjs`.
+- `test/channels.py` (26 checks at release, run in CI) and roll-up and `mixed` feature checks in `test/fields.mjs`.
 
 ### Fixed
 - `scripts/release.sh` no longer asks gh for `isLatest`, a field that older gh versions lack and that made the final summary fail after a successful release. It reads the latest release from the REST API instead.
@@ -188,7 +199,8 @@ Field logic integrated from Dabaru v41, then reworked.
   - field profiling, role guessing and row filters;
   - size reductions, up to 60,000 vertices and 600,000 edges.
 
-[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v0.6.0...v1.0.0

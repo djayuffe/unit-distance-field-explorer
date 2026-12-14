@@ -326,7 +326,8 @@ The **outlier score** is the distance to the 10th nearest neighbour in the embed
 
 - *star* is one polygon through every axis, *rose* one wedge per field;
 - each axis runs from the field's 2nd to 98th percentile;
-- *Auto* picks up to 8 informative fields (identifiers and near-copies left out); tick fields to choose your own, up to 12;
+- *Auto* picks up to 8 informative fields (identifiers and near-copies left out). When no field varies, as in vertex-transitive graphs such as Petersen, it uses the embedding components instead. Tick fields to choose your own, up to 12, the embedding components included;
+- the key can be collapsed (−) without turning glyphs off;
 - the key in the top left shows the median vertex;
 - hovering lists a vertex's values with percentiles, and the pinned vertex's panel draws its signature over the median;
 - glyphs are sized to the space available: up to 2,500 are drawn, and in a crowded view only the pinned, hovered and selected vertices get one.
@@ -434,7 +435,7 @@ python3 build.py
 ## Tests
 
 ```
-node test/ingest.mjs                    # all 15 example formats, expected vertex/edge counts (also writes test/fixtures/)
+node test/ingest.mjs                    # all 16 example files, expected vertex/edge counts (also writes test/fixtures/)
 node test/datasets.mjs                  # every dataset, de Grey counts, χ with the page's SAT solver
 python3 test/chi_check.py               # cross-checks each exact χ with python-sat (pip install python-sat)
 node test/bounds.mjs                    # ϑ and χf on known graphs, writes CNF + DRAT proofs

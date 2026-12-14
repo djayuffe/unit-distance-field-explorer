@@ -60,6 +60,13 @@ with sync_playwright() as p:
     link=ev("viewLink().url"); p2=b.new_page(viewport={'width':1200,'height':800}); p2.on('pageerror',lambda e:errs.append('PAGE2 '+str(e)))
     p2.goto(link); p2.wait_for_function("S.g&&S.g.vertices.length===397&&dimReady()",timeout=180000); p2.wait_for_timeout(500)
     ok(p2.evaluate("[$('#cmode').value,S.sizeBy,S.glyph.mode,$('#dimm').value].join()")=='dim:biv,dim:out,star,umap','link reopens with the same channels')
+    # a vertex-transitive graph: no field varies, so the glyph axes fall back on the embedding
+    p2.close(); ev("$('#preset').value='Petersen';$('#preset').dispatchEvent(new Event('change'))"); wait("S.g.vertices.length===10&&S.stats.coreNumbers")
+    ev("S.glyph={mode:'star',fields:[],auto:true};$('#glyphmode').value='star';S.glyphAuto=null"); wait("dimReady()&&glyphData().K===3",60000)
+    ok(ev("glyphData().axes.map(a=>a.name).join()")=='embedding 1,embedding 2,embedding outlier','Petersen: glyph axes fall back on the embedding')
+    pg.click('#tabs >> text="Graph"'); pg.wait_for_timeout(400); pg.click('#glyphkey .gk-head button >> nth=0'); pg.wait_for_timeout(300)
+    ok(pg.locator('#glyphkey svg').count()==0 and pg.get_attribute('#glyphkey .gk-head button >> nth=0','aria-expanded')=='false','glyph key collapses')
+    pg.click('#glyphkey .gk-head button >> nth=0'); pg.wait_for_timeout(300); ok(pg.locator('#glyphkey svg').count()==1,'and expands again')
     # outlier score against brute force
     w=ev("""(()=>{const n=2000,x=new Float32Array(n),y=new Float32Array(n);let a=7;const r=()=>{a=(a*16807)%2147483647;return a/2147483647;};for(let i=0;i<n;i++){x[i]=r()**2*3;y[i]=r();}
       const o=knnOutlier(x,y,10),b=new Float32Array(n);for(let i=0;i<n;i++){const d=[];for(let j=0;j<n;j++)if(j!==i)d.push((x[j]-x[i])**2+(y[j]-y[i])**2);d.sort((p,q)=>p-q);b[i]=Math.sqrt(d[9]);}

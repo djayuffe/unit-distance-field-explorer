@@ -11,7 +11,7 @@ const DIM_SRC=[['auto','auto (exact graphs: Galois conjugates; otherwise fields 
 const DIM_NAMES={'dim:1':'embedding 1','dim:2':'embedding 2','dim:out':'embedding outlier score','dim:rad':'embedding distance from centre'};
 Object.assign(SIZE_NAMES,DIM_NAMES);
 JOBNAME.chan='dimensions';
-const GLYPH_MAX=2500,GLYPH_SKIP=new Set(['x','y','component','colour class','embedding 1','embedding 2','embedding outlier']);
+const GLYPH_MAX=2500,GLYPH_SKIP=new Set(['x','y','component','colour class']),EMB_FIELDS=['embedding 1','embedding 2','embedding outlier'];
 const dimLabel=m=>(DIM_METHODS.find(d=>d[0]===m)||[m,m])[1];
 const srcLabel=s=>(DIM_SRC.find(d=>d[0]===s)||[s,s])[1];
 const dimReady=()=>!!(S.dimc&&S.g&&S.dimc.gen===S.gen);
@@ -124,7 +124,7 @@ function glyphCandidates(){return vertexFields().filter(f=>!GLYPH_SKIP.has(f.nam
    vertices; imported fields before structural ones; ranked by their strongest relationship when the Data fields
    view has analysed the graph's vertices */
 function autoGlyphFields(){
- const F=glyphCandidates(),n=S.g.vertices.length,step=Math.max(1,Math.floor(n/3000)),seen=Math.ceil(n/step),out=[];
+ const F=glyphCandidates().filter(f=>!EMB_FIELDS.includes(f.name)),n=S.g.vertices.length,step=Math.max(1,Math.floor(n/3000)),seen=Math.ceil(n/step),out=[];
  const rel=new Map();if(typeof FD!=='undefined'&&FD.res&&FD.res.fields){const r=FD.res,N=r.fields.length;r.fields.forEach((f,i)=>{let m=0;for(let j=0;j<N;j++)if(j!==i)m=Math.max(m,r.matrix[i*N+j]||0);rel.set(f,m);});}
  const structural=new Set(['degree','core number','local clustering']);
  for(const f of F){let fill=0,num=0,ints=0;const vals=new Set(),all=new Set();for(let i=0;i<n;i+=step){const v=f.get(i);if(!okVal(v))continue;fill++;const x=Number(v);if(Number.isFinite(x)){num++;if(Number.isInteger(x))ints++;}if(vals.size<=64)vals.add(String(v));all.add(String(v));}
@@ -136,6 +136,8 @@ function autoGlyphFields(){
  for(const x of out){if(pick.length>=8)break;const i=ix(x.name);if(r&&i>=0&&pick.some(p=>{const j=ix(p);return j>=0&&Math.max(r.matrix[i*r.fields.length+j]||0,r.matrix[j*r.fields.length+i]||0)>=.9;}))continue;
   if(/^net\./.test(x.name)&&!r)continue; // derived from a field already on the list
   pick.push(x.name);}
+ // vertex-transitive and other uniform graphs leave nothing that varies: fall back on the embedding, which always does
+ if(pick.length<3&&dimReady())for(const f of EMB_FIELDS)if(pick.length<8&&!pick.includes(f))pick.push(f);
  return pick;
 }
 function glyphAxis(f,n){
@@ -185,7 +187,7 @@ function glyphPlan(X,Y,w,h){
  return{vis,R,note};
 }
 function drawGlyphs(c,X,Y,w,h){
- const G=S.glyph;if(G.mode==='off'||!S.g)return'';const D=glyphData();if(!D.K)return'no field qualifies: choose fields under Dimensions ▾';
+ const G=S.glyph;if(G.mode==='off'||!S.g)return'';const D=glyphData();if(!D.K){if(G.auto&&!dimReady()){if(!S.dimPending)computeDim();return'no vertex field varies here: computing the dimensions to use as glyph axes…';}return'no field qualifies: choose fields under Dimensions ▾';}
  const{vis,R,note}=glyphPlan(X,Y,w,h),{cols}=colours(),ang=glyphAngles(D.K),by=new Map();
  for(const i of vis){let a=by.get(cols[i]);if(!a)by.set(cols[i],a=[]);a.push(i);}
  c.save();c.lineJoin='round';
@@ -205,7 +207,7 @@ const SVGNS='http://www.w3.org/2000/svg';
 function svgEl(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.append(e);return e;}
 function glyphSVG(D,series,{size=170,labels=true}={}){
  const pad=labels?92:6,W=size+2*pad,H=size+(labels?34:12),cx=W/2,cy=H/2,R=size/2-4,ang=glyphAngles(D.K),r0=.14;
- const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img'});
+ const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'Signature over '+D.axes.map(a=>a.name).join(', ')});
  svgEl('circle',{cx,cy,r:R,fill:'none',stroke:'#2b4558'},svg);svgEl('circle',{cx,cy,r:R*(r0+(1-r0)*.5),fill:'none',stroke:'#1c3242','stroke-dasharray':'2 3'},svg);
  D.axes.forEach((a,k)=>{const x=cx+Math.cos(ang[k])*R,y=cy+Math.sin(ang[k])*R;svgEl('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:'#1f3647'},svg);
   if(labels){const lx=cx+Math.cos(ang[k])*(R+7),ly=cy+Math.sin(ang[k])*(R+7),co=Math.cos(ang[k]),t=svgEl('text',{x:lx,y:ly+3.5,'text-anchor':Math.abs(co)<.3?'middle':co>0?'start':'end','font-size':10.5,fill:'#a9bfcf','font-family':'ui-monospace,Menlo,monospace'},svg);t.textContent=a.name.length>14?a.name.slice(0,13)+'…':a.name;
@@ -242,9 +244,11 @@ function selSignature(card){
 function renderGlyphKey(note){
  const box=$('#glyphkey');if(!box)return;const on=S.glyph.mode!=='off'&&S.g&&S.tab==='Graph';
  if(!on){if(!box.hidden)box.hidden=true;return;}
- const D=glyphData(),key=D.key+'|'+S.glyph.mode+'|'+note;if(box.__k===key&&!box.hidden)return;box.__k=key;box.hidden=false;box.replaceChildren();
+ const D=glyphData(),key=D.key+'|'+S.glyph.mode+'|'+note+'|'+!!S.glyphKeyMin;if(box.__k===key&&!box.hidden)return;box.__k=key;box.hidden=false;box.replaceChildren();
  const head=el('div',undefined,box);head.className='gk-head';el('b','Glyph',head);el('span',S.glyph.mode==='rose'?'one wedge per field':'star through every field',head).className='hint';
+ const mn=el('button',S.glyphKeyMin?'+':'−',head);mn.setAttribute('aria-label',S.glyphKeyMin?'Show the glyph key':'Collapse the glyph key');mn.setAttribute('aria-expanded',String(!S.glyphKeyMin));mn.onclick=()=>{S.glyphKeyMin=!S.glyphKeyMin;box.__k='';};
  const x=el('button','×',head);x.setAttribute('aria-label','Turn glyphs off');x.onclick=()=>{S.glyph.mode='off';$('#glyphmode').value='off';savePrefs();};
+ if(S.glyphKeyMin)return;
  if(!D.K){el('p',note,box).className='hint';return;}
  box.append(glyphSVG(D,[{vals:glyphMedian(D),colour:'#8ea6b8',fill:true}],{size:118}));
  el('p','Grey: the median vertex. Hover a vertex for its values; pin it to compare.'+(note?' '+note:''),box).className='hint';

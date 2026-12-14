@@ -405,7 +405,7 @@ flowchart LR
 - `glyphAxis` maps a field to [0, 1]:
   - numbers between their 2nd and 98th percentiles, on a log scale when positive and spanning three decades;
   - categories (top 15 + other) ordered by their mean of embedding 1, or by frequency without one.
-- `autoGlyphFields` keeps fields that are filled in 30 %+ of vertices: numbers with 3+ values, or categories with 2 to 16. It drops identifiers and, when the Data fields matrix is available, near-copies (score ≥ 0.9).
+- `autoGlyphFields` keeps fields that are filled in 30 %+ of vertices: numbers with 3+ values, or categories with 2 to 16. It drops identifiers and, when the Data fields matrix is available, near-copies (score ≥ 0.9). When fewer than three remain, it adds the embedding fields, computing the dimensions first if needed.
 - `glyphShape` writes the geometry into any path sink, a `Path2D` or the `SvgPath` recorder, so canvas and SVG export draw the same thing.
 - `glyphPlan` chooses which vertices in view get a glyph (all of them up to 2,500; otherwise pinned, hovered and selected) and the radius, clamp(0.42 √(area / count), 7, 30) · √(vertex size).
 - `glyphSVG` draws signature comparisons for the key, the inspector and the selection card.
@@ -525,7 +525,7 @@ Tabs are ARIA tablists, and the URL hash names the open tab. `show(tab)` lazily 
 
 | Test | Checks |
 |---|---|
-| `test/ingest.mjs` | all 15 example formats parse to the expected vertex and edge counts; writes `test/fixtures/` |
+| `test/ingest.mjs` | all 16 example files parse to the expected vertex and edge counts; writes `test/fixtures/` |
 | `test/datasets.mjs` | every dataset builds; de Grey counts (Sa 397/1974, Y 791/3938, G 1581/7877); χ with the page's SAT solver |
 | `test/chi_check.py` | each exact χ cross-checked with python-sat |
 | `test/bounds.mjs` | ϑ and χf on graphs with known values; writes CNF and DRAT proofs |
