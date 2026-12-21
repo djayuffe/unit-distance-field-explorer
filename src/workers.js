@@ -59,6 +59,8 @@ if(typeof document==='undefined')self.onmessage=({data})=>{
     else if(data.cmd==='fields.parallel')reply('parallel',{par:FieldML.parallel(st.enc,data.fields)});
     else if(data.cmd==='fields.rows'){const c=st.table.columns,rows=data.rows.map(r=>st.table.rows[r]);reply('rows',{columns:c,rows});}
    }
+  }else if(data.cmd==='communities'){const t=Date.now();const r=GraphOps.communities(data.n,data.edges,data.opt||{});post('done',{...r,seconds:(Date.now()-t)/1000});
+  }else if(data.cmd==='betweenness'){const t=Date.now();post('done',{values:GraphOps.betweenness(data.n,data.edges),seconds:(Date.now()-t)/1000});
   }else if(data.cmd==='project'){
    const gens=data.gens||null,v=data.verts,e=data.edges;
    for(const key of data.keys){
@@ -67,6 +69,7 @@ if(typeof document==='undefined')self.onmessage=({data})=>{
      let res;
      const opt={...(data.opt||{}),...(data.opts&&data.opts[key]||{}),gens};
      if(Embed.METHODS[key]||/^galois\d+$/.test(key))res=Embed.run(key,v,e,opt,f=>{const now=Date.now();if(now-last>250){last=now;post('progress',{key,f});}});
+     else if(key==='fa2'){const r=GraphOps.fa2(v,e,opt,f=>{const now=Date.now();if(now-last>250){last=now;post('progress',{key,f});}});res={pos:Embed.normalize(r.pos),info:{input:'graph structure',settings:r.settings}};}
      else{let raw;if(key==='force'){const l=new Dim.LiveForce(v,e),n=v.length,steps=n>20000?40:n>3000?150:600;for(let s=0;s<steps;s+=10){l.step(10);post('progress',{key,f:s/steps});}raw=l.getPositions();}else raw=key==='fr'?Dim.forceLayout(v,e):PM.extraProjection(key,v,e);if(!raw||raw.length!==v.length)throw Error('no layout produced');res={pos:Embed.normalize(raw),info:{input:'graph structure'}};}
      res.info.seconds=(Date.now()-t)/1000;
      post('layout',{key,pos:res.pos,info:res.info,quality:Embed.quality(res.pos,e)});

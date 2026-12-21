@@ -6,6 +6,33 @@ The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.ht
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-21
+
+Sigma.js and graphology, integrated the way the NTEB network mapper uses them.
+
+### Added
+- **Sigma.js renderer** (View ▾ → Renderer → *Sigma.js*), using sigma 3.0.3 on a graphology graph:
+  - hovering highlights the vertex's neighbourhood and hides the other edges;
+  - vertices can be dragged, and the layout keeps the new position;
+  - edges have tooltips (endpoints, degrees, weight, length in the layout, exact unit edges marked), up to 50,000 edges;
+  - edges can be straight or curved (`@sigma/edge-curve`), set in View ▾;
+  - labels are placed by sigma's density grid;
+  - edges are hidden while moving above 30,000 edges.
+  - The overlay (glyphs, selection rings, the shortest path's end rings, the pinned ring, tooltips) is mapped through sigma's camera. Colours, sizes, focus, selection fading, embedding channels and communities carry over.
+  - The zoom buttons, the arrow keys, Fit and *Centre* drive sigma's camera.
+- **ForceAtlas2 ▶** (any renderer) runs graphology ForceAtlas2 live in a web worker, with settings inferred from the graph and Barnes–Hut on large graphs. Pressing it again keeps the result as the *ForceAtlas2* layout.
+- **ForceAtlas2 layout** (worker; also in the Layouts view and gallery): seeded, 80 to 600 iterations depending on size, then a noverlap pass up to 8,000 vertices.
+- **Communities** (*Colour: communities (Louvain)*): graphology Louvain in a worker, renumbered by size, with the modularity Q in the legend. The 8 largest communities get the categorical palette and the rest fold into one colour. `community` (C1, C2, …) becomes a vertex field for queries, glyphs, CSV and the Data fields view.
+- **Betweenness centrality** (*Size: betweenness centrality*): normalised, in a worker, up to 8,000 vertices. It is also a vertex field.
+- **Shortest path** (every renderer): pin a vertex, press `p` or *Shortest path from here*, then click the target. The breadth-first path is drawn, and in Sigma its edges are lit. Esc clears it.
+- `src/graphops.js`: ForceAtlas2, noverlap, Louvain and betweenness on graphology, in the page and in workers.
+- `vendor/` rebuilds the minified bundles from npm with pinned versions (`npm install && npm run build`). `THIRD_PARTY_NOTICES.md` holds the MIT licences of sigma, @sigma/edge-curve, graphology and the graphology libraries.
+- Tests: `test/graphops.mjs` (Louvain finds the exact optimum on two joined cliques, ForceAtlas2 separates them deterministically, betweenness on a path) and `test/sigma.py` (20 checks, including 30,000 vertices). Both run in CI.
+
+### Changed
+- The worker library blob now prepends the graphology bundle, so every worker can run graphology.
+- `index.html` grows to about 980 KB with the two bundles (about 250 KB minified).
+
 ## [1.1.1] — 2026-12-14
 
 ### Changed
@@ -199,7 +226,8 @@ Field logic integrated from Dabaru v41, then reworked.
   - field profiling, role guessing and row filters;
   - size reductions, up to 60,000 vertices and 600,000 edges.
 
-[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.0...v1.0.1

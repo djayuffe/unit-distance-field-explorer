@@ -1,10 +1,10 @@
 # Unit Distance Field Explorer
 
-[![release](https://img.shields.io/github/v/release/djayuffe/unit-distance-field-explorer?color=338ced)](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest) [![test](https://github.com/djayuffe/unit-distance-field-explorer/actions/workflows/test.yml/badge.svg)](https://github.com/djayuffe/unit-distance-field-explorer/actions/workflows/test.yml) [![licence](https://img.shields.io/badge/licence-MIT-338ced)](LICENSE) ![single file](https://img.shields.io/badge/app-one%20HTML%20file-00a888) ![dependencies](https://img.shields.io/badge/dependencies-none-00a888)
+[![release](https://img.shields.io/github/v/release/djayuffe/unit-distance-field-explorer?color=338ced)](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest) [![test](https://github.com/djayuffe/unit-distance-field-explorer/actions/workflows/test.yml/badge.svg)](https://github.com/djayuffe/unit-distance-field-explorer/actions/workflows/test.yml) [![licence](https://img.shields.io/badge/licence-MIT-338ced)](LICENSE) ![single file](https://img.shields.io/badge/app-one%20HTML%20file-00a888) ![offline](https://img.shields.io/badge/runs-offline-00a888) ![sigma](https://img.shields.io/badge/render-sigma.js%20%2B%20WebGL2-338ced)
 
 A single-file web app for **unit-distance graphs over radical number fields** ℚ(√g₁, …, √g₅), the setting of the Hadwiger–Nelson problem (the chromatic number of the plane). It is also a general **graph and data workbench**: an importer that takes any CSV, JSON or graph file, an exact SAT colouring engine, spectral and semidefinite bounds, 27 layouts with quality scoring, and field-relationship analysis for tabular data.
 
-**[Open the app](https://djayuffe.github.io/unit-distance-field-explorer/)**, or download `index.html` from the [latest release](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest) and open it from disk. Nothing else is needed: no server, no network, no dependencies.
+**[Open the app](https://djayuffe.github.io/unit-distance-field-explorer/)**, or download `index.html` from the [latest release](https://github.com/djayuffe/unit-distance-field-explorer/releases/latest) and open it from disk. Nothing else is needed: no server, no network. The MIT-licensed sigma.js and graphology libraries are bundled into the page.
 
 ![Graph view: de Grey's graph Sa (397 vertices, 1,974 exact unit edges) with its DSATUR colouring](docs/screenshots/graph.png)
 
@@ -44,6 +44,7 @@ A single-file web app for **unit-distance graphs over radical number fields** �
 - **27 layouts, scored.** PCA, MDS, stress majorisation, Kamada–Kawai, spectral, diffusion maps, Isomap, LLE, t-SNE, UMAP and more. Each is scored against graph distances, aligned by Procrustes, and comparable side by side.
 - **Field relationships.** Chance-adjusted mutual information, functional dependencies, contradictions and suggested mappings for any table.
 - **Dimensions as channels, glyph signatures.** A reduction of the vertices' features drives colour (including a bivariate map), size (including an outlier score), queries and glyphs. Glyphs draw every vertex's fields as a star or rose against the median signature. Field signatures show each field's relationships at a glance.
+- **Sigma.js and graphology.** A sigma renderer (hover neighbourhoods, drag, edge tooltips, curved edges), live ForceAtlas2, Louvain communities, betweenness centrality and shortest paths.
 - **Graph tools.** A WebGL2 renderer, query selection, focus, size by field, a minimap, collision-free labels and view links.
 
 ## Quick start
@@ -67,7 +68,10 @@ To build from source, see [Build](#build). For how the app works inside, see [AR
 <br>• size is the embedding outlier score;
 <br>• each star is a vertex's eight fields.
 <br>The pinned router's signature is drawn over the median. | ![Field signatures](docs/screenshots/field-signatures.png) **Field signatures.** One rose per field: a wedge for each other field, sized by the relationship score, with the strongest partner outlined. site ↔ region is open as the pair. |
-| ![Proof](docs/screenshots/proof.png) **Proof.** The χ(plane) ≥ 5 pipeline running, with the live SAT search chart. | |
+| ![Sigma](docs/screenshots/sigma.png) **Sigma.js.** The network inventory in the Sigma renderer:
+<br>• ForceAtlas2 + noverlap layout, curved edges;
+<br>• Louvain communities (Q = 0.661) as colour, betweenness as size;
+<br>• the shortest path between the two farthest vertices lit in amber. | ![Proof](docs/screenshots/proof.png) **Proof.** The χ(plane) ≥ 5 pipeline running, with the live SAT search chart. |
 
 ## Features
 
@@ -113,6 +117,16 @@ CSV, TSV, semicolon and whitespace files, JSON, NDJSON, GeoJSON, GraphML, GEXF, 
 
 ### Graph view
 
+- **Sigma.js renderer** (View ▾ → Renderer):
+  - sigma 3 on a graphology graph;
+  - hovering highlights a vertex's neighbourhood; vertices can be dragged, and the layout keeps the move;
+  - edge tooltips up to 50,000 edges; straight or curved edges;
+  - sigma's label grid, and edges hidden while moving on large graphs;
+  - glyphs, selection rings, tooltips and the colour, size and embedding channels all carry over.
+  - Box selection stays in the built-in renderers (in Sigma, Ctrl-click or query).
+- **ForceAtlas2 ▶**: graphology ForceAtlas2 live in a web worker (Barnes–Hut on large graphs), in any renderer; press again to keep it as a layout.
+- **Communities and centrality**: *Colour: communities (Louvain)* with the modularity Q, *Size: betweenness centrality* (up to 8,000 vertices); both become vertex fields (`community = C1`, `betweenness > 0.1`).
+- **Shortest path**: pin a vertex, press `p`, click the target; Esc clears.
 - **Renderer.** WebGL2 above 2,000 vertices: positions sit in a float texture, so all edges are drawn in one call, and only redrawn when something changes. The page falls back to a cached 2D canvas when WebGL2 is missing or runs in software.
 - **Navigation.** Pan, zoom (wheel, pinch, buttons, keys), find a vertex, and a details panel for the pinned vertex with clickable neighbours.
 - **Colour** by:
@@ -176,7 +190,7 @@ Every method is deterministic (seeded) and runs in a worker with progress.
   - LLE (shift-invert);
   - t-SNE (perplexity calibration, early exaggeration, gains), exact below 1,500 vertices and Barnes–Hut up to 20,000;
   - UMAP (fuzzy kNN graph, a and b fitted to min_dist, negative sampling).
-- **Graph layouts**: live force, Fruchterman–Reingold, circle, gadget, radial BFS, degree shells, BFS tree, Poincaré tree, grid, sunflower and Hilbert curve.
+- **Graph layouts**: live force, Fruchterman–Reingold, ForceAtlas2 (graphology, then noverlap), circle, gadget, radial BFS, degree shells, BFS tree, Poincaré tree, grid, sunflower and Hilbert curve.
 - **Input features**:
   - the Galois conjugates of the exact coordinates (Minkowski embedding);
   - field coefficients or plain coordinates;
@@ -383,6 +397,7 @@ The Proof tab follows de Grey (2018):
 | arrow keys | pan |
 | `f` | centre the pinned vertex |
 | `[` `]` · Enter | step round the pinned vertex's neighbours · move there |
+| `p` · `Esc` | shortest path from the pinned vertex (then click the target) · clear it |
 | `n` · `i` · `s` | add neighbours · isolate the selection · select mode |
 | `Esc` | clear the selection, then unpin |
 | Shift-drag | box selection |
@@ -418,6 +433,8 @@ Display and layout settings (vertex size, edge opacity, labels, renderer, effect
 | t-SNE | exact to 1,500 vertices, Barnes–Hut to 20,000 |
 | Isomap, kernel PCA, stress, Kamada–Kawai, Sammon, LLE | 6,000, 2,500, 2,500, 1,000, 1,500, 1,500 vertices |
 | PCA, MDS (landmark above 2,500), spectral, diffusion, UMAP | 60,000 vertices |
+| Sigma.js | edge tooltips up to 50,000 edges; edges hidden while moving above 30,000 |
+| Betweenness centrality | 8,000 vertices |
 | Glyphs | 2,500 drawn at once (more in view: the pinned, hovered and selected ones), 12 fields |
 
 More detail is in [ARCHITECTURE.md § Limits](ARCHITECTURE.md#limits).
@@ -446,6 +463,8 @@ python3 test/generate_big.py            # large inputs for scaling (written to t
 python3 test/browser.py test/out/big_ba.txt test/out/big_lattice.csv   # end-to-end in headless Chromium (playwright)
 python3 test/ui.py                      # charts, keyboard, search, details, export, datasets, proof progress, gallery
 python3 test/channels.py                # dimensions → colour/size/queries, glyphs, field signatures, links, outlier score vs brute force
+node test/graphops.mjs                  # ForceAtlas2, Louvain (exact optimum), betweenness through the bundled graphology
+python3 test/sigma.py                   # Sigma renderer: hover, pin, drag, edge tips, curves, communities, paths, live ForceAtlas2, 30,000 vertices
 python3 test/proof.py                   # runs the Proof tab, about 2 minutes
 ```
 
@@ -463,6 +482,8 @@ scripts/            release.sh (tag + GitHub release), publish.sh (public + Page
 ARCHITECTURE.md     how it works inside
 CHANGELOG.md        release history
 LICENSE             MIT
+THIRD_PARTY_NOTICES.md  licences of the bundled sigma.js and graphology packages
+vendor/             pinned npm versions and the recipe that rebuilds src/vendor-*.js
 CITATION.cff        citation metadata
 .github/workflows/  test.yml: build check, engine tests, cross-checks, browser tests
 .nojekyll           serve the repository root on GitHub Pages as is
@@ -485,6 +506,10 @@ src/                engine and UI:
   datafields.js       Data fields view
   graphux.js          selection, queries, focus, size, minimap, links
   channels.js         dimensions → colour/size channels, glyph and field signatures
+  graphops.js         ForceAtlas2, noverlap, Louvain, betweenness on graphology (page and workers)
+  sigmaview.js        Sigma.js renderer, live ForceAtlas2, communities, betweenness, shortest paths
+  vendor-graphkit.js  graphology bundle (generated from vendor/)
+  vendor-sigmakit.js  sigma.js bundle (generated from vendor/)
   codemap.js          Code map view and startup
   page.html           template
 original/           the original Q(√2,√3,√5,√11) explorer this grew out of; layout and shader code is reused
@@ -527,6 +552,7 @@ scripts/release.sh                                    # tag v1.1.0, push, create
 - N. X. Vinh, J. Epps and J. Bailey, *Information theoretic measures for clusterings comparison* (adjusted mutual information), JMLR 11 (2010).
 - `original/` is the author's first *Exact unit directions — ℚ(√2, √3, √5, √11)* explorer, published as a claude.ai artifact under the handle purpletwilight21858029. Its layouts, projections and shaders are reused, and the Code map tab shows its source.
 - Field-relationship, chain and network-semantics logic adapted from Dabaru v41.
+- Sigma.js and graphology usage (renderer, reducers, ForceAtlas2, noverlap, Louvain, betweenness, paths) follows the author's NTEB network mapper. [sigma.js](https://www.sigmajs.org) by Alexis Jacomy, Guillaume Plique and Benoît Simard; [graphology](https://graphology.github.io) by Guillaume Plique.
 
 ## Citing
 
@@ -534,4 +560,4 @@ If you use the app or its results in your work, cite it with the metadata in [`C
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Ulf Bertilsson. This covers everything in the repository, including `original/` and the built `index.html`.
+[MIT](LICENSE) © 2026 Ulf Bertilsson. This covers everything in the repository, including `original/` and the built `index.html`, except the bundled third-party libraries in `src/vendor-*.js`: sigma.js, @sigma/edge-curve, graphology and the graphology libraries. Those are under their own MIT licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

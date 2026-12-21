@@ -1,0 +1,18 @@
+{
+ "name": "udfe-vendor",
+ "private": true,
+ "description": "Rebuilds vendor/graphkit.js and vendor/sigmakit.js",
+ "scripts": {
+  "build": "esbuild graphkit.entry.mjs --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=graphkit.min.js && esbuild sigmakit.entry.mjs --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=sigmakit.min.js && node wrap.mjs"
+ },
+ "devDependencies": {
+  "sigma": "3.0.3",
+  "@sigma/edge-curve": "3.1.0",
+  "graphology": "0.26.0",
+  "graphology-layout-forceatlas2": "0.10.1",
+  "graphology-layout-noverlap": "0.4.2",
+  "graphology-communities-louvain": "2.0.2",
+  "graphology-metrics": "2.4.2",
+  "esbuild": "0.28.2"
+ }
+}

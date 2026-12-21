@@ -19,7 +19,7 @@ const PRESETS={
  'ℚ (rationals)':{gens:[],ts:lines(['1/2','1/3','2/3','1/4','3/4','1/5','2/5','1/7','2','3'])}
 };
 const S={F:null,g:null,dirs:[],sorted:[],pair:0,play:true,adj:[],color:[],exact:null,stats:{},layouts:{},proj:'geometric',pos:[],view:{s:1,x:0,y:0},hover:-1,pin:-1,tab:'Graph',gen:0,vsize:1,ealpha:1,labels:'auto',renderer:'auto',emode:'plain',dirHover:-1,glGen:-1,inspected:-1,history:[],meta:{},colorCache:null,coloringVer:0,edgeLayer:null,live:null,coloring:null,proofText:null,spectrum:null,bounds:{},fx:true,plasma:true,abstract:false};
-const LIBURL=URL.createObjectURL(new Blob([$('#lib').textContent],{type:'text/javascript'}));
+const LIBURL=URL.createObjectURL(new Blob([$('#vgraph').textContent,'\n',$('#lib').textContent],{type:'text/javascript'}));
 const jobs={};
 const toast=(m,kind='info',ms)=>{const box=$('#toasts');if(!box)return;const t=el('div',undefined,box);t.className='toast '+kind;t.setAttribute('role',kind==='error'?'alert':'status');el('span',m,t);const x=el('button','×',t);x.setAttribute('aria-label','Dismiss');x.onclick=()=>t.remove();if(kind!=='error'||ms)setTimeout(()=>t.remove(),ms||(kind==='warn'?8000:4500));while(box.children.length>4)box.firstChild.remove();};
 addEventListener('error',e=>{if(e.message&&!/ResizeObserver/.test(e.message))toast('Unexpected error: '+e.message,'error');});
@@ -158,6 +158,7 @@ const NONE='#33414d';
 function vertexColors(m){
  const n=S.g.vertices.length,scale=(lo,hi,title)=>{S.legend={ramp:true,lo,hi,title};};S.legend=null;
  if(m.startsWith('dim:'))return dimColours(m);
+ if(m==='community')return commColours();
  if(m==='exact'&&S.coloring){S.legend={cat:true,title:'solver colouring',items:[...new Set(S.coloring)].sort((a,b)=>a-b).slice(0,24).map(c=>['c'+(c+1),cat(c)])};return S.coloring.map(c=>cat(c));}
  if(m==='degree'){const d=S.adj.map(a=>a.length),mx=Math.max(1,maxOf(d)),mn=minOf(d);scale(I(mn),I(mx),'degree (√ scale)');return d.map(x=>ramp(Math.sqrt((x-mn)/Math.max(1,mx-mn))));}
  if(m==='mark'){const M=S.mark;if(!M||!M.set.size){S.legend={note:'Nothing is marked yet: mark vertices from the Data fields view (pair focus or contradictions)'};return S.g.vertices.map(()=>NONE);}S.legend={cat:true,title:M.title,items:[[M.label+' ('+I(M.set.size)+')','#ffd183'],['other vertices','#2c4556']]};return Array.from({length:n},(_,i)=>M.set.has(i)?'#ffd183':'#2c4556');}
@@ -176,7 +177,7 @@ function vertexColors(m){
  return S.color.map(c=>cat(c));
 }
 function colours(){
- const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'')+'|'+focusKey()+'|'+sizeKey()+'|'+(m.startsWith('dim:')?S.dimcVer+':'+dimReady():'');
+ const m=$('#cmode').value,key=S.gen+'|'+m+'|'+(m==='bfs'?S.pin:'')+'|'+S.coloringVer+'|'+S.emode+'|'+(m==='core'?!!S.stats.coreNumbers:m==='clustering'?!!S.stats.localClustering:m==='distort'?S.proj+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):m==='mark'?S.markVer:'')+'|'+focusKey()+'|'+sizeKey()+'|'+(m.startsWith('dim:')?S.dimcVer+':'+dimReady():'')+(m==='community'?'|'+commReady():'')+'|'+S.pathVer;
  if(S.colorCache&&S.colorCache.key===key)return S.colorCache;
  const base=vertexColors(m),F=focusSet(),cols=F?base.map((c,i)=>F.has(i)?c:DIMC):base,groups=new Map();cols.forEach((c,i)=>{let a=groups.get(c);if(!a)groups.set(c,a=[]);a.push(i);});
  const lg=$('#legend'),L=S.legend;lg.replaceChildren();
@@ -254,12 +255,15 @@ function drawGraph(t){
  const{c,w,h}=fit($('#gc'));c.clearRect(0,0,w,h);if(!S.g||!w)return;
  let target=S.layouts[S.proj];const n=S.pos.length,E=S.g.edges,m=E.length;
  if(S.proj==='force'){if(!S.live)S.live=new Dim.LiveForce(S.g.vertices,S.g.edges);S.live.step(n>3000?1:3);target=Embed.normalize(S.live.getPositions());}
+ if(S.fa2Run)fa2Pull();
  let moved=0;
  if(target&&n===target.length)for(let i=0;i<n;i++){const p=S.pos[i],dx=(target[i].x-p.x)*.14,dy=(target[i].y-p.y)*.14;p.x+=dx;p.y+=dy;const d=Math.abs(dx)+Math.abs(dy);if(d>moved)moved=d;}
- const V=viewArrays(w,h),{X,Y}=V,still=S.proj==='force'?!!S.live.settled:moved*V.s<.05;
  const a=activeV(),{cols,groups,key:ckey}=colours(),ecols=edgeColours(),alpha=eAlpha(m),r=vRadius(n),edges=S.emode!=='off',sz=vertexSizes(),szk=sizeKey();
- const gl=glWanted()?ensureGL():null;$('#gg').style.display=gl?'block':'none';
- if(gl){
+ const sig=sigmaOn()?sigmaView(w,h,moved,{cols,ckey,ecols,alpha,r,sz,szk}):null;if(!sig&&SIG.K)sigmaKill();
+ const V=sig||viewArrays(w,h),{X,Y}=V,still=S.proj==='force'?!!S.live.settled:moved*V.s<.05;
+ const gl=!sig&&glWanted()?ensureGL():null;$('#gg').style.display=gl?'block':'none';
+ if(sig){}
+ else if(gl){
   if(S.glGen!==S.gen){gl.setGraph(n,E);S.glGen=S.gen;S.glCol=S.glE=S.glSz=null;S.glDirty=true;}
   if(S.glSz!==szk){gl.setVertexSizes(sz);S.glSz=szk;}
   if(S.glCol!==ckey){gl.setVertexColors(cols);S.glCol=ckey;}
@@ -279,24 +283,24 @@ function drawGraph(t){
   }
   paintVertices(c,X,Y,groups,r,a>=0?.2:1,sz);
  }
- if(a>=0){
+ if(a>=0&&!sig){
   c.strokeStyle='#d8fffb';c.lineWidth=1.4;c.beginPath();for(const j of S.adj[a]){c.moveTo(X[a],Y[a]);c.lineTo(X[j],Y[j]);}c.stroke();
   for(const i of[...S.adj[a],a]){c.fillStyle=cols[i];c.beginPath();c.arc(X[i],Y[i],i===a?7:5,0,7);c.fill();}
  }
  if(S.pin>=0&&S.pin<n){c.strokeStyle='#ffffff';c.lineWidth=2;c.beginPath();c.arc(X[S.pin],Y[S.pin],11,0,7);c.stroke();}
- if(S.fx&&m&&edges){for(let k=0;k<Math.min(90,m);k++){const[i,j]=E[(k*37)%m],f=(t/2600+k*.618)%1;c.globalAlpha=Math.sin(f*Math.PI)*(a<0||i===a||j===a?.9:.05);c.fillStyle=cols[i];c.beginPath();c.arc(X[i]+(X[j]-X[i])*f,Y[i]+(Y[j]-Y[i])*f,1.7,0,7);c.fill();}c.globalAlpha=1;}
+ if(S.fx&&m&&edges&&!sig){for(let k=0;k<Math.min(90,m);k++){const[i,j]=E[(k*37)%m],f=(t/2600+k*.618)%1;c.globalAlpha=Math.sin(f*Math.PI)*(a<0||i===a||j===a?.9:.05);c.fillStyle=cols[i];c.beginPath();c.arc(X[i]+(X[j]-X[i])*f,Y[i]+(Y[j]-Y[i])*f,1.7,0,7);c.fill();}c.globalAlpha=1;}
  drawOverlay(c,X,Y,w,h,V,moved);
- paintLabels(c,X,Y,w,h);
+ if(!sig)paintLabels(c,X,Y,w,h);
  if(S.inspected!==S.pin||S.inspectedGen!==S.gen)renderInspector();
  const tip=$('#tip'),hv=S.hover;
  if(hv>=0&&hv!==S.pin&&hv<n){const v=S.g.vertices[hv],at=v.attrs?Object.entries(v.attrs).filter(([k])=>k!==S.meta.groupField).slice(0,6).map(([k,x])=>k+': '+x).join('\n'):'';
   tip.style.display='block';tip.textContent=`${v.label??'v'+hv}\nv${hv} · degree ${I(S.adj[hv].length)} · colour ${(S.coloring||S.color)[hv]+1}${S.meta.groupField&&v.group!==undefined?'\n'+S.meta.groupField+': '+v.group:''}${v.exact?'\nx = '+v.exact[0]+'\ny = '+v.exact[1]:''}${at?'\n'+at:''}${glyphTip(hv)}\nclick to pin`;
   const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.max(4,Math.min(w-tw-4,X[hv]+14))+'px';tip.style.top=Math.max(4,Math.min(h-th-4,Y[hv]+12))+'px';}
- else tip.style.display='none';
- if(S.zoomShown!==S.view.s){S.zoomShown=S.view.s;$('#zoomlvl').textContent=Math.round(S.view.s*100)+'%';}
+ else if(!(sig&&sigmaEdgeTip(tip,X,Y,w,h)))tip.style.display='none';
+ const zl=sig?sig.zoom:S.view.s;if(S.zoomShown!==zl){S.zoomShown=zl;$('#zoomlvl').textContent=Math.round(zl*100)+'%';}
 }
 function focusVertex(i){
- const cv=$('#gc'),w=cv.clientWidth,h=cv.clientHeight;if(!w||i<0)return;
+ const cv=$('#gc'),w=cv.clientWidth,h=cv.clientHeight;if(!w||i<0)return;if(sigmaOn()&&sigmaFocus(i))return;
  S.view.s=Math.max(S.view.s,Math.min(60,2.5+Math.sqrt(S.g.vertices.length)/25));const r=Math.min(w,h)*.45*S.view.s,p=(S.layouts[S.proj]||S.pos)[i]||S.pos[i];
  S.view.x=-p.x*r;S.view.y=-p.y*r;
 }
@@ -312,7 +316,7 @@ function renderInspector(){
  if(v.exact){row('x',v.exact[0]);row('y',v.exact[1]);}else if(!S.abstract||S.g.info&&S.g.info.hasCoords){row('x',N(v.x));row('y',N(v.y));}
  if(S.meta.groupField&&v.group!==undefined)row(S.meta.groupField,v.group);
  if(v.attrs)for(const[k,x]of Object.entries(v.attrs).slice(0,14))if(k!==S.meta.groupField)row(k,x);
- glyphInspector(box,i);
+ glyphInspector(box,i);pathButton(box,i);
  const nb=S.adj[i];el('div','Neighbours ('+I(nb.length)+')',box).className='ins-sub';const list=el('div',undefined,box);list.className='ins-nb';
  for(const j of nb.slice(0,60)){const b=el('button',String(S.g.vertices[j].label??'v'+j),list);b.title='v'+j;b.onclick=()=>{S.pin=j;focusVertex(j);};}
  if(nb.length>60)el('span','+ '+I(nb.length-60)+' more',list);
@@ -815,7 +819,7 @@ $('#fx').onchange=e=>{S.fx=e.target.checked;};
 $('#vsize').oninput=e=>{S.vsize=+e.target.value;$('#vsizeval').textContent=S.vsize.toFixed(1)+'×';};
 $('#ealpha').oninput=e=>{S.ealpha=+e.target.value;S.edgeLayer=null;$('#ealphaval').textContent=Math.round(S.ealpha*100)+'%';};
 $('#labels').onchange=e=>{S.labels=e.target.value;};
-$('#renderer').onchange=e=>{S.renderer=e.target.value;if(S.renderer!=='canvas')glFailed=false;S.glGen=-1;S.glDrawn=null;S.edgeLayer=null;};
+$('#renderer').onchange=e=>{S.renderer=e.target.value;S.sigFailed=false;if(S.renderer!=='canvas')glFailed=false;S.glGen=-1;S.glDrawn=null;S.edgeLayer=null;};
 $('#fit').onclick=()=>{S.view={s:1,x:0,y:0};};
 $('#zin').onclick=()=>zoomAt(0,0,S.view.s*1.5);$('#zout').onclick=()=>zoomAt(0,0,S.view.s/1.5);
 $('#gsearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findVertex(e.target.value);}else if(e.key==='Escape'){e.target.value='';$('#gfind').textContent='';e.target.blur();}};
@@ -849,7 +853,7 @@ $('#benchcsv').onclick=()=>{const R=Datasets.all.filter(d=>results[d.name]).map(
   if(drag){const dx=p.x-drag.x,dy=p.y-drag.y;if(drag.moved||Math.hypot(dx,dy)>4){S.view.x+=dx;S.view.y+=dy;drag={...p,moved:true};cv.style.cursor='grabbing';}}else{S.hover=hit(p);cv.style.cursor=S.hover>=0?'pointer':'grab';}};
  const up=e=>{pts.delete(e.pointerId);cv.style.cursor=S.selectMode?'crosshair':'grab';if(pinch){if(pts.size<2)pinch=null;drag=null;return;}
   if(S.band){const b=S.band;S.band=null;if(e.type!=='pointerup')return;if(Math.abs(b.x1-b.x0)<4&&Math.abs(b.y1-b.y0)<4)toggleSel(hit(at(e)));else{const k=selectIn(b.x0,b.y0,b.x1,b.y1,b.add);if(!k)toast('No vertex inside the box');}return;}
-  if(drag&&!drag.moved&&e.type==='pointerup'){const i=hit(at(e));if(drag.toggle)toggleSel(i);else{S.pin=i===S.pin?-1:i;if(S.focusK>0){S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;}}}drag=null;};
+  if(drag&&!drag.moved&&e.type==='pointerup'){const i=hit(at(e));if(drag.toggle)toggleSel(i);else if(!pathTarget(i)){S.pin=i===S.pin?-1:i;if(S.focusK>0){S.colorCache=null;S.edgeCols=null;S.edgeLayer=null;}}}drag=null;};
  cv.onpointerup=up;cv.onpointercancel=up;cv.onpointerleave=()=>{if(!drag)S.hover=-1;};
  cv.addEventListener('wheel',e=>{e.preventDefault();const p=at(e);zoomAt(p.x-p.w/2,p.y-p.h/2,S.view.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)));},{passive:false});
  cv.addEventListener('dblclick',e=>{const p=at(e);zoomAt(p.x-p.w/2,p.y-p.h/2,S.view.s*2);});
@@ -870,8 +874,8 @@ addEventListener('keydown',e=>{
  if(S.tab!=='Graph'||/BUTTON/.test(e.target.tagName))return;
  const pan=60;
  switch(e.key){
-  case'+':case'=':zoomAt(0,0,S.view.s*1.5);break;case'-':case'_':zoomAt(0,0,S.view.s/1.5);break;case'0':S.view={s:1,x:0,y:0};break;
-  case'Escape':if(S.sel.size)clearSel();else{S.pin=-1;S.colorCache=null;}break;case'n':expandSel();break;case'i':isolateSel();break;case's':$('#selmode').click();break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case']':walkStep(1);break;case'[':walkStep(-1);break;case'Enter':if(S.walk&&S.walk.on===S.pin)walkInto();break;case'/':e.preventDefault();$('#gsearch').focus();break;
+  case'+':case'=':zoomAt(0,0,S.view.s*1.5);break;case'-':case'_':zoomAt(0,0,S.view.s/1.5);break;case'0':resetView();break;
+  case'Escape':if(pathClear())break;if(S.sel.size)clearSel();else{S.pin=-1;S.colorCache=null;}break;case'p':pathStart();break;case'n':expandSel();break;case'i':isolateSel();break;case's':$('#selmode').click();break;case'f':if(S.pin>=0)focusVertex(S.pin);break;case']':walkStep(1);break;case'[':walkStep(-1);break;case'Enter':if(S.walk&&S.walk.on===S.pin)walkInto();break;case'/':e.preventDefault();$('#gsearch').focus();break;
   case'ArrowLeft':S.view.x+=pan;break;case'ArrowRight':S.view.x-=pan;break;case'ArrowUp':S.view.y+=pan;break;case'ArrowDown':S.view.y-=pan;break;
   default:return;
  }

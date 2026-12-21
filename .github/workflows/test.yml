@@ -34,6 +34,8 @@ jobs:
         run: node test/fields.mjs
       - name: Embeddings and layouts
         run: node test/embed.mjs
+      - name: Graphology tools (ForceAtlas2, Louvain, betweenness)
+        run: node test/graphops.mjs
       - name: Independent cross-checks (python-sat, RUP)
         run: |
           pip install python-sat
@@ -62,3 +64,5 @@ jobs:
         run: python3 test/ui.py
       - name: Dimensions, glyphs and field signatures
         run: python3 test/channels.py
+      - name: Sigma.js renderer and graphology tools
+        run: python3 test/sigma.py

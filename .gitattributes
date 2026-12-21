@@ -2,3 +2,5 @@
 index.html linguist-generated=true
 test/fixtures/** linguist-generated=true
 *.png binary
+# third-party bundles (sigma.js, graphology), rebuilt from vendor/
+src/vendor-*.js linguist-vendored=true

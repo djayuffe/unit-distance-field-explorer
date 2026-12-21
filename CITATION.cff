@@ -11,8 +11,8 @@ abstract: >-
 authors:
   - given-names: Ulf
     family-names: Bertilsson
-version: 1.1.1
-date-released: 2026-12-14
+version: 1.2.0
+date-released: 2026-12-21
 license: MIT
 repository-code: "https://github.com/djayuffe/unit-distance-field-explorer"
 url: "https://djayuffe.github.io/unit-distance-field-explorer/"

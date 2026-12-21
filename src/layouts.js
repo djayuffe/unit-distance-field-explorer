@@ -3,6 +3,7 @@ const PROJ_BASE=[
  ['geometric','Geometric','Coordinates','Exact algebraic coordinates; imported graphs use their own x and y'],
  ['force','Force (live)','Graph layouts','Live damped springs with grid-accelerated repulsion'],
  ['fr','Fruchterman–Reingold','Graph layouts','Annealed spring embedder'],
+ ['fa2','ForceAtlas2','Graph layouts','graphology ForceAtlas2 (Barnes–Hut above 2,000 vertices, settings inferred from the graph), then noverlap; ForceAtlas2 ▶ in the Graph view runs it live'],
  ['circular','Circle','Graph layouts','Equal-angle circular arrangement'],
  ['spindle','Gadget','Graph layouts','Moser vertices grouped inside an outer ring'],
  ['radial','Radial BFS','Graph layouts','Shortest-path distance rings from a high-degree root'],
@@ -115,6 +116,8 @@ function vertexFields(){
  if(S.meta.groupField)out.push({name:S.meta.groupField,get:i=>g.vertices[i].group});
  const keys=new Set();for(let i=0;i<Math.min(n,5000);i++){const a=g.vertices[i].attrs;if(a)for(const k in a)if(k!==S.meta.groupField)keys.add(k);}
  for(const k of keys)out.push({name:k,get:i=>{const a=g.vertices[i].attrs;return a?a[k]:undefined;}});
+ if(typeof commReady==='function'&&commReady()){const C=S.comm;out.push({name:'community',get:i=>'C'+(C.labels[i]+1)});}
+ if(S.btw&&S.btw.gen===S.gen){const B=S.btw.v;out.push({name:'betweenness',get:i=>B[i]});}
  if(typeof dimReady==='function'&&dimReady()){const D=S.dimc;out.push({name:'embedding 1',get:i=>D.c1[i]},{name:'embedding 2',get:i=>D.c2[i]},{name:'embedding outlier',get:i=>D.out[i]});}
  return out;
 }

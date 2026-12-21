@@ -25,13 +25,14 @@ function sizeOptions(){
   if(seen&&num>=seen*.9)el('option',f,sel).value='num:'+f;}
  S.sizeBy=[...sel.options].some(o=>o.value===cur)?cur:'uniform';sel.value=S.sizeBy;
 }
-const sizeKey=()=>S.sizeBy==='uniform'||!S.g?'':[S.gen,S.sizeBy,S.sizeBy==='core'?!!S.stats.coreNumbers:S.sizeBy==='clustering'?!!S.stats.localClustering:S.sizeBy==='distort'?S.proj+':'+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):S.sizeBy.startsWith('dim:')?S.dimcVer+':'+dimReady():''].join('|');
+const sizeKey=()=>S.sizeBy==='uniform'||!S.g?'':[S.gen,S.sizeBy,S.sizeBy==='core'?!!S.stats.coreNumbers:S.sizeBy==='clustering'?!!S.stats.localClustering:S.sizeBy==='distort'?S.proj+':'+!!(S.linfo[S.proj]&&S.linfo[S.proj].quality&&S.linfo[S.proj].quality.local):S.sizeBy.startsWith('dim:')?S.dimcVer+':'+dimReady():S.sizeBy==='betweenness'?String(!!(S.btw&&S.btw.gen===S.gen)):''].join('|');
 function vertexSizes(){
  const key=sizeKey();if(!key)return null;if(S.sizeCache&&S.sizeCache.key===key)return S.sizeCache.sz;
  const n=S.g.vertices.length,m=S.sizeBy;let get=null;
  if(m==='degree')get=i=>S.adj[i].length;else if(m==='core'&&S.stats.coreNumbers)get=i=>S.stats.coreNumbers[i];else if(m==='clustering'&&S.stats.localClustering)get=i=>S.stats.localClustering[i];
  else if(m==='distort'){const q=S.linfo[S.proj]&&S.linfo[S.proj].quality;if(q&&q.local)get=i=>q.local[i];}
  else if(m.startsWith('dim:'))get=dimSizeGetter(m);
+ else if(m==='betweenness')get=btwGetter();
  else if(m.startsWith('num:')){const f=m.slice(4),g=f===S.meta.groupField?v=>v.group:v=>v.attrs?.[f];get=i=>{const x=g(S.g.vertices[i]);return x===undefined||x===null||x===''?NaN:Number(x);};}
  let sz=null;
  if(get){const vals=new Float64Array(n);for(let i=0;i<n;i++)vals[i]=get(i);const fin=Array.from(vals).filter(Number.isFinite).sort((a,b)=>a-b);
@@ -117,10 +118,10 @@ function selCard(){
 }
 /* overlay drawn on top of either renderer: selection rings, the selection box, the minimap */
 function drawOverlay(c,X,Y,w,h,V,moved){
- const n=X.length,gnote=drawGlyphs(c,X,Y,w,h);renderGlyphKey(gnote);
+ const n=X.length,gnote=drawGlyphs(c,X,Y,w,h);renderGlyphKey(gnote);drawPath(c,X,Y,V.sigma);
  if(S.sel.size&&S.sel.size<=8000){c.strokeStyle='#ffd183';c.lineWidth=1.3;c.beginPath();const r=vRadius(n)+2.5;for(const i of S.sel){if(X[i]<-10||X[i]>w+10||Y[i]<-10||Y[i]>h+10)continue;c.moveTo(X[i]+r,Y[i]);c.arc(X[i],Y[i],r,0,6.2832);}c.stroke();}
  const b=S.band;if(b){c.fillStyle='rgba(255,209,131,.08)';c.strokeStyle='#ffd183';c.lineWidth=1;c.setLineDash([4,3]);const x=Math.min(b.x0,b.x1),y=Math.min(b.y0,b.y1);c.fillRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.strokeRect(x,y,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));c.setLineDash([]);}
- drawMinimap(w,h,V,moved);
+ if(V.sigma)$('#mini').hidden=true;else drawMinimap(w,h,V,moved);
 }
 function drawMinimap(w,h,V,moved){
  const mm=$('#mini');if(!mm)return;const out=S.view.s>1.3||Math.abs(S.view.x)>w*.35||Math.abs(S.view.y)>h*.35;
@@ -139,14 +140,14 @@ function drawMinimap(w,h,V,moved){
 
 /* saved settings (per browser) */
 const PREF_KEY='udfe.settings.v1';
-function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor,glyph:S.glyph,dim:{m:$('#dimm').value,s:$('#dims').value,touched:!!S.dimTouched}}));}catch{}},250);}
+function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor,sigEdge:S.sigEdge,glyph:S.glyph,dim:{m:$('#dimm').value,s:$('#dims').value,touched:!!S.dimTouched}}));}catch{}},250);}
 function loadPrefs(){
  let p=null;try{p=JSON.parse(localStorage.getItem(PREF_KEY)||'null');}catch{}if(!p||typeof p!=='object')return;
  const num=(v,lo,hi,d)=>Number.isFinite(+v)?Math.min(hi,Math.max(lo,+v)):d;
  S.vsize=num(p.vsize,.4,4,1);$('#vsize').value=S.vsize;$('#vsizeval').textContent=S.vsize.toFixed(1)+'×';
  S.ealpha=num(p.ealpha,0,3,1);$('#ealpha').value=S.ealpha;$('#ealphaval').textContent=Math.round(S.ealpha*100)+'%';
  if(['auto','on','off'].includes(p.labels)){S.labels=p.labels;$('#labels').value=p.labels;}
- if(['auto','webgl','canvas'].includes(p.renderer)){S.renderer=p.renderer;$('#renderer').value=p.renderer;}
+ if(['auto','webgl','canvas','sigma'].includes(p.renderer)){S.renderer=p.renderer;$('#renderer').value=p.renderer;}
  if(typeof p.fx==='boolean'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){S.fx=p.fx;$('#fx').checked=p.fx;}
  if(['plain','direction','off'].includes(p.emode)){S.emode=p.emode;$('#emode').value=p.emode;}
  if(typeof p.sizeBy==='string')S.sizeBy=p.sizeBy;S.focusK=num(p.focusK,0,3,0);$('#focusk').value=String(S.focusK);
