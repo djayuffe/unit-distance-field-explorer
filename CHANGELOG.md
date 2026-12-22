@@ -256,7 +256,8 @@ Field logic integrated from Dabaru v41, then reworked.
   - field profiling, role guessing and row filters;
   - size reductions, up to 60,000 vertices and 600,000 edges.
 
-[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/djayuffe/unit-distance-field-explorer/compare/v1.0.1...v1.1.0

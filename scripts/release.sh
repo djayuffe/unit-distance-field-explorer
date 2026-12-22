@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tag and publish the release for the version in VERSION.
 #   scripts/release.sh            tag vX.Y.Z at HEAD, push it, create or update the GitHub release
-#   scripts/release.sh --history  also create the v0.1.0 … v0.6.0 tags on their commits
+#   scripts/release.sh --history  also create the v0.1.0 … v0.6.0 and v1.2.0 tags on their commits (no releases)
 # Needs git, python3 and the GitHub CLI (brew install gh; gh auth login).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -29,6 +29,7 @@ v0.3.0 464cd91817e2db2fb445e53e3aeba32c2ea99631
 v0.4.0 6eefe29bcc0e967199f171dbab98ff158f963387
 v0.5.0 3551da466ead1d5ba801a18652350c51b17e595b
 v0.6.0 e4eb510837198cd264897fbc4018c83b533482b2
+v1.2.0 3f324d8ea149011f7c48210ab77471c3110018c7
 TAGS
 fi
 echo "release tag:"; tag "$T" HEAD
