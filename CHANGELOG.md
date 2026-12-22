@@ -6,6 +6,36 @@ The version is kept in [`VERSION`](VERSION). `build.py` stamps it into `index.ht
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-22
+
+The rest of the NTEB network mapper's Sigma.js usage, brought into the Graph view.
+
+### Added
+- **Right-click menus** in every renderer:
+  - on a vertex: pin; zoom to the vertex or its neighbourhood; select or isolate the 1- or 2-hop neighbourhood; shortest path from here or to here; fix or release its position; hide the vertex, its community or its group; select its community or group; copy its label or JSON;
+  - on an edge (Sigma): zoom to it, select both ends, pin either end, copy JSON;
+  - on the background: fit, zoom to the selection, start or keep live ForceAtlas2, untangle, release fixed positions, toggle group outlines, clear, Back, copy the view link.
+  - Arrow keys move through the menu and Esc closes it. The tooltip is hidden while it is open.
+- **Isolate and hide** open the result as a new graph, so ◀ Back undoes them. The colouring, fields and vertex attributes carry over.
+- **Zoom to a set**: *Zoom to* in the selection bar, the neighbourhood and edge menu items, and the background menu. Sigma animates its camera; the other renderers set the view.
+- **Fixed positions**: live ForceAtlas2 leaves fixed vertices where they are (each is flagged for the solver and pinned on every update). Dragging a vertex in Sigma while ForceAtlas2 runs holds it under the pointer, then lets it go unless it is fixed. Fixed vertices get an amber marker in every renderer and an amber border in Sigma.
+- **Untangle overlaps**: graphology noverlap on the current layout, sized by the vertices as drawn (Sigma's zoom included), up to 20,000 vertices. The result becomes the layout.
+- **Group outlines** (View ▾ → Group outlines; every renderer): padded convex hulls of the categorical colour groups (communities, a categorical field, colour classes, components) drawn under the graph with their names, up to 24 groups.
+- **Group circles** layout (Graph layouts): each current colour group on its own disc, discs packed on a sunflower spiral by size.
+- Sigma options in View ▾:
+  - **Sigma vertices**: flat or bordered (`@sigma/node-border` 3.0.0). The border is white for selected vertices, amber for fixed ones and pale cyan for the pinned one.
+  - **Sigma edges**: straight, curved, arrows or curved arrows. Arrows point from source to target as imported.
+  - **Sigma edge labels**: off, weight, or length in the layout, up to 5,000 edges.
+- Sigma's camera zoom is limited to 0.01 to 20.
+- FX particles now run in the Sigma renderer.
+
+### Changed
+- The layout note in the Graph toolbar is cut short with an ellipsis instead of wrapping, so the stage no longer jumps when a search reports its matches. Hover it to read the whole note.
+- Right-button presses no longer start a vertex drag in Sigma.
+
+### Tests
+- `test/sigma.py` has 41 checks. The new ones cover borders, arrows and curved arrows, edge labels, camera limits, the three menus, selecting through a menu, zooming to a selection, isolating and hiding with Back, a fixed vertex under live ForceAtlas2 (then released), untangle, outlines drawn under Sigma, group circles and FX.
+
 ## [1.2.0] — 2026-12-21
 
 Sigma.js and graphology, integrated the way the NTEB network mapper uses them.

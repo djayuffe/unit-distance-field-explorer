@@ -3,6 +3,7 @@ const PROJ_BASE=[
  ['geometric','Geometric','Coordinates','Exact algebraic coordinates; imported graphs use their own x and y'],
  ['force','Force (live)','Graph layouts','Live damped springs with grid-accelerated repulsion'],
  ['fr','Fruchterman–Reingold','Graph layouts','Annealed spring embedder'],
+ ['groups','Group circles','Graph layouts','Each current colour group (communities, a categorical field, colour classes) on its own disc, discs packed by size; pair with Group outlines'],
  ['fa2','ForceAtlas2','Graph layouts','graphology ForceAtlas2 (Barnes–Hut above 2,000 vertices, settings inferred from the graph), then noverlap; ForceAtlas2 ▶ in the Graph view runs it live'],
  ['circular','Circle','Graph layouts','Equal-angle circular arrangement'],
  ['spindle','Gadget','Graph layouts','Moser vertices grouped inside an outer ring'],
@@ -30,7 +31,7 @@ const PROJ_BASE=[
  ['hilbert','Hilbert curve','Space-filling','Degree-ordered Hilbert space-filling curve'],
 ].map(([key,label,group,desc])=>({key,label,group,desc}));
 let PROJECTIONS=PROJ_BASE;
-const MAIN_THREAD=new Set(['geometric','circular','spindle','fields']);
+const MAIN_THREAD=new Set(['geometric','circular','spindle','fields','groups']);
 /* hard limits (exact pairwise work) and the lower limits used by "compute all" */
 const PLIMIT={fr:1600};for(const[k,m]of Object.entries(Embed.METHODS))PLIMIT[k]=m.limit;
 PLIMIT.force=60000;const AUTO={...PLIMIT,force:20000,tsne:5000,umap:15000,diffusion:30000,isomap:6000,stress:2000,kamada:800,sammon:1200,kernel:2000,lle:1200};
@@ -62,7 +63,7 @@ const optSig=key=>key+JSON.stringify(optFor(key));
 function projectMsg(keys){const opts={};for(const k of keys)opts[k]=optFor(k);return{cmd:'project',keys,verts:S.g.vertices,edges:S.g.edges,gens:exactGens(),opts};}
 /* every layout is rotated or reflected onto one reference (the coordinates when the graph has them, otherwise the
    first data-driven layout), so switching layouts morphs instead of spinning, and thumbnails share an orientation */
-const NO_ALIGN=new Set(['fields','circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
+const NO_ALIGN=new Set(['groups','fields','circular','spindle','grid','spiral','hilbert','radial','shell','tree','hyperbolic']);
 const hasCoords=()=>!S.abstract||!!(S.g&&S.g.info&&S.g.info.hasCoords);
 function alignLayout(key,pos,info){
  if(!S.alignKey&&hasCoords())S.alignKey='geometric';
@@ -86,6 +87,7 @@ function selectProj(key){
  S.proj=key;$('#proj').value=key;
  if(tooHeavy(key)){$('#pdesc').textContent=projLabel(key)+': limited to '+I(PLIMIT[key])+' vertices; showing the previous layout';return;}
  if(key==='fields'&&!S.layouts.fields)mainThreadLayout('fields');
+ if(key==='groups')mainThreadLayout('groups');
  if(key==='force'||S.layouts[key]){projDesc();if(key==='force')$('#pdesc').textContent='Force (live): springs settle while you watch; the Layouts view computes a settled copy';return;}
  $('#pdesc').textContent=projLabel(key)+': computing…';const gen=S.gen;
  job('project',projectMsg([key]),d=>{
@@ -144,6 +146,7 @@ function fieldDims(){
 }
 function mainThreadLayout(key){
  const t0=performance.now();let input=key==='geometric'?'vertex coordinates':'vertex order';
+ if(key==='groups'){S.layouts.groups=groupLayout();input='current colour groups';S.glDirty=true;}
  if(key==='fields'){const d=fieldDims(),old=S.layouts.fields;if(old&&S.lkey==='fields'&&S.tab==='Layouts'&&!reduceMotion.matches)S.lmorph={from:old,t0:performance.now()};S.layouts.fields=d.pos;input=d.desc;if(S.proj==='fields')S.glDirty=true;}
  S.linfo[key]={info:{seconds:(performance.now()-t0)/1000,input},quality:null,sig:optSig(key)};S.layoutTime[key]=S.linfo[key].info.seconds;
  thumb(key);ensureQuality();

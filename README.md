@@ -44,7 +44,7 @@ A single-file web app for **unit-distance graphs over radical number fields** �
 - **27 layouts, scored.** PCA, MDS, stress majorisation, Kamada–Kawai, spectral, diffusion maps, Isomap, LLE, t-SNE, UMAP and more. Each is scored against graph distances, aligned by Procrustes, and comparable side by side.
 - **Field relationships.** Chance-adjusted mutual information, functional dependencies, contradictions and suggested mappings for any table.
 - **Dimensions as channels, glyph signatures.** A reduction of the vertices' features drives colour (including a bivariate map), size (including an outlier score), queries and glyphs. Glyphs draw every vertex's fields as a star or rose against the median signature. Field signatures show each field's relationships at a glance.
-- **Sigma.js and graphology.** A sigma renderer (hover neighbourhoods, drag, edge tooltips, curved edges), live ForceAtlas2, Louvain communities, betweenness centrality and shortest paths.
+- **Sigma.js and graphology.** A sigma renderer (hover neighbourhoods, drag, edge tooltips, curved edges and arrows, bordered vertices, edge labels), right-click menus, isolate and hide, zoom to a set, fixed positions under live ForceAtlas2, noverlap untangle, group outlines and group circles, Louvain communities, betweenness centrality and shortest paths.
 - **Graph tools.** A WebGL2 renderer, query selection, focus, size by field, a minimap, collision-free labels and view links.
 
 ## Quick start
@@ -72,6 +72,7 @@ To build from source, see [Build](#build). For how the app works inside, see [AR
 <br>• ForceAtlas2 + noverlap layout, curved edges;
 <br>• Louvain communities (Q = 0.661) as colour, betweenness as size;
 <br>• the shortest path between the two farthest vertices lit in amber. | ![Proof](docs/screenshots/proof.png) **Proof.** The χ(plane) ≥ 5 pipeline running, with the live SAT search chart. |
+| ![Sigma tools](docs/screenshots/sigma-tools.png) **Graph tools.** Louvain communities in the *Group circles* layout with group outlines, bordered vertices and curved edges in Sigma. The right-click menu of the hub, whose position is fixed. | |
 
 ## Features
 
@@ -124,6 +125,15 @@ CSV, TSV, semicolon and whitespace files, JSON, NDJSON, GeoJSON, GraphML, GEXF, 
   - sigma's label grid, and edges hidden while moving on large graphs;
   - glyphs, selection rings, tooltips and the colour, size and embedding channels all carry over.
   - Box selection stays in the built-in renderers (in Sigma, Ctrl-click or query).
+  - Vertices flat or bordered (white when selected, amber when fixed); edges straight, curved, arrows or curved arrows; edge labels with the weight or the layout length (up to 5,000 edges).
+- **Right-click menus** (every renderer; edges in Sigma):
+  - a vertex: zoom to it or its neighbourhood, select or isolate its 1- or 2-hop neighbourhood, paths from or to it, fix its position, hide it or its group, copy it;
+  - an edge: zoom, select both ends, pin an end;
+  - the background: fit, zoom to the selection, ForceAtlas2, untangle, release fixed positions, outlines, Back.
+  - Isolate and hide open a new graph, so ◀ Back undoes them.
+- **Fixed positions**: live ForceAtlas2 leaves fixed vertices where they are; dragging in Sigma while it runs holds the vertex under the pointer.
+- **Untangle overlaps** (noverlap on the current layout, as drawn) and **Group circles** (each colour group on its own disc).
+- **Group outlines** (View ▾): padded hulls of the categorical colour groups, labelled, under the graph in every renderer.
 - **ForceAtlas2 ▶**: graphology ForceAtlas2 live in a web worker (Barnes–Hut on large graphs), in any renderer; press again to keep it as a layout.
 - **Communities and centrality**: *Colour: communities (Louvain)* with the modularity Q, *Size: betweenness centrality* (up to 8,000 vertices); both become vertex fields (`community = C1`, `betweenness > 0.1`).
 - **Shortest path**: pin a vertex, press `p`, click the target; Esc clears.
@@ -464,7 +474,8 @@ python3 test/browser.py test/out/big_ba.txt test/out/big_lattice.csv   # end-to-
 python3 test/ui.py                      # charts, keyboard, search, details, export, datasets, proof progress, gallery
 python3 test/channels.py                # dimensions → colour/size/queries, glyphs, field signatures, links, outlier score vs brute force
 node test/graphops.mjs                  # ForceAtlas2, Louvain (exact optimum), betweenness through the bundled graphology
-python3 test/sigma.py                   # Sigma renderer: hover, pin, drag, edge tips, curves, communities, paths, live ForceAtlas2, 30,000 vertices
+python3 test/sigma.py                   # Sigma renderer: hover, pin, drag, edge tips, curves, arrows, borders, edge labels, menus, isolate/hide,
+                                        # fixed positions under ForceAtlas2, untangle, outlines, group circles, communities, paths, 30,000 vertices
 python3 test/proof.py                   # runs the Proof tab, about 2 minutes
 ```
 
@@ -507,7 +518,7 @@ src/                engine and UI:
   graphux.js          selection, queries, focus, size, minimap, links
   channels.js         dimensions → colour/size channels, glyph and field signatures
   graphops.js         ForceAtlas2, noverlap, Louvain, betweenness on graphology (page and workers)
-  sigmaview.js        Sigma.js renderer, live ForceAtlas2, communities, betweenness, shortest paths
+  sigmaview.js        Sigma.js renderer, live ForceAtlas2, communities, betweenness, paths, menus, outlines, untangle
   vendor-graphkit.js  graphology bundle (generated from vendor/)
   vendor-sigmakit.js  sigma.js bundle (generated from vendor/)
   codemap.js          Code map view and startup
@@ -552,7 +563,7 @@ scripts/release.sh                                    # tag v1.1.0, push, create
 - N. X. Vinh, J. Epps and J. Bailey, *Information theoretic measures for clusterings comparison* (adjusted mutual information), JMLR 11 (2010).
 - `original/` is the author's first *Exact unit directions — ℚ(√2, √3, √5, √11)* explorer, published as a claude.ai artifact under the handle purpletwilight21858029. Its layouts, projections and shaders are reused, and the Code map tab shows its source.
 - Field-relationship, chain and network-semantics logic adapted from Dabaru v41.
-- Sigma.js and graphology usage (renderer, reducers, ForceAtlas2, noverlap, Louvain, betweenness, paths) follows the author's NTEB network mapper. [sigma.js](https://www.sigmajs.org) by Alexis Jacomy, Guillaume Plique and Benoît Simard; [graphology](https://graphology.github.io) by Guillaume Plique.
+- Sigma.js and graphology usage (renderer, reducers, context menus, fixed positions, ForceAtlas2, noverlap, group outlines and circles, Louvain, betweenness, paths) follows the author's NTEB network mapper. [sigma.js](https://www.sigmajs.org) by Alexis Jacomy, Guillaume Plique and Benoît Simard; [graphology](https://graphology.github.io) by Guillaume Plique.
 
 ## Citing
 
@@ -560,4 +571,4 @@ If you use the app or its results in your work, cite it with the metadata in [`C
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Ulf Bertilsson. This covers everything in the repository, including `original/` and the built `index.html`, except the bundled third-party libraries in `src/vendor-*.js`: sigma.js, @sigma/edge-curve, graphology and the graphology libraries. Those are under their own MIT licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE) © 2026 Ulf Bertilsson. This covers everything in the repository, including `original/` and the built `index.html`, except the bundled third-party libraries in `src/vendor-*.js`: sigma.js, @sigma/edge-curve, @sigma/node-border, graphology and the graphology libraries. Those are under their own MIT licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

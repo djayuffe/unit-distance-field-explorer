@@ -130,7 +130,7 @@ function setGraph(g){
  S.pos=S.layouts.geometric.map(p=>({...p}));S.linfo={};S.lhover=-1;S.lpaneP=null;S.mark=null;S.markVer=(S.markVer||0)+1;S.alignKey=null;S.sel=new Set();S.selVer++;S.focusCache=null;S.sizeCache=null;S.miniCache=null;S.band=null;S.lmorph=null;S.lcache={};
  $('#solvemsg').textContent='';$('#boundmsg').textContent='';$('#cnfbtn').disabled=$('#dratbtn').disabled=true;$('#pa').value=0;$('#pb').value=Math.max(0,Math.min(1,n-1));$('#galmsg').textContent='';$('#gallery').replaceChildren();
  $('#back').disabled=!S.history.length;$('#graphtitle').textContent=S.meta.title||'';
- sizeOptions();renderSelbar();channelsReset();projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Data fields')fieldsTab();if(S.pendingLink){const L=S.pendingLink;S.pendingLink=null;applyLink(L);}if(n<=3000&&n>1)setTimeout(()=>{if(S.g===g&&!S.spectrum&&!jobs.bound)bound('spectrum');},50);if(S.tab==='Layouts')layoutsTab();
+ sizeOptions();renderSelbar();channelsReset();graphToolsReset();projList();tiles();analysis();gallery();selectProj(tooHeavy(S.proj)?'geometric':S.proj);if(S.tab==='Data fields')fieldsTab();if(S.pendingLink){const L=S.pendingLink;S.pendingLink=null;applyLink(L);}if(n<=3000&&n>1)setTimeout(()=>{if(S.g===g&&!S.spectrum&&!jobs.bound)bound('spectrum');},50);if(S.tab==='Layouts')layoutsTab();
  job('stats',{cmd:'stats',n,edges:g.edges,budget:n>20000?8000:6000},d=>{if(d.type==='stat'){S.stats[d.k]=d.v;if(['clique','alpha','coreNumbers','localClustering'].includes(d.k))S.colorCache=null;if(S.tab==='Analysis'||d.k==='alpha')analysis();if(d.k==='components'||d.k==='degeneracy')tiles();if(d.k==='coreNumbers'||d.k==='localClustering')S.inspected=-2;}else if(d.type==='error')toast('Invariants: '+d.m,'warn');});
 }
 const upperBound=()=>{const k=c=>c&&c.length?maxOf(c)+1:0,d=k(S.color);return S.coloring?Math.min(d,k(S.coloring)):d;};
@@ -261,6 +261,7 @@ function drawGraph(t){
  const a=activeV(),{cols,groups,key:ckey}=colours(),ecols=edgeColours(),alpha=eAlpha(m),r=vRadius(n),edges=S.emode!=='off',sz=vertexSizes(),szk=sizeKey();
  const sig=sigmaOn()?sigmaView(w,h,moved,{cols,ckey,ecols,alpha,r,sz,szk}):null;if(!sig&&SIG.K)sigmaKill();
  const V=sig||viewArrays(w,h),{X,Y}=V,still=S.proj==='force'?!!S.live.settled:moved*V.s<.05;
+ drawUnder(X,Y,w,h,cols,moved);
  const gl=!sig&&glWanted()?ensureGL():null;$('#gg').style.display=gl?'block':'none';
  if(sig){}
  else if(gl){
@@ -288,12 +289,13 @@ function drawGraph(t){
   for(const i of[...S.adj[a],a]){c.fillStyle=cols[i];c.beginPath();c.arc(X[i],Y[i],i===a?7:5,0,7);c.fill();}
  }
  if(S.pin>=0&&S.pin<n){c.strokeStyle='#ffffff';c.lineWidth=2;c.beginPath();c.arc(X[S.pin],Y[S.pin],11,0,7);c.stroke();}
- if(S.fx&&m&&edges&&!sig){for(let k=0;k<Math.min(90,m);k++){const[i,j]=E[(k*37)%m],f=(t/2600+k*.618)%1;c.globalAlpha=Math.sin(f*Math.PI)*(a<0||i===a||j===a?.9:.05);c.fillStyle=cols[i];c.beginPath();c.arc(X[i]+(X[j]-X[i])*f,Y[i]+(Y[j]-Y[i])*f,1.7,0,7);c.fill();}c.globalAlpha=1;}
+ if(S.fx&&m&&edges){for(let k=0;k<Math.min(90,m);k++){const[i,j]=E[(k*37)%m],f=(t/2600+k*.618)%1;c.globalAlpha=Math.sin(f*Math.PI)*(a<0||i===a||j===a?.9:.05);c.fillStyle=cols[i];c.beginPath();c.arc(X[i]+(X[j]-X[i])*f,Y[i]+(Y[j]-Y[i])*f,1.7,0,7);c.fill();}c.globalAlpha=1;}
  drawOverlay(c,X,Y,w,h,V,moved);
  if(!sig)paintLabels(c,X,Y,w,h);
  if(S.inspected!==S.pin||S.inspectedGen!==S.gen)renderInspector();
- const tip=$('#tip'),hv=S.hover;
- if(hv>=0&&hv!==S.pin&&hv<n){const v=S.g.vertices[hv],at=v.attrs?Object.entries(v.attrs).filter(([k])=>k!==S.meta.groupField).slice(0,6).map(([k,x])=>k+': '+x).join('\n'):'';
+ const tip=$('#tip'),hv=S.hover,menu=!$('#ctx').hidden;
+ if(menu)tip.style.display='none';
+ else if(hv>=0&&hv!==S.pin&&hv<n){const v=S.g.vertices[hv],at=v.attrs?Object.entries(v.attrs).filter(([k])=>k!==S.meta.groupField).slice(0,6).map(([k,x])=>k+': '+x).join('\n'):'';
   tip.style.display='block';tip.textContent=`${v.label??'v'+hv}\nv${hv} · degree ${I(S.adj[hv].length)} · colour ${(S.coloring||S.color)[hv]+1}${S.meta.groupField&&v.group!==undefined?'\n'+S.meta.groupField+': '+v.group:''}${v.exact?'\nx = '+v.exact[0]+'\ny = '+v.exact[1]:''}${at?'\n'+at:''}${glyphTip(hv)}\nclick to pin`;
   const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.max(4,Math.min(w-tw-4,X[hv]+14))+'px';tip.style.top=Math.max(4,Math.min(h-th-4,Y[hv]+12))+'px';}
  else if(!(sig&&sigmaEdgeTip(tip,X,Y,w,h)))tip.style.display='none';
@@ -843,7 +845,8 @@ $('#benchcsv').onclick=()=>{const R=Datasets.all.filter(d=>results[d.name]).map(
 {const cv=$('#gc'),pts=new Map();let drag=null,pinch=null;
  const at=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width,h:r.height};};
  const hit=p=>{if(!S.g)return-1;const s=Math.min(p.w,p.h)*.45*S.view.s,ox=p.w/2+S.view.x,oy=p.h/2+S.view.y,P=S.pos;const sz=vertexSizes(),r0=vRadius(P.length);let best=-1,bs=Infinity;for(let i=0;i<P.length;i++){const dx=ox+P[i].x*s-p.x,dy=oy+P[i].y*s-p.y,dd=dx*dx+dy*dy,lim=Math.max(64,((sz?r0*sz[i]:r0)+4)**2);if(dd<lim&&dd<bs){bs=dd;best=i;}}return best;};
- cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,at(e));
+ cv.addEventListener('contextmenu',e=>{e.preventDefault();openCtx(hit(at(e)),-1,e.clientX,e.clientY);});
+ cv.onpointerdown=e=>{if(e.button===2)return;hideCtx();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,at(e));
   if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:S.view.s,x:S.view.x,y:S.view.y,mx:(a.x+b.x)/2-a.w/2,my:(a.y+b.y)/2-a.h/2};drag=null;}
   else if(e.shiftKey||S.selectMode){const p=at(e);S.band={x0:p.x,y0:p.y,x1:p.x,y1:p.y,add:e.shiftKey||e.ctrlKey||e.metaKey||S.sel.size>0&&S.selectMode};drag=null;}
   else drag={...at(e),moved:false,toggle:e.ctrlKey||e.metaKey};};

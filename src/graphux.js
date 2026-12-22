@@ -58,6 +58,7 @@ function renderSelbar(){
  B('+ neighbours',expandSel,'Add every neighbour of the selection (N)');B('Invert',()=>{const s=new Set();for(let i=0;i<S.g.vertices.length;i++)if(!S.sel.has(i))s.add(i);S.sel=s;selChanged();});
  B('Isolate',isolateSel,'Show only the selected vertices and the edges among them (I); Back returns');
  B('Mark',()=>{S.mark={set:new Set(S.sel),title:'selection',label:'selected'};S.markVer=(S.markVer||0)+1;S.colorCache=null;$('#cmode').value='mark';toast(`Marked ${I(n)} vertices`);});
+ B('Zoom to',()=>fitSet(S.sel),'Zoom so the selection fills the view');
  B('Copy CSV',copySelCsv,'id, label, x, y, degree and every imported field of the selected vertices');
  B('Copy labels',()=>copy([...S.sel].sort((a,b)=>a-b).map(i=>String(S.g.vertices[i].label??i)).join('\n'),`${I(n)} vertex labels`));
  B('Clear',clearSel,'Esc');
@@ -140,7 +141,7 @@ function drawMinimap(w,h,V,moved){
 
 /* saved settings (per browser) */
 const PREF_KEY='udfe.settings.v1';
-function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor,sigEdge:S.sigEdge,glyph:S.glyph,dim:{m:$('#dimm').value,s:$('#dims').value,touched:!!S.dimTouched}}));}catch{}},250);}
+function savePrefs(){clearTimeout(savePrefs.t);savePrefs.t=setTimeout(()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify({vsize:S.vsize,ealpha:S.ealpha,labels:S.labels,renderer:S.renderer,fx:S.fx,emode:S.emode,sizeBy:S.sizeBy,focusK:S.focusK,lopt:S.lopt,lcolor:S.lcolor,sigEdge:S.sigEdge,sigNode:S.sigNode,sigLabels:S.sigLabels,hulls:S.hulls,glyph:S.glyph,dim:{m:$('#dimm').value,s:$('#dims').value,touched:!!S.dimTouched}}));}catch{}},250);}
 function loadPrefs(){
  let p=null;try{p=JSON.parse(localStorage.getItem(PREF_KEY)||'null');}catch{}if(!p||typeof p!=='object')return;
  const num=(v,lo,hi,d)=>Number.isFinite(+v)?Math.min(hi,Math.max(lo,+v)):d;
